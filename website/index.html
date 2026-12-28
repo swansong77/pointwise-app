@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PointWise: your household’s cards, credits and points</title>
+<meta name="description" content="Open-source software you run yourself. It shows which card to use, warns you before credits and points expire, and counts 5/24 for everyone in your household.">
+<link rel="canonical" href="https://swansong77.github.io/pointwise-app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PointWise: your household’s cards, credits and points">
+<meta property="og:description" content="Open-source software you run yourself. It shows which card to use, warns you before credits and points expire, and counts 5/24 for everyone in your household.">
+<meta property="og:url" content="https://swansong77.github.io/pointwise-app/">
+<meta property="og:image" content="https://swansong77.github.io/pointwise-app/images/social.png">
+<meta property="og:image:alt" content="PointWise. Your card credits have deadlines. See them all.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f5f6fb">
+<link rel="icon" href="images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/icon-192.png">
+<link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="wrap top">
+  <a class="brand" href="./"><img src="images/mark.svg" alt="" width="34" height="34"><span>Point<b>Wise</b></span></a>
+  <nav aria-label="Main">
+    <a href="#features">Features</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#price">Price</a>
+    <a class="keep" href="#install">Install</a>
+    <a class="keep" href="https://github.com/swansong77/pointwise-app">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+<div class="wrap open">
+  <div class="pitch">
+    <h1>Your card credits have deadlines. See them all.</h1>
+    <div>
+      <p class="lede">PointWise keeps track of your household’s card credits, offers and points, and tells you which card to use. It’s free and open source, and it runs on your own computer or server.</p>
+      <p class="actions"><a class="button" href="#install">Install PointWise</a><a href="https://github.com/swansong77/pointwise-app">View the code</a></p>
+    </div>
+  </div>
+
+  <div class="year" role="group" aria-labelledby="year-title">
+    <div class="year-head">
+      <h2 id="year-title" style="font-size:1.25rem">One household’s credits this year</h2>
+      <ul class="key"><li><i class="used"></i>Used</li><li><i class="missed"></i>Missed</li><li><i class="live"></i>Still open</li><li><i class="later"></i>Not started</li></ul>
+    </div>
+    <div>
+      <div class="row months" aria-hidden="true"><span></span><span class="track now"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span class="today">Oct 14</span></span><span></span></div>
+      <ul class="rows">
+        <li class="row">
+          <span class="name">Dining credit<small>$10 every month</small></span>
+          <span class="track now" aria-hidden="true"><span class="cell used"></span><span class="cell used"></span><span class="cell missed"></span><span class="cell used"></span><span class="cell used"></span><span class="cell used"></span><span class="cell missed"></span><span class="cell used"></span><span class="cell used"></span><span class="cell live"></span><span class="cell later"></span><span class="cell later"></span></span>
+          <span class="left">$10 open<small>$20 missed</small></span>
+        </li>
+        <li class="row">
+          <span class="name">Streaming credit<small>$25 every quarter</small></span>
+          <span class="track now" aria-hidden="true"><span class="cell used" style="--n:3"></span><span class="cell missed" style="--n:3"></span><span class="cell used" style="--n:3"></span><span class="cell live" style="--n:3"></span></span>
+          <span class="left">$25 open<small>$25 missed</small></span>
+        </li>
+        <li class="row">
+          <span class="name">Hotel credit<small>$50 twice a year</small></span>
+          <span class="track now" aria-hidden="true"><span class="cell missed" style="--n:6"></span><span class="cell live" style="--n:6"></span></span>
+          <span class="left">$50 open<small>$50 missed</small></span>
+        </li>
+        <li class="row">
+          <span class="name">Travel credit<small>$300, resets March 2</small></span>
+          <span class="track now" aria-hidden="true"><span class="cell used" style="--n:2"></span><span class="cell live" style="--n:10;--done:60%"></span></span>
+          <span class="left">$120 open<small>until March 1</small></span>
+        </li>
+        <li class="row">
+          <span class="name">Airline fee credit<small>$200 every calendar year</small></span>
+          <span class="track now" aria-hidden="true"><span class="cell live" style="--n:12;--done:50%"></span></span>
+          <span class="left">$100 open<small>until December 31</small></span>
+        </li>
+      </ul>
+    </div>
+    <p class="sum"><span><b>$95</b> reset before anyone used it</span><span><b>$305</b> can still be used</span></p>
+  </div>
+  <p class="note">This household, its cards and its credits are fictional, here and in every screenshot.</p>
+</div>
+
+<section id="features" class="plain">
+  <div class="wrap moments">
+    <article class="moment">
+      <div>
+        <h2>Use credits before they reset</h2>
+        <p>Card credits renew monthly, quarterly, yearly, or on the day you opened the card. PointWise keeps each clock, matches credits to your statements, and shows what matched and why.</p>
+        <p>Reminders appear in the app. Your server can also send them by email or to your phone once that is set up.</p>
+      </div>
+      <figure><img src="images/benefits.webp" width="1396" height="852" alt="The Benefits page: $466 still available and $257 missed, then each credit with the amount used, the amount left and its deadline"></figure>
+    </article>
+    <article class="moment">
+      <div>
+        <h2>Know when you can apply again</h2>
+        <p>Chase usually declines people who opened five or more cards in the last 24 months. PointWise counts for each person, knows how business and authorized-user cards count, and gives the date the next one drops off.</p>
+        <p>Before you apply, compare a new card’s first year and its long-term value.</p>
+      </div>
+      <figure><img src="images/five24.webp" width="1396" height="964" loading="lazy" alt="The 5/24 page: a gauge at 5 of 24, a chart of the count falling over time, and the date each card stops counting"></figure>
+    </article>
+    <article class="moment">
+      <div>
+        <h2>See the whole household</h2>
+        <p>Put everyone’s cards, fees and points side by side, with separate and combined totals. Give each person their own private sign-in if they want one.</p>
+        <p>Paying for something? Search the store, and PointWise ranks the cards you hold, counting caps and rotating categories.</p>
+      </div>
+      <figure><img src="images/household.webp" width="1396" height="964" loading="lazy" alt="The Household page: two members with their cards, annual fees and 5/24 counts, above the household’s combined totals"></figure>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <h2>Start with what you already have</h2>
+      <p>None of these need your bank password. Wherever data comes in, you see a preview or a record of what changed.</p>
+    </div>
+    <dl class="pairs">
+      <div><dt>Statements</dt><dd>Drop in PDFs or CSVs. Chase, American Express and Citi PDFs have been checked against real statements.</dd></div>
+      <div><dt>Your spreadsheet</dt><dd>Import the tracker you keep today, and export it again whenever you like.</dd></div>
+      <div><dt>Credit reports</dt><dd>Read card opening dates from the PDFs you download yourself.</dd></div>
+      <div><dt>Typing it in</dt><dd>Pick a card from 251 US cards and add its opening date.</dd></div>
+      <div><dt>Your mailbox <span class="tag">Preview</span></dt><dd>Read balances and card alerts from known senders. Read-only.</dd></div>
+      <div><dt>Browser extension <span class="tag">Preview</span></dt><dd>Read the offers or balance on the page you have open, when you click.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="privacy" class="night">
+  <div class="wrap">
+    <div class="head">
+      <h2>Your finances stay on your server</h2>
+      <p>PointWise doesn’t report back to us. There are no ads, trackers or outside analytics, and you can download or delete your data at any time.</p>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="What PointWise stores">
+    <table>
+      <thead><tr><th scope="col">From</th><th scope="col">PointWise keeps</th><th scope="col">It never keeps</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Cards</th><td>Name, last four or five digits, dates, fee</td><td>Full number, security code, PIN</td></tr>
+        <tr><th scope="row">Statements</th><td>Transactions, credits, totals</td><td>The file</td></tr>
+        <tr><th scope="row">Emails</th><td>Amount, merchant, date, balance</td><td>The message and its attachments</td></tr>
+        <tr><th scope="row">Credit reports</th><td>Open and close dates, account type</td><td>The report, your score, your Social Security number</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:1.75rem;max-width:46rem">Two optional features can save a sign-in for you, encrypted. Both start with nothing saved. AI is optional too: a cloud model sees a masked summary only if your administrator adds one and you agree. <a href="https://github.com/swansong77/pointwise-app/blob/main/docs/security/privacy.md">Read the full privacy details</a></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head"><h2>What’s ready today</h2><p>PointWise is young. This is where each part stands.</p></div>
+    <div class="three">
+      <div><h3>Available</h3><p class="note">Works in a normal install and is covered by automated tests.</p>
+        <ul><li>Best card by store and category</li><li>Credits, offers and annual fees</li><li>5/24 and next-card comparison</li><li>Points, status and certificates</li><li>Statement and spreadsheet import</li><li>Encrypted backups and passkeys</li></ul></div>
+      <div><h3>Preview</h3><p class="note">Built, but depends on websites or services we haven’t fully confirmed.</p>
+        <ul><li>Browser extension, which you load yourself</li><li>Mailbox reading and forwarded alerts</li><li>Trips from confirmation emails</li><li>Scheduled account reading: 110 recipes, of which only Hilton Honors is confirmed with a real account</li></ul></div>
+      <div><h3>Planned</h3><p class="note">Doesn’t exist yet, and has no date.</p>
+        <ul><li>A version we host, for people who don’t want to run a server</li></ul></div>
+    </div>
+    <p style="margin-top:2rem"><a href="https://github.com/swansong77/pointwise-app/blob/main/docs/product/features.md">See every feature and its status</a></p>
+  </div>
+</section>
+
+<section id="price" class="plain">
+  <div class="wrap">
+    <div class="head"><h2>Free on your own server, including Pro</h2><p>Everyone starts on Free. To switch, open Settings, then Subscription, and choose Pro. It costs nothing.</p></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Free and Pro compared">
+    <table class="plans">
+      <thead><tr><td></td><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Cards</th><td>5</td><td>Unlimited</td></tr>
+        <tr><th scope="row">Offers you track</th><td>20</td><td>Unlimited</td></tr>
+        <tr><th scope="row">Household members</th><td>Just you</td><td>Everyone</td></tr>
+        <tr><th scope="row">Alerts for offers you describe</th><td>No</td><td>Yes</td></tr>
+        <tr><th scope="row">Compare a new card in the calculator</th><td>No</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note" style="margin-top:1.25rem">You pay only for extras you choose, such as a domain name or a rented server.</p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="head"><h2>Install PointWise</h2><p>You need Docker and some comfort with a command line. Everyone else in the household just opens a web page.</p></div>
+    <div class="steps">
+      <div>
+        <h3>Try it on your computer</h3>
+        <p>This starts PointWise with a sample household. It uses published passwords, so don’t enter real data.</p>
+        <div class="code"><pre tabindex="0"><code>git clone https://github.com/swansong77/pointwise-app.git
+cd pointwise-app
+bash start.sh</code></pre></div>
+        <p class="note">Then open http://localhost:3000 and sign in as <code>family@pointwise.local</code> with the password <code>Family12345!</code>. You need Docker, Git and about 6 GB of disk, and the first start takes a while.</p>
+      </div>
+      <div>
+        <h3>Set it up for real</h3>
+        <p>On a fresh Linux server, this sets up HTTPS, your administrator account and private secrets, with sign-up closed.</p>
+        <div class="code"><pre tabindex="0"><code>curl -fsSL https://raw.githubusercontent.com/swansong77/pointwise-app/main/deploy/get.sh \
+  | sudo bash -s -- \
+  --domain pointwise.example.com \
+  --admin-email you@example.com</code></pre></div>
+        <p class="note">Use your own domain and email. The <a href="https://github.com/swansong77/pointwise-app/blob/main/docs/guides/02-self-host-install.md">install guide</a> explains each step, and there are guides for a <a href="https://github.com/swansong77/pointwise-app/blob/main/docs/guides/04-mac.md">Mac</a>, <a href="https://github.com/swansong77/pointwise-app/blob/main/docs/guides/05-windows.md">Windows PC</a> or <a href="https://github.com/swansong77/pointwise-app/blob/main/docs/guides/09-home-server.md">home server</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plain">
+  <div class="wrap faq">
+    <h2>Questions</h2>
+    <div>
+        <details><summary>Do I have to give it my bank password?</summary><p>No. Statements, emails, spreadsheets and the browser extension don’t need one. Saving a loyalty sign-in or connecting an account is optional.</p></details>
+        <details><summary>Who can see my data?</summary><p>Whoever controls the server can read its database. Run it yourself, or use a server run by someone you trust with your finances.</p></details>
+        <details><summary>Does it work on a phone?</summary><p>Yes. It installs from the browser on iPhone and Android and can send notifications. That needs an HTTPS address, which the <a href="https://github.com/swansong77/pointwise-app/blob/main/docs/guides/07-phone-app.md">phone guide</a> sets up for free.</p></details>
+        <details><summary>Does it work outside the United States?</summary><p>The card catalog, 5/24 and credit reports are for the US, and amounts are in dollars. You can add other cards by hand.</p></details>
+        <details><summary>How accurate is the card information?</summary><p>Treat it as a starting point. Most catalog entries haven’t been re-checked with the issuer, so read the issuer’s terms before you apply.</p></details>
+        <details><summary>Can I leave?</summary><p>Yes. Download everything in Settings, and delete your account in the same place.</p></details>
+        <details><summary>Can I change it, or offer it to other people?</summary><p>Yes, under the AGPL-3.0 license. If you change it and let others use it over a network, you must offer them your source code.</p></details>
+      <p style="padding-top:1.5rem"><a href="https://github.com/swansong77/pointwise-app/blob/main/docs/product/faq.md">More questions and answers</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <ul>
+      <li><a href="https://github.com/swansong77/pointwise-app/blob/main/docs/README.md">Documentation</a></li>
+      <li><a href="https://github.com/swansong77/pointwise-app/blob/main/docs/product/roadmap.md">Roadmap</a></li>
+      <li><a href="https://github.com/swansong77/pointwise-app/blob/main/SUPPORT.md">Support</a></li>
+      <li><a href="https://github.com/swansong77/pointwise-app/blob/main/SECURITY.md">Report a security problem</a></li>
+      <li><a href="https://github.com/swansong77/pointwise-app/blob/main/LICENSE">AGPL-3.0 license</a></li>
+    </ul>
+    <p>PointWise isn’t financial advice, and it isn’t affiliated with any bank, card network or loyalty program. Company names belong to their owners.</p>
+    <p>This website sets no cookies and has no analytics. GitHub hosts it and may log visits, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</p>
+  </div>
+</footer>
+<script>
+  // a copy button for each command, only where the browser can copy
+  if (navigator.clipboard) document.querySelectorAll('.code').forEach(function (box) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy'; b.setAttribute('aria-live', 'polite');
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(box.querySelector('code').textContent).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Select and copy'; });
+      setTimeout(function () { b.textContent = 'Copy'; }, 2000);
+    });
+    box.appendChild(b);
+  });
+</script>
+</body>
+</html>

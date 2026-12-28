@@ -5,6 +5,7 @@
 //   3. no path from somebody's own computer (/Users/name, /Volumes/disk) in a document
 //   4. other companies' products are named only where there is a reason to
 //   5. every file docker-compose.yml mounts read-only is in the repository, so a fresh clone starts
+//   6. every repository file the website links to exists
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, lstatSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
@@ -39,6 +40,12 @@ for (const file of tracked.filter((f) => /^docker-compose[\w.-]*\.yml$/.test(f))
   const body = readFileSync(file, 'utf8');
   for (const m of body.matchAll(/^\s+- \.\/([\w./-]+):[^:\s]+:ro\b/gm))
     if (!tracked.some((f) => f === m[1] || f.startsWith(`${m[1]}/`))) say(file, body, m.index, `mounts a file that is missing or ignored by git: ${m[1]}`);
+}
+// the website links to files in this repository, and has its own images and styles
+for (const file of tracked.filter((f) => /^website\/.*\.html$/.test(f))) {
+  const body = readFileSync(file, 'utf8');
+  for (const m of body.matchAll(/pointwise-app\/blob\/main\/([^"#]+)/g)) if (!tracked.includes(m[1])) say(file, body, m.index, `no such file: ${m[1]}`);
+  for (const m of body.matchAll(/(?:src|href)="(?:\/pointwise-app\/)?((?:images|fonts)\/[^"]+|style\.css)"/g)) if (!tracked.includes(`website/${m[1]}`)) say(file, body, m.index, `no such file: ${m[1]}`);
 }
 if (problems.length) {
   console.error(problems.join('\n'));

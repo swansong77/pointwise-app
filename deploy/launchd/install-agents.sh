@@ -18,6 +18,14 @@ if [ "${1:-}" = "--remove" ]; then
   done
   echo "Removed."; exit 0
 fi
+# the update check runs git; a folder that was copied here (migrate.sh, promote-to-prod.sh) has none, and it would fail every time
+case " $LABELS " in *" com.pointwise.deploy "*)
+  if [ ! -e "$DIR/.git" ]; then
+    LABELS="$(printf '%s' "$LABELS" | sed 's/com.pointwise.deploy *//')"
+    echo "$DIR is a copy, not a git checkout, so the update check is not installed (only the backup)."
+    echo "Update it from your own computer: bash scripts/promote-to-prod.sh --to you@this-server --dir $DIR"
+  fi ;;
+esac
 mkdir -p "$AGENTS"
 for l in $LABELS; do
   sed "s#@DIR@#$DIR#g" "$DIR/deploy/launchd/$l.plist" > "$AGENTS/$l.plist"

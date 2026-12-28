@@ -9,3 +9,7 @@ Caddyfile text eol=lf
 Dockerfile text eol=lf
 docker-compose*.yml text eol=lf
 .env* text eol=lf
+
+# project material that a server never needs: left out of `git archive`, which promote-to-prod.sh and migrate.sh ship
+archive export-ignore
+docs/internal export-ignore

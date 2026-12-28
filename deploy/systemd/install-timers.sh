@@ -16,6 +16,14 @@ if [ "${1:-}" = "--remove" ]; then
   for u in pointwise-deploy pointwise-backup pointwise-tscert; do systemctl disable --now "$u.timer" 2>/dev/null || true; rm -f "/etc/systemd/system/$u.service" "/etc/systemd/system/$u.timer"; done
   systemctl daemon-reload; echo "Removed."; exit 0
 fi
+# the update check runs git; a folder that was copied here (migrate.sh, promote-to-prod.sh) has none, and it would fail every time
+case " $UNITS " in *" pointwise-deploy "*)
+  if [ ! -e "$DIR/.git" ]; then
+    UNITS="$(printf '%s' "$UNITS" | sed 's/pointwise-deploy *//')"
+    echo "$DIR is a copy, not a git checkout, so the update check is not installed (only the backup)."
+    echo "Update it from your own computer: bash scripts/promote-to-prod.sh --to you@this-server --dir $DIR"
+  fi ;;
+esac
 for u in $UNITS; do
   sed -e "s#@DIR@#$DIR#g" -e "s#@USER@#$OWNER#g" "$DIR/deploy/systemd/$u.service" > "/etc/systemd/system/$u.service"
   cp "$DIR/deploy/systemd/$u.timer" "/etc/systemd/system/$u.timer"

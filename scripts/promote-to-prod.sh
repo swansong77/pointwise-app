@@ -10,7 +10,7 @@
 #
 # Options
 #   --to USER@HOST     the server (key-based SSH)
-#   --dir DIR          PointWise's folder there (default /opt/pointwise)
+#   --dir DIR          PointWise's folder there (default /opt/pointwise). Say it every time when yours is somewhere else
 #   --ref REF          what to ship (default origin/main: pushed and merged code only). This checkout must be at that
 #                      commit, so the checks below test exactly what is shipped
 #   --allow-unmerged   ship a commit that is not in origin/main (this always goes to production)
@@ -128,7 +128,8 @@ rrun "PW_ENV_FILE='$DIR/.env' PW_DEPLOY_DIR='$DIR' bash '$STAGE/deploy/check-env
 # ── 4. switch the files ─────────────────────────────────────────────────────────
 say "4/6 Updating the files"
 DELETED=""
-[ -z "$OLD" ] || DELETED="$(git diff --name-only --diff-filter=D "$OLD" "$COMMIT" | grep -vE '(^|/)\.\.(/|$)|^/' || true)"
+# (--no-renames: a moved file must also disappear from its old place)
+[ -z "$OLD" ] || DELETED="$(git diff --no-renames --name-only --diff-filter=D "$OLD" "$COMMIT" | grep -vE '(^|/)\.\.(/|$)|^/' || true)"
 rrun "tar -cf - -C '$STAGE' . | tar -xf - && rm -rf '$STAGE'" || die "Updating the files failed. Run again, or see $DIR/$STAGE on the server."
 if [ -n "$DELETED" ]; then
   printf '%s\n' "$DELETED" | rrun "while IFS= read -r f; do rm -f -- \"\$f\"; done" && ok "$(printf '%s\n' "$DELETED" | wc -l | tr -d ' ') file(s) removed from the repository were removed there too"

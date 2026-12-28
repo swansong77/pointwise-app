@@ -56,12 +56,13 @@ curl -fsSL https://raw.githubusercontent.com/swansong77/pointwise-app/main/deplo
 
 It installs what is missing (git, curl, OpenSSL and Docker through Docker's official script), opens ports 80 and 443 if the `ufw` firewall is on, downloads PointWise to `/opt/pointwise`, and runs the installer described in Part 2. When it ends, skip to "Save what it prints" in Part 2.
 
-**If the repository is private**, the download needs a read-only access token (GitHub: Settings, Developer settings, Fine-grained tokens, this repository, Contents: read-only):
+**Installing from a private copy of the repository?** The download then needs a read-only access token (GitHub: Settings, Developer settings, Fine-grained tokens, this repository, Contents: read-only):
 
 ```bash
 export PW_GIT_TOKEN=github_pat_xxxxxxxx
-curl -fsSL -H "Authorization: token $PW_GIT_TOKEN" https://raw.githubusercontent.com/swansong77/pointwise-app/main/deploy/get.sh \
-  | sudo PW_GIT_TOKEN="$PW_GIT_TOKEN" bash -s -- --domain pointwise.example.com --admin-email you@example.com
+REPO=you/your-copy
+curl -fsSL -H "Authorization: token $PW_GIT_TOKEN" https://raw.githubusercontent.com/$REPO/main/deploy/get.sh \
+  | sudo PW_GIT_TOKEN="$PW_GIT_TOKEN" PW_REPO="https://github.com/$REPO.git" bash -s -- --domain pointwise.example.com --admin-email you@example.com
 ```
 
 The token is used for the download only and is not stored. To get later updates from a private repository, add a read-only deploy key (Guide 3, A1).
@@ -109,7 +110,7 @@ sudo ufw enable
 ## Part 2: Install
 
 ```bash
-git clone <your repository address> pointwise
+git clone https://github.com/swansong77/pointwise-app.git pointwise
 cd pointwise
 ```
 

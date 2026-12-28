@@ -141,16 +141,16 @@ The folder on the server is a copy of the code, not a git checkout. The simplest
 bash scripts/promote-to-prod.sh --to you@server --dir /opt/pointwise     # checks here, then the server's deploy.sh
 ```
 
-It needs the folder to be marked as production once (`bash scripts/server-clean-and-prep.sh --to you@server --apply`; the [hybrid runbook](09-home-server.md) has the details). If you would rather have the server update itself (Guide 3's timer), turn the folder into a checkout once instead. Your `.env` and `backups/` are not tracked by git, so they are kept:
+It needs the folder to be marked as production once (`bash scripts/server-clean-and-prep.sh --to you@server --apply`; the [hybrid runbook](09-home-server.md) has the details). Give the same `--dir` every time when PointWise is somewhere else. If you would rather have the server update itself ([Guide 3](03-automated-deployment.md), option A), turn the folder into a checkout once instead. Your `.env` and `backups/` are not tracked by git, so they are kept:
 
 ```bash
 cd /opt/pointwise
-git init -q && git remote add origin https://github.com/<you>/pointwise.git
+git init -q && git remote add origin https://github.com/swansong77/pointwise-app.git   # or your own copy
 git fetch -q origin && git reset --hard origin/main && git branch -M main && git branch -u origin/main
 bash deploy/deploy.sh --no-pull     # rebuild from that commit and check it
 ```
 
-Use the same branch you moved. `cat .pointwise-commit` shows which commit that was.
+A private repository also needs a deploy key first (Guide 3, A1): run the first line, set up the key, then the rest. Use the same branch you moved. `cat .pointwise-commit` shows which commit that was.
 
 ## Options
 

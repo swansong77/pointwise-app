@@ -58,7 +58,7 @@ ipconfig getifaddr en0                                 # the Wi-Fi IP address (e
 ### B2. Install
 
 ```bash
-git clone <your repository address> ~/pointwise
+git clone https://github.com/swansong77/pointwise-app.git ~/pointwise
 cd ~/pointwise
 bash deploy/install.sh --private-address http://192.168.1.20 --admin-email you@example.com
 ```
@@ -96,7 +96,7 @@ launchctl list | grep pointwise
 tail -n 20 deploy-launchd.log            # what the last check did
 ```
 
-Remove them with `bash deploy/launchd/install-agents.sh --remove`. Updates need Git access to the repository; for a private repository add a deploy key (Guide 3, A1). Everything in [Guide 3](03-automated-deployment.md) about backups, the restore test and rolling back applies unchanged. Use the same `deploy/*.sh` commands.
+Remove them with `bash deploy/launchd/install-agents.sh --remove`. The update check needs a git checkout that can fetch by itself; for a private repository add a deploy key ([Guide 3](03-automated-deployment.md), A1). If this folder was copied here from another computer, only the backup is installed: send updates from that computer ([Guide 3](03-automated-deployment.md), option C). Everything in [Guide 3](03-automated-deployment.md) about backups, the restore test and rolling back applies unchanged. Use the same `deploy/*.sh` commands.
 
 **Backups on a Mac.** Time Machine does not capture the data inside Docker, but it does capture `~/pointwise/backups/`, where `deploy/backup.sh` puts an encrypted copy every night. Keep that folder inside something Time Machine backs up, **and** copy it somewhere off the Mac (Guide 3, "Set up layer 3"). Keep `.env` and the backup passphrase in a password manager.
 

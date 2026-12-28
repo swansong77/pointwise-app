@@ -27,7 +27,7 @@ You can use both: Path A's database containers are the ones Path B uses.
 ## 1. Get the code
 
 ```bash
-git clone <your repository address> pointwise
+git clone https://github.com/swansong77/pointwise-app.git pointwise
 cd pointwise
 ```
 

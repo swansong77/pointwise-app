@@ -244,7 +244,7 @@ fi
 # ── 2. code ─────────────────────────────────────────────────────────────────────
 say "2/8 Copying the code ($CODE)"
 if [ "$WORKTREE" = 1 ]; then
-  (cd "$PW_ROOT" && git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do [ -e "$f" ] && printf '%s\0' "$f"; done \
+  (cd "$PW_ROOT" && git ls-files -z --cached --others --exclude-standard -- . ':!archive' ':!docs/internal' | while IFS= read -r -d '' f; do [ -e "$f" ] && printf '%s\0' "$f"; done \
     | tar --null -T - -cf "$WORK/code.tar")
 else
   git -C "$PW_ROOT" archive --format=tar -o "$WORK/code.tar" HEAD

@@ -66,9 +66,11 @@ cp "$ROOT/deploy/lib.sh" "$ROOT/deploy/check-env.sh" "$ROOT/deploy/install.sh" "
 cp "$ROOT/docker-compose.prod.yml" "$REPO/"
 mkdir -p "$REPO/deploy/certs" && : > "$REPO/deploy/certs/.gitkeep"
 echo "first" > "$REPO/old-file.txt"; echo v1 > "$REPO/version.txt"
+printf 'a file\nthat only moves\nand keeps its text\n' > "$REPO/old-place.txt"; mkdir -p "$REPO/archive" "$REPO/docs/internal"
+echo private > "$REPO/archive/note.md"; echo private > "$REPO/docs/internal/note.md"; cp "$ROOT/.gitattributes" "$REPO/"
 git -C "$REPO" init -q -b main && git -C "$REPO" -c user.name=t -c user.email=t@t add -A && git -C "$REPO" -c user.name=t -c user.email=t@t commit -qm "first"
 C1="$(git -C "$REPO" rev-parse HEAD)"
-git -C "$REPO" rm -q old-file.txt; echo v2 > "$REPO/version.txt"
+git -C "$REPO" rm -q old-file.txt; git -C "$REPO" mv old-place.txt new-place.txt; echo v2 > "$REPO/version.txt"
 git -C "$REPO" -c user.name=t -c user.email=t@t commit -qam "second: remove old-file"
 C2="$(git -C "$REPO" rev-parse HEAD)"
 
@@ -101,6 +103,8 @@ OUT="$(P "$C2" 2>&1)"; RC=$?; [ -n "${DEBUG:-}" ] && printf "%s\n" "$OUT"
 check "it succeeds" '[ "$RC" = 0 ] && [[ "$OUT" == *"is live at http://127.0.0.1:$PORT"* ]]'
 check "the new code is there" '[ "$(cat "$SRV/version.txt")" = v2 ]'
 check "a file removed from the repository is removed there" '[ ! -e "$SRV/old-file.txt" ]'
+check "a moved file is only in its new place" '[ -f "$SRV/new-place.txt" ] && [ ! -e "$SRV/old-place.txt" ]'
+check "private project material stays off the server" '[ ! -e "$SRV/archive" ] && [ ! -e "$SRV/docs/internal" ]'
 check "the deploy step ran in the folder" '[ "$(cat "$SRV/.deployed" 2>/dev/null)" = DEPLOYED ]'
 check "the shipped commit is recorded" '[ "$(cat "$SRV/.pointwise-commit")" = "$C2" ]'
 check "the settings file is untouched" '[ "$(shasum "$SRV/.env" | cut -d" " -f1)" = "$ENV_BEFORE" ]'

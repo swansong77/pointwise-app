@@ -58,7 +58,7 @@ In Ubuntu:
 
 ```bash
 sudo apt update && sudo apt install -y git curl
-git clone <your repository address> ~/pointwise
+git clone https://github.com/swansong77/pointwise-app.git ~/pointwise
 cd ~/pointwise
 ```
 
@@ -99,7 +99,7 @@ Find the PC's address in PowerShell: `ipconfig` and read the IPv4 Address of you
 In Ubuntu:
 
 ```bash
-git clone <your repository address> ~/pointwise     # skip if you already did in Part A
+git clone https://github.com/swansong77/pointwise-app.git ~/pointwise     # skip if you already did in Part A
 cd ~/pointwise
 bash deploy/install.sh --private-address http://192.168.1.20 --admin-email you@example.com
 ```

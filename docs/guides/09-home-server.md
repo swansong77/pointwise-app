@@ -167,6 +167,7 @@ After a change is merged into `main`:
 git checkout main && git pull --ff-only
 bash scripts/promote-to-prod.sh --to you@192.168.1.20
 #   or: make promote TO=you@192.168.1.20
+#   PointWise somewhere other than /opt/pointwise? Add --dir /that/folder  (make: ARGS="--dir /that/folder")
 ```
 
 | Step | What happens |
@@ -174,7 +175,7 @@ bash scripts/promote-to-prod.sh --to you@192.168.1.20
 | 1. checks here | this checkout must be exactly `origin/main` with no uncommitted changes; then `make check` (type check, sync-platform copies, unit tests) and `make build` |
 | 2. the server | reachable with your key, `/opt/pointwise` is marked production and installed, Docker runs; shows the commits between what runs there and what is shipped, and asks |
 | 3. stage | `git archive` of the commit → `/opt/pointwise/.release-<commit>`; `deploy/check-env.sh` from the **new** code checks the server's `.env`: every required key set, no `CHANGE_ME`, secrets ≥ 32 characters, hybrid name and certificate in place, `docker compose config` accepts it. A problem stops here with nothing changed. |
-| 4. switch files | the staged files are copied over; files deleted from the repository since the server's commit are deleted there. `.env`, `backups/`, `deploy/certs/`, `deploy/offsite.sh` and anything else of the server's own are kept. Then `deploy/hybrid.sh --refresh` re-reads the Tailscale name and LAN address and renews the certificate |
+| 4. switch files | the staged files are copied over; files deleted or moved in the repository since the server's commit are removed from their old place. `.env`, `backups/`, `deploy/certs/`, `deploy/offsite.sh` and anything else of the server's own are kept. Then `deploy/hybrid.sh --refresh` re-reads the Tailscale name and LAN address and renews the certificate |
 | 5. deploy | the server's `deploy/deploy.sh --no-pull`: encrypted backup to `backups/`, image build **before** the restart, restart (a few seconds of downtime while containers swap), migrations as the API starts, health checks, **automatic rollback** to the previous images if anything is unhealthy |
 | 6. checks from here | `https://<name>/login` through the **LAN** (`curl --resolve <name>:443:192.168.1.20`) and through **Tailscale** (`--resolve <name>:443:100.x`); `http://192.168.1.20` redirects to the name; `/api/auth/csrf` sets a `__Host-` cookie with `Secure` |
 

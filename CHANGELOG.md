@@ -17,9 +17,12 @@ What changed for people who use or run PointWise. There are no numbered releases
 ### Changed
 - The plans page lists only what the plans really differ in.
 - `deploy.sh` accepts a branch only in the environment meant for it, and stops when the code is older than the database. To follow another branch, set `PW_DEPLOY_BRANCH`.
+- Deploying from GitHub is turned on with the variable `DEPLOY_ENABLED`. The separate example workflow is gone.
 - Restore, backup and make-admin act on the install in the folder you run them from.
 
 ### Fixed
+- `promote-to-prod.sh` removes files that were moved in the repository from their old place on the server. They used to stay there.
+- The timer installers no longer add an update check that can't work in a copied folder.
 - `bash start.sh` works from a fresh clone. A file the database needs at its first start was missing from the repository.
 - Search asks the question you typed. A suggestion that appeared under a resting mouse could be asked instead when you pressed Enter.
 - Stores named in card activity are no longer counted as cards that hold points.

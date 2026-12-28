@@ -21,20 +21,23 @@ Every update, whichever way it starts, runs the same script, `deploy/deploy.sh`:
 
 Everything is appended to `deploy.log` in the project folder. Before switching files, `scripts/promote-to-prod.sh` also runs `deploy/check-env.sh` on the server against the new release's `deploy/production.env.example` (verifying `PW_PUBLIC_URL`, required secrets, hybrid TLS certs, and active `BILLING_PROVIDER` keys when set to `stripe` or `lemonsqueezy`).
 
-**What rollback does and does not cover.** It puts the previous program back. It does not undo database migrations that already ran. No migration in this project so far has dropped a table or column, so the previous program normally runs on the newer database. Check the new migrations in the update (`backend/prisma/migrations`) if you want to be sure. If the old program does not run, restore the backup the update took first (see "Rolling back" below).
+**What rollback does and does not cover.** It puts the previous program back. It does not undo database migrations that already ran. Migrations rarely remove anything, so the previous program often runs on the newer database, but don't count on it: `deploy.sh` warns before an update that drops a table or column. `bash deploy.sh --dry-run` runs the same check without deploying. If the old program does not run, restore the backup the update took first (see "Rolling back" below).
 
 ## Choose how updates start
 
-| | A. The server checks by itself | B. Your code host pushes the update |
-|---|---|---|
-| How | a timer on the server runs `deploy.sh --if-changed` every 10 minutes | GitHub Actions tests, builds images and tells the server to deploy |
-| Server needs | git access to the repository | an SSH key for the build service |
-| Build happens | on the server (slower, uses its CPU) | on GitHub (the server only pulls) |
-| Tests before deploy | no | yes: a red test stops the deploy |
-| Best for | one server, one person, simplest | you want tests as a gate, or the server is small |
-| Cost | none | free for private repositories within GitHub's monthly minutes, free for public ones |
+| | A. The server checks by itself | B. GitHub deploys | C. You send it |
+|---|---|---|---|
+| How | a timer runs `deploy.sh --if-changed` every 10 minutes | GitHub Actions tests, builds the images and tells the server to deploy | you run `scripts/promote-to-prod.sh` on your computer |
+| The server's folder | a git checkout | a git checkout | a copy of the files, with no git |
+| Server needs | to read the repository | to read the repository, and an SSH key for GitHub | your SSH key |
+| Build happens | on the server | on GitHub | on the server |
+| Tests before deploy | no | yes: a red test stops it | yes, on your computer |
+| Goes live | whatever reaches `main` | whatever reaches `main`, after an approval if you ask for one | only when you run it |
+| Best for | one server, simplest | a small server, or several people | a server you moved PointWise to, or full control |
 
-You can start with A and move to B later; they use the same script.
+**Not sure which you have?** On the server, in PointWise's folder, run `ls -d .git`. If it prints `.git`, the folder is a checkout: use A or B. If it says there's no such file, it's a copy: use C. A server set up with `deploy/migrate.sh` is a copy.
+
+All three use the same script, so you can change your mind later.
 
 ---
 
@@ -44,18 +47,32 @@ You can start with A and move to B later; they use the same script.
 
 The checkout from Guide 2 must be able to run `git pull` without asking for a password.
 
-- **Public repository:** nothing to do.
-- **Private repository:** make a read-only key and add it as a *deploy key* in the repository's settings.
+**Public repository:** nothing to do.
 
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/pointwise_deploy -N ""
-cat ~/.ssh/pointwise_deploy.pub            # paste into GitHub: repository, Settings, Deploy keys (read-only)
-git -C ~/pointwise remote set-url origin git@github.com:YOU/pointwise.git
-GIT_SSH_COMMAND="ssh -i ~/.ssh/pointwise_deploy" git -C ~/pointwise fetch     # must succeed with no prompt
-git -C ~/pointwise config core.sshCommand "ssh -i ~/.ssh/pointwise_deploy"
-```
+**Private repository:** add a *deploy key*, an SSH key that lets one machine read one repository.
 
-Check the branch tracks the remote: `git -C ~/pointwise status -sb` shows `main...origin/main`. If not: `git branch --set-upstream-to=origin/main`.
+1. On the server, make the key and print its public half:
+
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/pointwise_deploy -N ""
+   cat ~/.ssh/pointwise_deploy.pub
+   ```
+
+2. On GitHub, open the repository, then **Settings**, **Deploy keys**, **Add deploy key**. Paste the line that was printed. Leave **Allow write access** off.
+3. On the server, use it for this folder only:
+
+   ```bash
+   cd ~/pointwise
+   git remote set-url origin git@github.com:YOU/REPOSITORY.git
+   git config core.sshCommand "ssh -i ~/.ssh/pointwise_deploy -o IdentitiesOnly=yes"
+   git fetch                     # must finish without asking for anything
+   ```
+
+   The first time, SSH shows GitHub's fingerprint. Compare it with [the ones GitHub publishes](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) before you type yes.
+
+Anyone who has the file without `.pub` can read the whole repository, including its history. If the server is lost or replaced, delete the key on the same GitHub page.
+
+Check the branch follows the remote: `git status -sb` shows `main...origin/main`. If not: `git branch --set-upstream-to=origin/main`.
 
 ### A2. Try it by hand
 
@@ -68,10 +85,14 @@ With nothing new it prints `No new commits; nothing to deploy.` and stops. To se
 
 ### A3. Install the timers
 
+On Linux:
+
 ```bash
 sudo bash deploy/systemd/install-timers.sh
 systemctl list-timers 'pointwise-*'
 ```
+
+On a Mac, run `bash deploy/launchd/install-agents.sh` instead, without sudo ([Guide 4](04-mac.md) has the details). In a copied folder, both install only the backup.
 
 This installs two timers: **deploy** (every 10 minutes, only does work when there are new commits) and **backup** (every night at 03:30, copies a fresh encrypted backup into `./backups`).
 
@@ -92,7 +113,9 @@ The timer deploys whatever lands on `main`, or on the branch named by `PW_DEPLOY
 
 ## Option B: GitHub Actions deploys after tests pass
 
-The ready-to-copy workflow is `deploy/examples/github-actions-deploy.yml`. It is not active until you copy it.
+The workflow is already in the repository: `.github/workflows/deploy.yml`. On every push it checks the code. It builds images and deploys only after you turn that on in B3.
+
+The server's folder must be a git checkout that can fetch by itself (A1). If it's a copy, use option C.
 
 ### B1. Make a key only for deploying
 
@@ -104,36 +127,65 @@ ssh-copy-id -i deploy_key.pub YOU@your-server        # or append deploy_key.pub 
 ssh-keyscan -t ed25519 your-server                   # keep this output for the next step
 ```
 
-Anyone holding `deploy_key` can sign in as that user, so use it for this purpose only, store it only as a GitHub secret, and delete the local copy when done.
+This isn't the deploy key from A1. That one lets the server read the repository. This one lets GitHub sign in to the server, so anyone holding it can too: use it for this only, store it only as a GitHub secret, and delete the local copy when done.
 
 ### B2. Add the secrets
 
-In the repository: **Settings, Secrets and variables, Actions, New repository secret**.
+In the repository: **Settings**, **Environments**, **New environment**, named `production`. Add these as **environment secrets**, so that other branches can't use them:
 
 | Secret | Value |
 |---|---|
-| `DEPLOY_HOST` | the server's name or address |
+| `DEPLOY_HOST` | the server's name or address. GitHub must be able to reach it |
 | `DEPLOY_USER` | the user that owns the checkout (not root) |
 | `DEPLOY_SSH_KEY` | the contents of `deploy_key` |
 | `DEPLOY_KNOWN_HOSTS` | the `ssh-keyscan` output |
 | `DEPLOY_PATH` | e.g. `/home/you/pointwise` |
-| `GHCR_PULL_TOKEN` | private repositories only: a token with `read:packages` so the server may pull the images |
+| `GHCR_PULL_TOKEN` | private images only: a token with `read:packages`, so the server may pull them |
+
+A server at home that isn't reachable from the internet can't use this option. Use A or C.
 
 ### B3. Turn it on
 
-```bash
-mkdir -p .github/workflows
-cp deploy/examples/github-actions-deploy.yml .github/workflows/deploy.yml
-git add .github/workflows/deploy.yml && git commit -m "Deploy on push to main" && git push
-```
+**Settings**, **Secrets and variables**, **Actions**, **Variables**, **New repository variable**: `DEPLOY_ENABLED` with the value `true`. Delete it to turn deploying off again.
 
-Open the repository's **Actions** tab. A push to `main` now runs: tests, then builds and publishes the two images (tagged with the commit), then signs in to the server and runs `deploy.sh --registry` with those images.
+A push to `main` now checks the code, builds and publishes the four images, tagged with the environment and commit, then signs in to the server and runs `deploy.sh --registry` with those images. To deploy by hand, open **Actions**, **Branch Deploy**, **Run workflow**.
 
-Optional: add a required reviewer under **Settings, Environments, production** to make every deploy wait for your click.
+Recommended: under **Environments**, **production**, add yourself as a required reviewer. Every deploy then waits for your click.
+
+`develop`, `pointwise-v2` and `feature/*` go to environments of their own (`staging`, `preview-…`), each with its own secrets and server folder. Without those secrets their deploy step fails and changes nothing. See [branches and environments](../architecture/deployment-framework.md).
 
 ### B4. Remember what it does to the server's checkout
 
-The workflow runs `git reset --hard origin/main` there, so keep your own edits to tracked files out of the server checkout. `.env`, `backups/` and `deploy.log` are not tracked and are safe.
+The workflow checks out the exact commit there, so keep your own edits to tracked files out of the server checkout. `.env`, `backups/` and `deploy.log` are not tracked and are safe.
+
+---
+
+## Option C: you send updates from your computer
+
+For a server whose folder is a copy, and for anyone who wants to decide when an update goes live. The server needs no access to GitHub.
+
+You need this repository on your computer, and an SSH key the server accepts. Once, mark the folder as production:
+
+```bash
+bash scripts/server-clean-and-prep.sh --to you@server --dir /opt/pointwise          # shows what it would do
+bash scripts/server-clean-and-prep.sh --to you@server --dir /opt/pointwise --apply
+```
+
+Then, for each update:
+
+```bash
+git checkout main && git pull --ff-only
+bash scripts/promote-to-prod.sh --to you@server --dir /opt/pointwise
+#   or: make promote TO=you@server ARGS="--dir /opt/pointwise"
+```
+
+`--dir` is where PointWise is on the server. Leave it out only when that is `/opt/pointwise`.
+
+It tests the code on your computer, shows which commits will be sent, and asks. Then it copies the code, checks the server's settings against it, and runs the server's own `deploy.sh`: backup, build, restart, health checks and automatic rollback. Files that were deleted or moved in the repository disappear from their old place on the server. `.env`, `backups/` and certificates are never touched. [Guide 9](09-home-server.md) describes each step.
+
+**It stops if you have uncommitted changes**, because the tests would not match what is sent. Commit or stash them first.
+
+For nightly backup copies, run `bash deploy/launchd/install-agents.sh --backup-only` on a Mac server, or `sudo bash deploy/systemd/install-timers.sh --backup-only` on Linux.
 
 ---
 
@@ -209,10 +261,12 @@ Go back to the previous commit and deploy that:
 
 ```bash
 cd ~/pointwise
-git log --oneline -5                      # find the last good commit
+git log --oneline -5                      # find the last good commit (option C: see below)
 git reset --hard <good commit>            # (option B: revert on main instead, so the pipeline redeploys)
 bash deploy/deploy.sh --no-pull
 ```
+
+With option C, run this on your computer instead: `bash scripts/promote-to-prod.sh --to you@server --dir <folder> --ref <good commit> --skip-checks`.
 
 If the update had already changed the database, the script stops here: the older code does not know the newer tables. Restore the backup from before the update (next section), or add `--skip-migrate-check` when you know the older code works with them.
 
@@ -276,7 +330,7 @@ It has its own Docker project (`pointwise-preview-chase-ur`), databases and imag
 
 | I want to… | Run |
 |---|---|
-| deploy default `main` now | `bash deploy.sh` (or `bash deploy/deploy.sh`) |
+| deploy default `main` now | in a checkout: `bash deploy.sh`. A copy: `bash scripts/promote-to-prod.sh --to you@server --dir <folder>`, from your computer |
 | make this server follow another branch | put `PW_DEPLOY_BRANCH=pointwise-v2` in `.env`, then `bash deploy.sh` |
 | put a branch that is not merged on production once | `bash deploy.sh feature/chase-ur --env prod --allow-unmerged` |
 | try a branch beside production | see [A second PointWise](#a-second-pointwise-staging-or-a-preview) |
@@ -289,5 +343,5 @@ It has its own Docker project (`pointwise-preview-chase-ur`), databases and imag
 | add an administrator | `bash deploy/make-admin.sh someone@example.com` |
 | see services | `docker compose -p pointwise-prod ps` |
 | read logs | `docker compose -p pointwise-prod logs -f --tail 100 backend` |
-| pause automatic updates | `sudo systemctl stop pointwise-deploy.timer` |
+| pause automatic updates | `sudo systemctl stop pointwise-deploy.timer`; on a Mac `launchctl bootout gui/$(id -u)/com.pointwise.deploy` |
 | see what the last deploy did | `tail -n 80 deploy.log` |

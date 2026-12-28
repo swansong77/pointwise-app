@@ -20,7 +20,7 @@ You pay only for what you choose to add, such as a domain name, a rented server,
 
 The software includes paid plans for operators, through Stripe or Lemon Squeezy: $7.99 a month, $59.99 a year with a 7-day trial, or $149.99 once. This is off by default and **hasn't been used with real payments yet**, so test it with your provider's test mode. Settings are in [environment variables](../environment-variables.md).
 
-If you charge for PointWise, you're the seller. You are responsible for your own terms, taxes, refunds and privacy notice. The [AGPL](../../LICENSE) also asks you to offer your users the source code of the version you run.
+If you charge for PointWise, you're the seller. You are responsible for your own terms, taxes, refunds and privacy notice.
 
 ## Hosted by us: planned
 

@@ -1,6 +1,6 @@
 {
   "name": "pointwise-e2e-playwright",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "test": "playwright test",

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "BenefitSync: a separate, multi-tenant service that tracks card benefits (credits by reset period, statement credits, enrollment, utilization) and merchant offers, on sync-platform",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "prisma": {
     "schema": "prisma/schema.prisma"
   },

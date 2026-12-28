@@ -12,7 +12,7 @@ What changed for people who use or run PointWise. There are no numbered releases
 - Free-night and companion certificates are created from the card benefit that grants them.
 - Points are shown per card for Chase, Citi, Capital One and Wells Fargo, and the total is checked against the program's own.
 - Optional paid plans through Stripe or Lemon Squeezy, for people who run PointWise for others. Off by default.
-- PointWise is licensed under the AGPL-3.0.
+- PointWise is open source under the MIT license.
 
 ### Changed
 - The plans page lists only what the plans really differ in.

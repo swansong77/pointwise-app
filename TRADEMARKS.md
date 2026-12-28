@@ -1,6 +1,6 @@
 # Names and logos
 
-The [MIT license](LICENSE) covers PointWise's code and documentation. It does not cover the PointWise name and logo.
+The [AGPL](LICENSE) covers PointWise's code and documentation. It does not cover the PointWise name and logo.
 
 ## The PointWise name and logo
 

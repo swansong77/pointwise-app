@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "LoyaltySync: a separate, multi-tenant loyalty synchronization service (connectors, vault, sync safety, warehouse, signed events)",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "prisma": {
     "schema": "prisma/schema.prisma"
   },

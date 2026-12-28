@@ -47,6 +47,6 @@ Recipes describe how to read one program's page. You can only confirm one with y
 
 ## License of your contribution
 
-By contributing you agree that your work is licensed under the [MIT license](LICENSE), and you confirm that you have the right to submit it ([Developer Certificate of Origin](https://developercertificate.org/)). Add `Signed-off-by` with `git commit -s`.
+By contributing you agree that your work is licensed under the [AGPL-3.0](LICENSE), and you confirm that you have the right to submit it ([Developer Certificate of Origin](https://developercertificate.org/)). Add `Signed-off-by` with `git commit -s`.
 
 Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).

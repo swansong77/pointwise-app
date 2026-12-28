@@ -8,7 +8,7 @@ export const DEFAULT_SOURCE_URL = 'https://github.com/swansong77/pointwise-app';
 export interface SiteInfo {
   operator: string | null;
   supportEmail: string | null;
-  /** where users can get this version's source code */
+  /** where users can get this version's source code (the AGPL asks a hosted service to offer it) */
   sourceUrl: string;
 }
 

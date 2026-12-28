@@ -31,7 +31,7 @@ export default function TermsPage() {
       </Section>
       <Section title="Open-source software, no warranty">
         <p>
-          PointWise is licensed under the MIT license. You may use, study, share and change it under that license, and <a href="/source">get its source code</a>. It comes without warranty, as far as the law
+          PointWise is licensed under the GNU Affero General Public License, version 3. You may use, study, share and change it under that license, and <a href="/source">get its source code</a>. It comes without warranty, as far as the law
           allows.
         </p>
       </Section>

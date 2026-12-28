@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "PointWise Sync: runs LoyaltySync and BenefitSync recipes in your own browser on your own computer. You sign in yourself; no password is stored.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "main": "dist/src/cli.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",

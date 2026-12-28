@@ -40,4 +40,4 @@ Only if you want it to. Rankings, 5/24 and reminders are plain calculations. A c
 Yes. Download everything in **Settings**, or export the loyalty tracker as a spreadsheet. You can delete your account in the same place.
 
 **Can I use it for my business, or offer it to customers?**
-The [MIT license](../../LICENSE) allows both. Copies must keep the copyright and license notice. Please read [the name and logo rules](../../TRADEMARKS.md) too.
+The [AGPL](../../LICENSE) allows both. If you change it and let others use it over a network, you must offer them your source code. Please read [the name and logo rules](../../TRADEMARKS.md) too.

@@ -1,0 +1,347 @@
+# PointWise: production stack for a server you run yourself.
+#
+#   bash deploy/install.sh          first install (writes .env with fresh secrets, starts everything, creates your admin)
+#   bash deploy/deploy.sh           later: update to the latest code, with a backup first and a rollback if it does not come up
+#
+# Only the reverse proxy (Caddy, ports 80 and 443) is reachable from outside. Postgres, Redis, the API and the web app stay on the
+# private Docker network. The browser talks to one address; the web app forwards /api/v1 to the API itself.
+# Settings come from .env (see deploy/production.env.example). The documentation is docs/guides/02-self-host-install.md.
+name: ${COMPOSE_PROJECT_NAME:-pointwise-prod}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-backend-env: &backend-env
+  # time zone for logs, scheduled-work defaults and server-rendered dates (an IANA name; DST is automatic). The database stays on UTC.
+  TZ: ${TZ:-America/New_York}
+  NODE_ENV: production
+  PORT: "4000"
+  DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${PW_DB_NAME:-pointwise}?schema=public
+  REDIS_URL: redis://redis:6379/${PW_REDIS_DB:-0}
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+  INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in .env}
+  TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:?set TOKEN_ENC_KEY in .env (32 or more characters)}
+  # stored program sign-ins (ADR-036); leave empty to keep the feature off
+  CREDENTIAL_ENC_KEY: ${CREDENTIAL_ENC_KEY:-}
+  # the one public address, e.g. https://pointwise.example.com (no trailing slash)
+  APP_URL: ${PW_PUBLIC_URL:?set PW_PUBLIC_URL in .env}
+  CORS_ORIGINS: ${PW_PUBLIC_URL}
+  # mail: a real provider needs SMTP_USER and SMTP_PASSWORD (port 587 upgrades with STARTTLS; set SMTP_SECURE=true for port 465)
+  SMTP_HOST: ${SMTP_HOST:-localhost}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  MAIL_FROM: ${MAIL_FROM:-PointWise <no-reply@localhost>}
+  # true = send no mail at all (password reset and e-mail digests then do not work)
+  MAIL_DISABLED: ${MAIL_DISABLED:-false}
+  # "mock" by default; set BILLING_PROVIDER=stripe or lemonsqueezy + provider keys for live checkout & webhooks
+  BILLING_PROVIDER: ${BILLING_PROVIDER:-mock}
+  APP_PUBLIC_URL: ${APP_PUBLIC_URL:-${PW_PUBLIC_URL}}
+  STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+  STRIPE_PRICE_MONTH: ${STRIPE_PRICE_MONTH:-}
+  STRIPE_PRICE_YEAR: ${STRIPE_PRICE_YEAR:-}
+  STRIPE_PRICE_LIFETIME: ${STRIPE_PRICE_LIFETIME:-}
+  LEMONSQUEEZY_API_KEY: ${LEMONSQUEEZY_API_KEY:-}
+  LEMONSQUEEZY_WEBHOOK_SECRET: ${LEMONSQUEEZY_WEBHOOK_SECRET:-}
+  LEMONSQUEEZY_STORE_ID: ${LEMONSQUEEZY_STORE_ID:-}
+  LEMONSQUEEZY_VARIANT_MONTH: ${LEMONSQUEEZY_VARIANT_MONTH:-}
+  LEMONSQUEEZY_VARIANT_YEAR: ${LEMONSQUEEZY_VARIANT_YEAR:-}
+  LEMONSQUEEZY_VARIANT_LIFETIME: ${LEMONSQUEEZY_VARIANT_LIFETIME:-}
+  AUTH_RATE_LIMIT_PER_MIN: ${AUTH_RATE_LIMIT_PER_MIN:-30}
+  # per-account sign-in waits: free wrong passwords before waiting starts, and the longest wait (seconds)
+  LOGIN_FREE_TRIES: ${LOGIN_FREE_TRIES:-5}
+  LOGIN_MAX_DELAY_SEC: ${LOGIN_MAX_DELAY_SEC:-900}
+  # false closes public sign-up (new installs write false; unset keeps sign-up open as before)
+  PUBLIC_SIGNUP: ${PUBLIC_SIGNUP:-true}
+  # passkeys belong to the app's address (APP_URL); set these only to serve them on another one
+  WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+  WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
+  RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-100}
+  # encrypted backups: the nightly backup runs only when BACKUP_PASSPHRASE is set (12+ characters)
+  BACKUP_DIR: /var/backups/pointwise
+  BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+  BACKUP_KEEP: ${BACKUP_KEEP:-14}
+  BACKUP_INCLUDE_EPHEMERAL: ${BACKUP_INCLUDE_EPHEMERAL:-false}
+  BACKUP_MAX_MB: ${BACKUP_MAX_MB:-2048}
+  ROTATING_AUTO_FETCH: ${ROTATING_AUTO_FETCH:-true}
+  OFFER_AUTO_PUBLISH: ${OFFER_AUTO_PUBLISH:-true}
+  MAILBOX_ALLOW_PRIVATE_HOSTS: "false"
+  CARD_SOURCE_ALLOWED_DOMAINS: ${CARD_SOURCE_ALLOWED_DOMAINS:-}
+  CARD_SOURCE_MIN_INTERVAL_MS: ${CARD_SOURCE_MIN_INTERVAL_MS:-5000}
+  # AI (all optional). Without a key only the offline demo model answers. Keys you add stay on this server.
+  AI_ENABLE_MOCK: ${AI_ENABLE_MOCK:-true}
+  AI_MONTHLY_TOKEN_BUDGET: ${AI_MONTHLY_TOKEN_BUDGET:-2000000}
+  AI_RATE_LIMIT_PER_MIN: ${AI_RATE_LIMIT_PER_MIN:-20}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+  MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+  # optional integrations (leave empty to keep them off)
+  BANK_PROVIDER: ${BANK_PROVIDER:-none}
+  PLAID_ENV: ${PLAID_ENV:-sandbox}
+  PLAID_CLIENT_ID: ${PLAID_CLIENT_ID:-}
+  PLAID_SECRET: ${PLAID_SECRET:-}
+  PLAID_WEBHOOK_URL: ${PLAID_WEBHOOK_URL:-}
+  INBOUND_EMAIL_DOMAIN: ${INBOUND_EMAIL_DOMAIN:-}
+  INBOUND_EMAIL_SECRET: ${INBOUND_EMAIL_SECRET:-}
+  INBOUND_AUTHSERV_ID: ${INBOUND_AUTHSERV_ID:-}
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+  GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+  MICROSOFT_OAUTH_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}
+  MICROSOFT_OAUTH_CLIENT_SECRET: ${MICROSOFT_OAUTH_CLIENT_SECRET:-}
+  # the sync services (install.sh / deploy.sh generate these keys; empty = that service is off for PointWise)
+  LOYALTYSYNC_URL: ${LOYALTYSYNC_URL-http://loyaltysync:4100}
+  LOYALTYSYNC_API_KEY: ${LOYALTYSYNC_API_KEY:-}
+  LOYALTYSYNC_WEBHOOK_SECRET: ${LOYALTYSYNC_WEBHOOK_SECRET:-}
+  BENEFITSYNC_URL: ${BENEFITSYNC_URL-http://benefitsync:4200}
+  BENEFITSYNC_API_KEY: ${BENEFITSYNC_API_KEY:-}
+  BENEFITSYNC_WEBHOOK_SECRET: ${BENEFITSYNC_WEBHOOK_SECRET:-}
+
+# LoyaltySync and BenefitSync: separate services with their own databases on the same Postgres. Members open their consent and
+# approval pages at <PW_PUBLIC_URL>/loyaltysync/… and /benefitsync/… (Caddy passes only those pages through; the APIs stay inside).
+x-loyaltysync-env: &loyaltysync-env
+  # time zone for logs, scheduled-work defaults and server-rendered dates (an IANA name; DST is automatic). The database stays on UTC.
+  TZ: ${TZ:-America/New_York}
+  NODE_ENV: production
+  LS_PORT: "4100"
+  LS_DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${LS_DB_NAME:-loyaltysync}?schema=public
+  LS_REDIS_URL: redis://redis:6379/${LS_REDIS_DB:-2}
+  LS_MASTER_KEY: ${LS_MASTER_KEY:?set LS_MASTER_KEY in .env (run bash deploy/deploy.sh to generate it)}
+  LS_ADMIN_KEY: ${LS_ADMIN_KEY:-}
+  LS_VAULT: ${LS_VAULT:-local}
+  LS_HCV_ADDR: ${LS_HCV_ADDR:-}
+  LS_HCV_TOKEN: ${LS_HCV_TOKEN:-}
+  LS_PUBLIC_URL: ${PW_PUBLIC_URL:?set PW_PUBLIC_URL in .env}/loyaltysync
+  LS_BOOTSTRAP_TENANT_KEY: ${LOYALTYSYNC_API_KEY:-}
+  LS_BOOTSTRAP_WEBHOOK_SECRET: ${LOYALTYSYNC_WEBHOOK_SECRET:-}
+  LS_BOOTSTRAP_WEBHOOK_URL: http://backend:4000/api/v1/integrations/loyaltysync/webhook
+  LS_WEBHOOK_HTTP_HOSTS: backend
+  LS_GOOGLE_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+  LS_GOOGLE_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+  LS_MICROSOFT_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}
+  LS_MICROSOFT_CLIENT_SECRET: ${MICROSOFT_OAUTH_CLIENT_SECRET:-}
+  # browser-agent recipes: headless Chromium in the image, or a member's own browser through the local runner
+  LS_AGENT_DRIVER: ${LS_AGENT_DRIVER:-playwright}
+
+x-benefitsync-env: &benefitsync-env
+  # time zone for logs, scheduled-work defaults and server-rendered dates (an IANA name; DST is automatic). The database stays on UTC.
+  TZ: ${TZ:-America/New_York}
+  NODE_ENV: production
+  BS_PORT: "4200"
+  BS_DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${BS_DB_NAME:-benefitsync}?schema=public
+  BS_REDIS_URL: redis://redis:6379/${BS_REDIS_DB:-3}
+  BS_MASTER_KEY: ${BS_MASTER_KEY:?set BS_MASTER_KEY in .env (run bash deploy/deploy.sh to generate it)}
+  BS_ADMIN_KEY: ${BS_ADMIN_KEY:-}
+  BS_VAULT: ${BS_VAULT:-local}
+  BS_HCV_ADDR: ${BS_HCV_ADDR:-}
+  BS_HCV_TOKEN: ${BS_HCV_TOKEN:-}
+  BS_PUBLIC_URL: ${PW_PUBLIC_URL:?set PW_PUBLIC_URL in .env}/benefitsync
+  BS_BOOTSTRAP_TENANT_KEY: ${BENEFITSYNC_API_KEY:-}
+  BS_BOOTSTRAP_WEBHOOK_SECRET: ${BENEFITSYNC_WEBHOOK_SECRET:-}
+  BS_BOOTSTRAP_WEBHOOK_URL: http://backend:4000/api/v1/integrations/benefitsync/webhook
+  BS_WEBHOOK_HTTP_HOSTS: backend
+  BS_GOOGLE_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+  BS_GOOGLE_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+  BS_MICROSOFT_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}
+  BS_MICROSOFT_CLIENT_SECRET: ${MICROSOFT_OAUTH_CLIENT_SECRET:-}
+  BS_AGENT_DRIVER: ${BS_AGENT_DRIVER:-playwright}
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: pointwise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${PW_DB_NAME:-pointwise}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pointwise -d ${PW_DB_NAME:-pointwise}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: { context: ./backend, target: runtime }
+    image: ${PW_BACKEND_IMAGE:-pointwise/backend:prod}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "true"
+      # the curated real-card catalog, applied again on every start (it is idempotent). No demo members are ever created.
+      RUN_SEED: "true"
+      SEED_CATALOG: real
+      SEED_DEMO_USERS: "false"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    volumes:
+      - pointwise-backups:/var/backups/pointwise
+
+  # Runs queued and scheduled jobs (offer and benefit scans, digests, briefings, 5/24 snapshots).
+  worker:
+    image: ${PW_BACKEND_IMAGE:-pointwise/backend:prod}
+    restart: unless-stopped
+    logging: *logging
+    command: ["node", "dist/worker.js"]
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "false"
+    healthcheck:
+      disable: true
+    volumes:
+      - pointwise-backups:/var/backups/pointwise
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # Registers the cron schedule and re-asserts it hourly.
+  scheduler:
+    image: ${PW_BACKEND_IMAGE:-pointwise/backend:prod}
+    restart: unless-stopped
+    logging: *logging
+    command: ["node", "dist/scheduler.js"]
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "false"
+    healthcheck:
+      disable: true
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # Delivers e-mail and web-push notifications.
+  notification-service:
+    image: ${PW_BACKEND_IMAGE:-pointwise/backend:prod}
+    restart: unless-stopped
+    logging: *logging
+    command: ["node", "dist/notification.js"]
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "false"
+    healthcheck:
+      disable: true
+    depends_on:
+      backend: { condition: service_healthy }
+
+  loyaltysync:
+    build: { context: ./loyaltysync }
+    image: ${PW_LOYALTYSYNC_IMAGE:-pointwise/loyaltysync:prod}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *loyaltysync-env
+      ROLE: api
+    # on this machine only, for `bash sync.sh` (the operator API); the internet reaches only the pages via Caddy
+    ports: ["127.0.0.1:${PW_LS_HOST_PORT:-4100}:4100"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  loyaltysync-worker:
+    image: ${PW_LOYALTYSYNC_IMAGE:-pointwise/loyaltysync:prod}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *loyaltysync-env
+      ROLE: worker
+    depends_on:
+      loyaltysync: { condition: service_healthy }
+
+  benefitsync:
+    build: { context: ./benefitsync }
+    image: ${PW_BENEFITSYNC_IMAGE:-pointwise/benefitsync:prod}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *benefitsync-env
+      ROLE: api
+    ports: ["127.0.0.1:${PW_BS_HOST_PORT:-4200}:4200"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  benefitsync-worker:
+    image: ${PW_BENEFITSYNC_IMAGE:-pointwise/benefitsync:prod}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *benefitsync-env
+      ROLE: worker
+    depends_on:
+      benefitsync: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://backend:4000
+    image: ${PW_FRONTEND_IMAGE:-pointwise/frontend:prod}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: ${TZ:-America/New_York}
+      NEXTAUTH_URL: ${PW_PUBLIC_URL:?set PW_PUBLIC_URL in .env}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?set NEXTAUTH_SECRET in .env}
+      API_INTERNAL_URL: http://backend:4000
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      APPLE_ID: ${APPLE_ID:-}
+      APPLE_SECRET: ${APPLE_SECRET:-}
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      SOURCE_URL: ${SOURCE_URL:-}
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # The only service open to the network: HTTPS (certificates are obtained and renewed automatically) in front of the web app.
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      # PW_BIND_PREFIX "127.0.0.1:" keeps the ports on this machine only (Tailscale access); empty means every network
+      - "${PW_BIND_PREFIX:-}${PW_HTTP_PORT:-80}:80"
+      - "${PW_BIND_PREFIX:-}${PW_HTTPS_PORT:-443}:443"
+    environment:
+      PW_SITE_ADDRESS: ${PW_SITE_ADDRESS:?set PW_SITE_ADDRESS in .env}
+      PW_TAILSCALE_HOST: ${PW_TAILSCALE_HOST:-}
+    volumes:
+      # Caddyfile.tailscale when PointWise is reached through Tailscale (deploy/tailscale.sh)
+      - ./deploy/${PW_CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro
+      # Caddyfile.hybrid: the certificate Tailscale issues for the ts.net name (deploy/hybrid.sh); unused by the other modes
+      - ${PW_CERT_DIR:-./deploy/certs}:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  pointwise-backups:
+  caddy_data:
+  caddy_config:

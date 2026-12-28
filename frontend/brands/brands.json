@@ -1,0 +1,1743 @@
+[
+ {
+  "key": "american-express",
+  "name": "American Express",
+  "kind": "ISSUER",
+  "simple": "americanexpress",
+  "aliases": [
+   "amex",
+   "american express",
+   "amex membership rewards",
+   "american express membership rewards",
+   "membership rewards"
+  ],
+  "codes": [
+   "AMEX_MR"
+  ]
+ },
+ {
+  "key": "chase",
+  "name": "Chase",
+  "kind": "ISSUER",
+  "simple": "chase",
+  "aliases": [
+   "jpmorgan chase",
+   "chase ultimate rewards",
+   "ultimate rewards"
+  ],
+  "codes": [
+   "CHASE_UR"
+  ]
+ },
+ {
+  "key": "bank-of-america",
+  "name": "Bank of America",
+  "kind": "ISSUER",
+  "simple": "bankofamerica",
+  "aliases": [
+   "bofa",
+   "boa",
+   "bank of america rewards"
+  ],
+  "codes": [
+   "BOA_POINTS"
+  ]
+ },
+ {
+  "key": "wells-fargo",
+  "name": "Wells Fargo",
+  "kind": "ISSUER",
+  "simple": "wellsfargo",
+  "aliases": [
+   "wells fargo rewards"
+  ],
+  "codes": [
+   "WF_REWARDS"
+  ]
+ },
+ {
+  "key": "discover",
+  "name": "Discover",
+  "kind": "ISSUER",
+  "simple": "discover",
+  "aliases": [
+   "discover bank"
+  ],
+  "codes": [
+   "DISCOVER_CB"
+  ]
+ },
+ {
+  "key": "citi",
+  "name": "Citi",
+  "kind": "ISSUER",
+  "aliases": [
+   "citibank",
+   "citi bank",
+   "citi thankyou",
+   "citi thankyou rewards",
+   "thankyou rewards",
+   "thankyou points"
+  ],
+  "codes": [
+   "CITI_TYP"
+  ]
+ },
+ {
+  "key": "capital-one",
+  "name": "Capital One",
+  "kind": "ISSUER",
+  "aliases": [
+   "capital one miles",
+   "capital one shopping",
+   "capitalone"
+  ],
+  "codes": [
+   "C1_MILES",
+   "CAPONE_SHOPPING"
+  ]
+ },
+ {
+  "key": "us-bank",
+  "name": "U.S. Bank",
+  "kind": "ISSUER",
+  "aliases": [
+   "us bank",
+   "usbank",
+   "u.s. bancorp",
+   "us bancorp",
+   "us bank rewards"
+  ],
+  "codes": [
+   "USB_REWARDS"
+  ]
+ },
+ {
+  "key": "bilt",
+  "name": "Bilt Rewards",
+  "kind": "BANK_REWARDS",
+  "aliases": [
+   "bilt",
+   "bilt rewards"
+  ],
+  "codes": [
+   "BILT_POINTS"
+  ]
+ },
+ {
+  "key": "visa",
+  "name": "Visa",
+  "kind": "NETWORK",
+  "simple": "visa",
+  "aliases": [
+   "VISA"
+  ]
+ },
+ {
+  "key": "mastercard",
+  "name": "Mastercard",
+  "kind": "NETWORK",
+  "simple": "mastercard",
+  "aliases": [
+   "MASTERCARD",
+   "master card"
+  ]
+ },
+ {
+  "key": "american-airlines",
+  "name": "American Airlines",
+  "kind": "AIRLINE",
+  "simple": "americanairlines",
+  "aliases": [
+   "aadvantage",
+   "american airlines aadvantage",
+   "aa"
+  ],
+  "codes": [
+   "AA_AADVANTAGE",
+   "AA_MILES"
+  ]
+ },
+ {
+  "key": "united",
+  "name": "United Airlines",
+  "kind": "AIRLINE",
+  "simple": "unitedairlines",
+  "aliases": [
+   "united",
+   "mileageplus",
+   "united mileageplus",
+   "united airlines"
+  ],
+  "codes": [
+   "UA_MILEAGEPLUS",
+   "UNITED_MILES"
+  ]
+ },
+ {
+  "key": "delta",
+  "name": "Delta Air Lines",
+  "kind": "AIRLINE",
+  "simple": "delta",
+  "aliases": [
+   "delta",
+   "skymiles",
+   "delta skymiles",
+   "delta air lines",
+   "delta airlines"
+  ],
+  "codes": [
+   "DL_SKYMILES",
+   "DELTA_MILES"
+  ]
+ },
+ {
+  "key": "southwest",
+  "name": "Southwest Airlines",
+  "kind": "AIRLINE",
+  "simple": "southwestairlines",
+  "aliases": [
+   "southwest",
+   "rapid rewards",
+   "southwest rapid rewards"
+  ],
+  "codes": [
+   "WN_RAPIDREWARDS",
+   "SOUTHWEST_POINTS"
+  ]
+ },
+ {
+  "key": "alaska",
+  "name": "Alaska Airlines",
+  "kind": "AIRLINE",
+  "aliases": [
+   "alaska",
+   "mileage plan",
+   "alaska mileage plan",
+   "alaska airlines",
+   "atmos rewards",
+   "atmos"
+  ],
+  "codes": [
+   "AS_MILEAGEPLAN",
+   "ATMOS_POINTS"
+  ]
+ },
+ {
+  "key": "jetblue",
+  "name": "JetBlue",
+  "kind": "AIRLINE",
+  "simple": "jetblue",
+  "aliases": [
+   "trueblue",
+   "jetblue trueblue"
+  ],
+  "codes": [
+   "B6_TRUEBLUE",
+   "JETBLUE_POINTS"
+  ]
+ },
+ {
+  "key": "air-canada",
+  "name": "Air Canada",
+  "kind": "AIRLINE",
+  "simple": "aircanada",
+  "aliases": [
+   "aeroplan",
+   "air canada aeroplan"
+  ],
+  "codes": [
+   "AC_AEROPLAN",
+   "AEROPLAN_POINTS"
+  ]
+ },
+ {
+  "key": "british-airways",
+  "name": "British Airways",
+  "kind": "AIRLINE",
+  "simple": "britishairways",
+  "aliases": [
+   "avios",
+   "executive club",
+   "british airways executive club"
+  ],
+  "codes": [
+   "BA_AVIOS"
+  ]
+ },
+ {
+  "key": "virgin-atlantic",
+  "name": "Virgin Atlantic",
+  "kind": "AIRLINE",
+  "simple": "virginatlantic",
+  "aliases": [
+   "flying club",
+   "virgin atlantic flying club"
+  ],
+  "codes": [
+   "VS_FLYINGCLUB"
+  ]
+ },
+ {
+  "key": "flying-blue",
+  "name": "Air France-KLM Flying Blue",
+  "kind": "AIRLINE",
+  "simple": "airfrance",
+  "aliases": [
+   "flying blue",
+   "air france",
+   "klm",
+   "flying blue air france klm"
+  ],
+  "codes": [
+   "AF_FLYINGBLUE",
+   "FLYING_BLUE_MILES"
+  ]
+ },
+ {
+  "key": "singapore-airlines",
+  "name": "Singapore Airlines",
+  "kind": "AIRLINE",
+  "simple": "singaporeairlines",
+  "aliases": [
+   "krisflyer",
+   "singapore krisflyer",
+   "singapore airlines krisflyer"
+  ],
+  "codes": [
+   "SQ_KRISFLYER"
+  ]
+ },
+ {
+  "key": "qatar-airways",
+  "name": "Qatar Airways",
+  "kind": "AIRLINE",
+  "simple": "qatarairways",
+  "aliases": [
+   "privilege club",
+   "qatar privilege club"
+  ],
+  "codes": [
+   "QR_PRIVILEGE"
+  ]
+ },
+ {
+  "key": "emirates",
+  "name": "Emirates",
+  "kind": "AIRLINE",
+  "simple": "emirates",
+  "aliases": [
+   "skywards",
+   "emirates skywards"
+  ],
+  "codes": [
+   "EK_SKYWARDS",
+   "EMIRATES_MILES"
+  ]
+ },
+ {
+  "key": "etihad",
+  "name": "Etihad Airways",
+  "kind": "AIRLINE",
+  "simple": "etihadairways",
+  "aliases": [
+   "etihad guest",
+   "etihad"
+  ],
+  "codes": [
+   "EY_GUEST"
+  ]
+ },
+ {
+  "key": "hawaiian",
+  "name": "Hawaiian Airlines",
+  "kind": "AIRLINE",
+  "aliases": [
+   "hawaiianmiles",
+   "hawaiian airlines"
+  ],
+  "codes": [
+   "HA_HAWAIIANMILES"
+  ]
+ },
+ {
+  "key": "lufthansa",
+  "name": "Lufthansa",
+  "kind": "AIRLINE",
+  "simple": "lufthansa",
+  "aliases": [
+   "miles and more"
+  ],
+  "codes": [
+   "LH_MILESMORE",
+   "MILES_AND_MORE"
+  ]
+ },
+ {
+  "key": "turkish-airlines",
+  "name": "Turkish Airlines",
+  "kind": "AIRLINE",
+  "simple": "turkishairlines",
+  "aliases": [
+   "miles and smiles"
+  ],
+  "codes": [
+   "TK_MILESSMILES"
+  ]
+ },
+ {
+  "key": "qantas",
+  "name": "Qantas",
+  "kind": "AIRLINE",
+  "simple": "qantas",
+  "aliases": [
+   "qantas frequent flyer"
+  ]
+ },
+ {
+  "key": "ana",
+  "name": "ANA",
+  "kind": "AIRLINE",
+  "simple": "ana",
+  "aliases": [
+   "all nippon airways",
+   "ana mileage club"
+  ]
+ },
+ {
+  "key": "japan-airlines",
+  "name": "Japan Airlines",
+  "kind": "AIRLINE",
+  "simple": "japanairlines",
+  "aliases": [
+   "jal",
+   "jal mileage bank"
+  ]
+ },
+ {
+  "key": "aeromexico",
+  "name": "Aeroméxico",
+  "kind": "AIRLINE",
+  "simple": "aeromexico",
+  "aliases": [
+   "aeromexico",
+   "club premier"
+  ]
+ },
+ {
+  "key": "marriott",
+  "name": "Marriott Bonvoy",
+  "kind": "HOTEL",
+  "simple": "marriott",
+  "aliases": [
+   "marriott",
+   "bonvoy",
+   "marriott hotels",
+   "marriott bonvoy points"
+  ],
+  "codes": [
+   "MAR_BONVOY",
+   "MARRIOTT_POINTS"
+  ]
+ },
+ {
+  "key": "hilton",
+  "name": "Hilton Honors",
+  "kind": "HOTEL",
+  "simple": "hilton",
+  "aliases": [
+   "hilton",
+   "hilton hotels",
+   "hilton honors points"
+  ],
+  "codes": [
+   "HH_HONORS",
+   "HILTON_POINTS"
+  ]
+ },
+ {
+  "key": "hyatt",
+  "name": "World of Hyatt",
+  "kind": "HOTEL",
+  "aliases": [
+   "hyatt",
+   "world of hyatt points"
+  ],
+  "codes": [
+   "WOH_HYATT",
+   "HYATT_POINTS"
+  ]
+ },
+ {
+  "key": "ihg",
+  "name": "IHG One Rewards",
+  "kind": "HOTEL",
+  "aliases": [
+   "ihg",
+   "ihg hotels",
+   "ihg rewards",
+   "intercontinental hotels group"
+  ],
+  "codes": [
+   "IHG_ONE",
+   "IHG_POINTS"
+  ]
+ },
+ {
+  "key": "wyndham",
+  "name": "Wyndham Rewards",
+  "kind": "HOTEL",
+  "aliases": [
+   "wyndham",
+   "wyndham hotels"
+  ],
+  "codes": [
+   "WYN_REWARDS",
+   "WYNDHAM_POINTS"
+  ]
+ },
+ {
+  "key": "choice",
+  "name": "Choice Privileges",
+  "kind": "HOTEL",
+  "aliases": [
+   "choice hotels",
+   "choice"
+  ],
+  "codes": [
+   "CHOICE_PRIV",
+   "CHOICE_POINTS"
+  ]
+ },
+ {
+  "key": "best-western",
+  "name": "Best Western Rewards",
+  "kind": "HOTEL",
+  "aliases": [
+   "best western"
+  ],
+  "codes": [
+   "BW_REWARDS"
+  ]
+ },
+ {
+  "key": "accor",
+  "name": "Accor Live Limitless",
+  "kind": "HOTEL",
+  "aliases": [
+   "accor",
+   "all accor",
+   "accor all"
+  ],
+  "codes": [
+   "ACCOR_ALL"
+  ]
+ },
+ {
+  "key": "airbnb",
+  "name": "Airbnb",
+  "kind": "HOTEL",
+  "simple": "airbnb",
+  "aliases": []
+ },
+ {
+  "key": "expedia",
+  "name": "Expedia",
+  "kind": "HOTEL",
+  "simple": "expedia",
+  "aliases": [
+   "hotels.com",
+   "vrbo"
+  ]
+ },
+ {
+  "key": "rakuten",
+  "name": "Rakuten",
+  "kind": "SHOPPING",
+  "simple": "rakuten",
+  "aliases": [
+   "rakuten rewards"
+  ],
+  "codes": [
+   "RAKUTEN"
+  ]
+ },
+ {
+  "key": "topcashback",
+  "name": "TopCashback",
+  "kind": "SHOPPING",
+  "aliases": [
+   "top cashback"
+  ],
+  "codes": [
+   "TOPCASHBACK"
+  ]
+ },
+ {
+  "key": "paypal",
+  "name": "PayPal",
+  "kind": "SHOPPING",
+  "simple": "paypal",
+  "aliases": [],
+  "codes": [
+   "PAYPAL_REWARDS"
+  ]
+ },
+ {
+  "key": "amazon",
+  "name": "Amazon",
+  "kind": "MERCHANT",
+  "aliases": [
+   "amazon prime",
+   "whole foods",
+   "whole foods market",
+   "amazon.com"
+  ]
+ },
+ {
+  "key": "uber",
+  "name": "Uber",
+  "kind": "MERCHANT",
+  "simple": "uber",
+  "aliases": [
+   "uber eats",
+   "ubereats",
+   "uber one"
+  ]
+ },
+ {
+  "key": "lyft",
+  "name": "Lyft",
+  "kind": "MERCHANT",
+  "simple": "lyft",
+  "aliases": []
+ },
+ {
+  "key": "doordash",
+  "name": "DoorDash",
+  "kind": "MERCHANT",
+  "simple": "doordash",
+  "aliases": [
+   "dashpass"
+  ]
+ },
+ {
+  "key": "instacart",
+  "name": "Instacart",
+  "kind": "MERCHANT",
+  "simple": "instacart",
+  "aliases": []
+ },
+ {
+  "key": "costco",
+  "name": "Costco",
+  "kind": "MERCHANT",
+  "aliases": [
+   "costco wholesale"
+  ]
+ },
+ {
+  "key": "walmart",
+  "name": "Walmart",
+  "kind": "MERCHANT",
+  "aliases": [
+   "walmart+",
+   "walmart plus"
+  ],
+  "codes": [
+   "WALMART_REWARDS"
+  ]
+ },
+ {
+  "key": "target",
+  "name": "Target",
+  "kind": "MERCHANT",
+  "simple": "target",
+  "aliases": [],
+  "codes": [
+   "TARGET_CIRCLE"
+  ]
+ },
+ {
+  "key": "home-depot",
+  "name": "The Home Depot",
+  "kind": "MERCHANT",
+  "aliases": [
+   "home depot"
+  ]
+ },
+ {
+  "key": "lowes",
+  "name": "Lowe's",
+  "kind": "MERCHANT",
+  "aliases": [
+   "lowes"
+  ]
+ },
+ {
+  "key": "best-buy",
+  "name": "Best Buy",
+  "kind": "MERCHANT",
+  "aliases": [
+   "bestbuy",
+   "my best buy"
+  ],
+  "codes": [
+   "BESTBUY_MYBBY"
+  ]
+ },
+ {
+  "key": "apple",
+  "name": "Apple",
+  "kind": "MERCHANT",
+  "simple": "apple",
+  "aliases": [
+   "apple.com"
+  ]
+ },
+ {
+  "key": "google",
+  "name": "Google",
+  "kind": "MERCHANT",
+  "simple": "google",
+  "aliases": [
+   "youtube premium",
+   "google play"
+  ]
+ },
+ {
+  "key": "netflix",
+  "name": "Netflix",
+  "kind": "MERCHANT",
+  "simple": "netflix",
+  "aliases": []
+ },
+ {
+  "key": "spotify",
+  "name": "Spotify",
+  "kind": "MERCHANT",
+  "simple": "spotify",
+  "aliases": []
+ },
+ {
+  "key": "disney",
+  "name": "Disney",
+  "kind": "MERCHANT",
+  "aliases": [
+   "disney plus",
+   "hulu",
+   "espn"
+  ]
+ },
+ {
+  "key": "starbucks",
+  "name": "Starbucks",
+  "kind": "MERCHANT",
+  "simple": "starbucks",
+  "aliases": [],
+  "codes": [
+   "SBUX_REWARDS",
+   "STARBUCKS"
+  ]
+ },
+ {
+  "key": "mcdonalds",
+  "name": "McDonald's",
+  "kind": "MERCHANT",
+  "simple": "mcdonalds",
+  "aliases": [
+   "mcdonalds"
+  ]
+ },
+ {
+  "key": "chipotle",
+  "name": "Chipotle",
+  "kind": "MERCHANT",
+  "aliases": [
+   "chipotle rewards"
+  ],
+  "codes": [
+   "CHIPOTLE_REWARDS"
+  ]
+ },
+ {
+  "key": "walgreens",
+  "name": "Walgreens",
+  "kind": "MERCHANT",
+  "aliases": [],
+  "codes": [
+   "WALGREENS_CASH"
+  ]
+ },
+ {
+  "key": "cvs",
+  "name": "CVS",
+  "kind": "MERCHANT",
+  "aliases": [
+   "cvs pharmacy"
+  ],
+  "codes": [
+   "CVS_EXTRACARE"
+  ]
+ },
+ {
+  "key": "kroger",
+  "name": "Kroger",
+  "kind": "MERCHANT",
+  "aliases": [],
+  "codes": [
+   "KROGER_REWARDS"
+  ]
+ },
+ {
+  "key": "safeway",
+  "name": "Safeway",
+  "kind": "MERCHANT",
+  "aliases": []
+ },
+ {
+  "key": "shell",
+  "name": "Shell",
+  "kind": "MERCHANT",
+  "simple": "shell",
+  "aliases": [],
+  "codes": [
+   "SHELL_FUEL",
+   "FUEL_REWARDS"
+  ]
+ },
+ {
+  "key": "exxonmobil",
+  "name": "ExxonMobil",
+  "kind": "MERCHANT",
+  "aliases": [
+   "exxon",
+   "mobil"
+  ]
+ },
+ {
+  "key": "chevron",
+  "name": "Chevron",
+  "kind": "MERCHANT",
+  "aliases": []
+ },
+ {
+  "key": "bp",
+  "name": "BP",
+  "kind": "MERCHANT",
+  "aliases": [],
+  "codes": [
+   "BPME_REWARDS"
+  ]
+ },
+ {
+  "key": "verizon",
+  "name": "Verizon",
+  "kind": "MERCHANT",
+  "simple": "verizon",
+  "aliases": []
+ },
+ {
+  "key": "att",
+  "name": "AT&T",
+  "kind": "MERCHANT",
+  "aliases": [
+   "at&t",
+   "att"
+  ]
+ },
+ {
+  "key": "t-mobile",
+  "name": "T-Mobile",
+  "kind": "MERCHANT",
+  "aliases": [
+   "tmobile"
+  ]
+ },
+ {
+  "key": "peloton",
+  "name": "Peloton",
+  "kind": "MERCHANT",
+  "simple": "peloton",
+  "aliases": []
+ },
+ {
+  "key": "macys",
+  "name": "Macy's",
+  "kind": "MERCHANT",
+  "simple": "macys",
+  "aliases": [
+   "macys"
+  ]
+ },
+ {
+  "key": "nordstrom",
+  "name": "Nordstrom",
+  "kind": "MERCHANT",
+  "aliases": [
+   "nordy club",
+   "the nordy club"
+  ],
+  "codes": [
+   "NORDY_CLUB"
+  ]
+ },
+ {
+  "key": "staples",
+  "name": "Staples",
+  "kind": "MERCHANT",
+  "aliases": []
+ },
+ {
+  "key": "office-depot",
+  "name": "Office Depot",
+  "kind": "MERCHANT",
+  "aliases": [
+   "OfficeMax"
+  ]
+ },
+ {
+  "key": "sephora",
+  "name": "Sephora",
+  "kind": "MERCHANT",
+  "aliases": [
+   "beauty insider"
+  ],
+  "codes": [
+   "SEPHORA_BI"
+  ]
+ },
+ {
+  "key": "hertz",
+  "name": "Hertz",
+  "kind": "MERCHANT",
+  "aliases": [],
+  "codes": [
+   "HERTZ_GOLD",
+   "HERTZ"
+  ]
+ },
+ {
+  "key": "avis",
+  "name": "Avis",
+  "kind": "MERCHANT",
+  "aliases": [
+   "budget rent a car",
+   "avis budget"
+  ],
+  "codes": [
+   "AVIS_PREFERRED"
+  ]
+ },
+ {
+  "key": "enterprise",
+  "name": "Enterprise",
+  "kind": "MERCHANT",
+  "aliases": [
+   "enterprise rent a car",
+   "national car rental",
+   "alamo"
+  ],
+  "codes": [
+   "ENTERPRISE_PLUS"
+  ]
+ },
+ {
+  "key": "clear",
+  "name": "CLEAR",
+  "kind": "MEMBERSHIP",
+  "aliases": [
+   "clear plus",
+   "clear secure"
+  ]
+ },
+ {
+  "key": "tsa-precheck",
+  "name": "TSA PreCheck",
+  "kind": "MEMBERSHIP",
+  "aliases": [
+   "tsa",
+   "precheck",
+   "tsa precheck"
+  ]
+ },
+ {
+  "key": "global-entry",
+  "name": "Global Entry",
+  "kind": "MEMBERSHIP",
+  "aliases": [
+   "global entry",
+   "ntp"
+  ]
+ },
+ {
+  "key": "priority-pass",
+  "name": "Priority Pass",
+  "kind": "MEMBERSHIP",
+  "aliases": []
+ },
+ {
+  "key": "dragonpass",
+  "name": "DragonPass",
+  "kind": "MEMBERSHIP",
+  "aliases": []
+ },
+ {
+  "key": "gmail",
+  "name": "Gmail",
+  "kind": "SERVICE",
+  "simple": "gmail",
+  "aliases": [
+   "google mail",
+   "connect gmail"
+  ],
+  "codes": [
+   "GMAIL"
+  ]
+ },
+ {
+  "key": "outlook",
+  "name": "Outlook",
+  "kind": "SERVICE",
+  "aliases": [
+   "microsoft outlook",
+   "outlook.com",
+   "microsoft 365",
+   "office 365",
+   "connect outlook"
+  ],
+  "codes": [
+   "GRAPH"
+  ]
+ },
+ {
+  "key": "imap-mail",
+  "name": "IMAP mailbox",
+  "kind": "SERVICE",
+  "aliases": [
+   "imap"
+  ],
+  "codes": [
+   "IMAP"
+  ]
+ },
+ {
+  "key": "anthropic",
+  "name": "Anthropic",
+  "kind": "SERVICE",
+  "simple": "anthropic",
+  "aliases": [
+   "claude",
+   "anthropic claude"
+  ],
+  "codes": [
+   "ANTHROPIC"
+  ]
+ },
+ {
+  "key": "openai",
+  "name": "OpenAI",
+  "kind": "SERVICE",
+  "aliases": [
+   "chatgpt",
+   "gpt"
+  ],
+  "codes": [
+   "OPENAI"
+  ]
+ },
+ {
+  "key": "gemini",
+  "name": "Google Gemini",
+  "kind": "SERVICE",
+  "simple": "googlegemini",
+  "aliases": [
+   "gemini"
+  ],
+  "codes": [
+   "GEMINI"
+  ]
+ },
+ {
+  "key": "ollama",
+  "name": "Ollama",
+  "kind": "SERVICE",
+  "simple": "ollama",
+  "aliases": [
+   "ollama (local)"
+  ],
+  "codes": [
+   "OLLAMA"
+  ]
+ },
+ {
+  "key": "openrouter",
+  "name": "OpenRouter",
+  "kind": "SERVICE",
+  "simple": "openrouter",
+  "aliases": [],
+  "codes": []
+ },
+ {
+  "key": "openclaw",
+  "name": "OpenClaw",
+  "kind": "SERVICE",
+  "aliases": [
+   "openclaw (self-hosted gateway)"
+  ],
+  "codes": []
+ },
+ {
+  "key": "plaid",
+  "name": "Plaid",
+  "kind": "SERVICE",
+  "aliases": [
+   "plaid link"
+  ],
+  "codes": [
+   "PLAID"
+  ]
+ },
+ {
+  "key": "barclays",
+  "name": "Barclays",
+  "kind": "ISSUER",
+  "simple": "barclays",
+  "aliases": [
+   "barclays bank",
+   "barclays us",
+   "barclaycard"
+  ]
+ },
+ {
+  "key": "synchrony",
+  "name": "Synchrony",
+  "kind": "ISSUER",
+  "aliases": [
+   "synchrony bank",
+   "synchrony financial"
+  ]
+ },
+ {
+  "key": "goldman-sachs",
+  "name": "Goldman Sachs",
+  "kind": "ISSUER",
+  "simple": "goldmansachs",
+  "aliases": [
+   "goldman sachs bank",
+   "apple card",
+   "marcus"
+  ]
+ },
+ {
+  "key": "elan",
+  "name": "Elan Financial Services",
+  "kind": "ISSUER",
+  "aliases": [
+   "elan",
+   "elan financial"
+  ]
+ },
+ {
+  "key": "pnc",
+  "name": "PNC",
+  "kind": "ISSUER",
+  "aliases": [
+   "pnc bank"
+  ]
+ },
+ {
+  "key": "td-bank",
+  "name": "TD Bank",
+  "kind": "ISSUER",
+  "aliases": [
+   "td",
+   "toronto-dominion",
+   "td bank na"
+  ]
+ },
+ {
+  "key": "citizens",
+  "name": "Citizens",
+  "kind": "ISSUER",
+  "aliases": [
+   "citizens bank",
+   "citizens financial group"
+  ]
+ },
+ {
+  "key": "truist",
+  "name": "Truist",
+  "kind": "ISSUER",
+  "aliases": [
+   "truist bank",
+   "truist financial",
+   "bb&t",
+   "suntrust"
+  ]
+ },
+ {
+  "key": "fifth-third",
+  "name": "Fifth Third Bank",
+  "kind": "ISSUER",
+  "aliases": [
+   "fifth third",
+   "5/3 bank"
+  ]
+ },
+ {
+  "key": "regions",
+  "name": "Regions",
+  "kind": "ISSUER",
+  "aliases": [
+   "regions bank"
+  ]
+ },
+ {
+  "key": "huntington",
+  "name": "Huntington",
+  "kind": "ISSUER",
+  "aliases": [
+   "huntington bank",
+   "huntington national bank"
+  ]
+ },
+ {
+  "key": "keybank",
+  "name": "KeyBank",
+  "kind": "ISSUER",
+  "aliases": [
+   "key bank",
+   "keycorp"
+  ]
+ },
+ {
+  "key": "bmo",
+  "name": "BMO",
+  "kind": "ISSUER",
+  "aliases": [
+   "bmo bank",
+   "bmo harris",
+   "bank of montreal",
+   "bmo financial group"
+  ]
+ },
+ {
+  "key": "fnbo",
+  "name": "First National Bank of Omaha",
+  "kind": "ISSUER",
+  "aliases": [
+   "fnbo",
+   "first national bank omaha"
+  ]
+ },
+ {
+  "key": "bread-financial",
+  "name": "Bread Financial",
+  "kind": "ISSUER",
+  "aliases": [
+   "comenity",
+   "bread"
+  ]
+ },
+ {
+  "key": "robinhood",
+  "name": "Robinhood",
+  "kind": "ISSUER",
+  "simple": "robinhood",
+  "aliases": [
+   "robinhood gold card"
+  ]
+ },
+ {
+  "key": "navy-federal",
+  "name": "Navy Federal Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "navy federal",
+   "nfcu"
+  ],
+  "codes": [
+   "NFCU_POINTS"
+  ]
+ },
+ {
+  "key": "penfed",
+  "name": "PenFed Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "penfed",
+   "pentagon federal credit union"
+  ],
+  "codes": [
+   "PENFED_POINTS"
+  ]
+ },
+ {
+  "key": "alliant",
+  "name": "Alliant Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "alliant"
+  ]
+ },
+ {
+  "key": "becu",
+  "name": "BECU",
+  "kind": "ISSUER",
+  "aliases": [
+   "boeing employees credit union"
+  ]
+ },
+ {
+  "key": "schoolsfirst",
+  "name": "SchoolsFirst Federal Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "schoolsfirst",
+   "schools first"
+  ]
+ },
+ {
+  "key": "golden-1",
+  "name": "Golden 1 Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "golden 1",
+   "golden1"
+  ]
+ },
+ {
+  "key": "first-tech",
+  "name": "First Tech Federal Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "first tech",
+   "first tech credit union"
+  ]
+ },
+ {
+  "key": "dcu",
+  "name": "Digital Federal Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "dcu",
+   "digital credit union"
+  ]
+ },
+ {
+  "key": "secu",
+  "name": "State Employees’ Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "secu",
+   "state employees credit union",
+   "state employees' credit union"
+  ]
+ },
+ {
+  "key": "mountain-america",
+  "name": "Mountain America Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "mountain america",
+   "macu"
+  ]
+ },
+ {
+  "key": "america-first",
+  "name": "America First Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "america first",
+   "afcu"
+  ]
+ },
+ {
+  "key": "randolph-brooks",
+  "name": "Randolph-Brooks Federal Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "rbfcu",
+   "randolph brooks"
+  ]
+ },
+ {
+  "key": "security-service",
+  "name": "Security Service Federal Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "security service",
+   "ssfcu"
+  ]
+ },
+ {
+  "key": "san-diego-county",
+  "name": "San Diego County Credit Union",
+  "kind": "ISSUER",
+  "aliases": [
+   "sdccu",
+   "san diego county cu"
+  ]
+ },
+ {
+  "key": "unionpay",
+  "name": "UnionPay",
+  "kind": "NETWORK",
+  "aliases": [
+   "union pay",
+   "unionpay international"
+  ]
+ },
+ {
+  "key": "jcb",
+  "name": "JCB",
+  "kind": "NETWORK",
+  "aliases": [
+   "japan credit bureau"
+  ]
+ },
+ {
+  "key": "diners-club",
+  "name": "Diners Club",
+  "kind": "NETWORK",
+  "aliases": [
+   "diners club international",
+   "diners"
+  ]
+ },
+ {
+  "key": "frontier",
+  "name": "Frontier Airlines",
+  "kind": "AIRLINE",
+  "aliases": [
+   "frontier",
+   "frontier miles"
+  ],
+  "codes": [
+   "FRONTIER_MILES"
+  ]
+ },
+ {
+  "key": "spirit",
+  "name": "Spirit Airlines",
+  "kind": "AIRLINE",
+  "aliases": [
+   "spirit",
+   "free spirit"
+  ],
+  "codes": [
+   "NK_FREESPIRIT"
+  ]
+ },
+ {
+  "key": "iberia",
+  "name": "Iberia",
+  "kind": "AIRLINE",
+  "simple": "iberia",
+  "aliases": [
+   "iberia plus"
+  ],
+  "codes": [
+   "IB_CLUB"
+  ]
+ },
+ {
+  "key": "avianca",
+  "name": "Avianca",
+  "kind": "AIRLINE",
+  "simple": "avianca",
+  "aliases": [
+   "lifemiles",
+   "avianca lifemiles"
+  ]
+ },
+ {
+  "key": "norwegian",
+  "name": "Norwegian",
+  "kind": "AIRLINE",
+  "simple": "norwegian",
+  "aliases": [
+   "norwegian air",
+   "norwegian reward"
+  ]
+ },
+ {
+  "key": "air-india",
+  "name": "Air India",
+  "kind": "AIRLINE",
+  "simple": "airindia",
+  "aliases": [
+   "maharaja club"
+  ]
+ },
+ {
+  "key": "radisson",
+  "name": "Radisson Hotels",
+  "kind": "HOTEL",
+  "aliases": [
+   "radisson",
+   "radisson rewards"
+  ]
+ },
+ {
+  "key": "grubhub",
+  "name": "Grubhub",
+  "kind": "MERCHANT"
+ },
+ {
+  "key": "saks",
+  "name": "Saks Fifth Avenue",
+  "kind": "MERCHANT",
+  "aliases": [
+   "saks",
+   "saks fifth avenue"
+  ]
+ },
+ {
+  "key": "lululemon",
+  "name": "lululemon",
+  "kind": "MERCHANT",
+  "aliases": [
+   "lululemon athletica"
+  ]
+ },
+ {
+  "key": "equinox",
+  "name": "Equinox",
+  "kind": "MERCHANT",
+  "aliases": [
+   "equinox fitness"
+  ]
+ },
+ {
+  "key": "resy",
+  "name": "Resy",
+  "kind": "MERCHANT"
+ },
+ {
+  "key": "opentable",
+  "name": "OpenTable",
+  "kind": "MERCHANT",
+  "aliases": [
+   "open table"
+  ]
+ },
+ {
+  "key": "shake-shack",
+  "name": "Shake Shack",
+  "kind": "MERCHANT",
+  "aliases": [
+   "shake shack"
+  ]
+ },
+ {
+  "key": "five-guys",
+  "name": "Five Guys",
+  "kind": "MERCHANT",
+  "aliases": [
+   "five guys burgers"
+  ]
+ },
+ {
+  "key": "xfinity",
+  "name": "Xfinity",
+  "kind": "MERCHANT",
+  "aliases": [
+   "comcast xfinity",
+   "comcast"
+  ]
+ },
+ {
+  "key": "gm",
+  "name": "GM",
+  "kind": "MERCHANT",
+  "aliases": [
+   "general motors",
+   "gm rewards",
+   "chevrolet",
+   "buick",
+   "gmc",
+   "cadillac"
+  ],
+  "codes": [
+   "GM_POINTS"
+  ]
+ },
+ {
+  "key": "national-car",
+  "name": "National Car Rental",
+  "kind": "MERCHANT",
+  "aliases": [
+   "national emerald club"
+  ],
+  "codes": [
+   "NATIONAL_EC",
+   "NATIONAL"
+  ]
+ },
+ {
+  "key": "amc-theatres",
+  "name": "AMC Theatres",
+  "kind": "MERCHANT",
+  "aliases": [
+   "amc stubs"
+  ],
+  "codes": [
+   "AMC_STUBS"
+  ]
+ },
+ {
+  "key": "regal",
+  "name": "Regal Cinemas",
+  "kind": "MERCHANT",
+  "aliases": [
+   "regal crown club"
+  ],
+  "codes": [
+   "REGAL_CROWN"
+  ]
+ },
+ {
+  "key": "cathay-pacific",
+  "name": "Cathay Pacific",
+  "kind": "AIRLINE",
+  "aliases": [
+   "cathay",
+   "asia miles",
+   "cathay asia miles"
+  ],
+  "codes": [
+   "CX_ASIAMILES"
+  ]
+ },
+ {
+  "key": "korean-air",
+  "name": "Korean Air",
+  "kind": "AIRLINE",
+  "aliases": [
+   "korean air skypass",
+   "skypass"
+  ],
+  "codes": [
+   "KE_SKYPASS"
+  ]
+ },
+ {
+  "key": "sonesta",
+  "name": "Sonesta Hotels",
+  "kind": "HOTEL",
+  "aliases": [
+   "sonesta",
+   "sonesta travel pass"
+  ],
+  "codes": [
+   "SONESTA_TRAVELPASS"
+  ]
+ },
+ {
+  "key": "samsung",
+  "name": "Samsung",
+  "kind": "MERCHANT",
+  "simple": "samsung",
+  "aliases": [
+   "samsung rewards"
+  ],
+  "codes": [
+   "SAMSUNG_REWARDS"
+  ]
+ },
+ {
+  "key": "dunkin",
+  "name": "Dunkin'",
+  "kind": "MERCHANT",
+  "aliases": [
+   "dunkin",
+   "dunkin donuts",
+   "dunkin rewards"
+  ],
+  "codes": [
+   "DUNKIN_REWARDS"
+  ]
+ },
+ {
+  "key": "kohls",
+  "name": "Kohl's",
+  "kind": "MERCHANT",
+  "aliases": [
+   "kohls",
+   "kohls rewards",
+   "kohl s rewards"
+  ],
+  "codes": [
+   "KOHLS_REWARDS"
+  ]
+ },
+ {
+  "key": "ulta-beauty",
+  "name": "Ulta Beauty",
+  "kind": "MERCHANT",
+  "aliases": [
+   "ulta",
+   "ulta beauty rewards"
+  ],
+  "codes": [
+   "ULTA_REWARDS"
+  ]
+ },
+ {
+  "key": "panera-bread",
+  "name": "Panera Bread",
+  "kind": "MERCHANT",
+  "aliases": [
+   "panera",
+   "mypanera",
+   "my panera"
+  ],
+  "codes": [
+   "PANERA_MYPANERA"
+  ]
+ },
+ {
+  "key": "caesars",
+  "name": "Caesars Rewards",
+  "kind": "MERCHANT",
+  "aliases": [
+   "caesars",
+   "caesars entertainment"
+  ],
+  "codes": [
+   "CAESARS_REWARDS"
+  ]
+ },
+ {
+  "key": "mgm-resorts",
+  "name": "MGM Rewards",
+  "kind": "MERCHANT",
+  "aliases": [
+   "mgm",
+   "mgm resorts"
+  ],
+  "codes": [
+   "MGM_REWARDS"
+  ]
+ },
+ {
+  "key": "ibotta",
+  "name": "Ibotta",
+  "kind": "SHOPPING",
+  "aliases": [],
+  "codes": [
+   "IBOTTA"
+  ]
+ },
+ {
+  "key": "retailmenot",
+  "name": "RetailMeNot",
+  "kind": "SHOPPING",
+  "aliases": [],
+  "codes": [
+   "RETAILMENOT"
+  ]
+ }
+]

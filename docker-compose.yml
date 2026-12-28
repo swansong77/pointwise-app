@@ -1,0 +1,446 @@
+# PointWise — full local stack.
+#   docker compose up -d --build                         # app stack
+#   docker compose --profile test run --rm backend-tests # unit + integration tests
+#   docker compose --profile e2e run --rm e2e            # Playwright E2E against the running stack
+#   docker compose --profile cypress run --rm cypress    # Cypress E2E against the running stack
+# Services: frontend · backend · worker · scheduler · notification-service · postgres · redis · mailhog · pgadmin
+#           loyaltysync (+worker, mock provider) · benefitsync (+worker, mock issuer)   — start everything: bash start.sh
+#
+# Ports: frontend 3000 · api 4000 (docs /api/docs) · mailhog 8025 · pgadmin 5050 · postgres 5432 · redis 6379
+#        loyaltysync 4100 · benefitsync 4200 · mock loyalty program 4199 · mock card issuer 4299
+name: pointwise
+
+x-backend-env: &backend-env
+  # time zone for logs, scheduled-work defaults and server-rendered dates (an IANA name; DST is automatic). The database stays on UTC.
+  TZ: ${TZ:-America/New_York}
+  NODE_ENV: production
+  PORT: "4000"
+  # POINTWISE_DB: the app uses "pointwise"; docker/validate-portfolio.sh runs E2E on its own "pointwise_e2e" database
+  DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:-pointwise}@postgres:5432/${POINTWISE_DB:-pointwise}?schema=public
+  REDIS_URL: redis://redis:6379
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-change-me-0123456789abcdef}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-me-0123456789abcdef}
+  INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-internal-secret-change-me}
+  CORS_ORIGINS: http://localhost:3000
+  SMTP_HOST: mailhog
+  SMTP_PORT: "1025"
+  MAIL_FROM: "PointWise <no-reply@pointwise.local>"
+  APP_URL: http://localhost:3000
+  APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
+  BILLING_PROVIDER: ${BILLING_PROVIDER:-mock}
+  STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+  STRIPE_PRICE_MONTH: ${STRIPE_PRICE_MONTH:-}
+  STRIPE_PRICE_YEAR: ${STRIPE_PRICE_YEAR:-}
+  STRIPE_PRICE_LIFETIME: ${STRIPE_PRICE_LIFETIME:-}
+  LEMONSQUEEZY_API_KEY: ${LEMONSQUEEZY_API_KEY:-}
+  LEMONSQUEEZY_WEBHOOK_SECRET: ${LEMONSQUEEZY_WEBHOOK_SECRET:-}
+  LEMONSQUEEZY_STORE_ID: ${LEMONSQUEEZY_STORE_ID:-}
+  LEMONSQUEEZY_VARIANT_MONTH: ${LEMONSQUEEZY_VARIANT_MONTH:-}
+  LEMONSQUEEZY_VARIANT_YEAR: ${LEMONSQUEEZY_VARIANT_YEAR:-}
+  LEMONSQUEEZY_VARIANT_LIFETIME: ${LEMONSQUEEZY_VARIANT_LIFETIME:-}
+  AUTH_RATE_LIMIT_PER_MIN: ${AUTH_RATE_LIMIT_PER_MIN:-30}
+  # per-account sign-in waits: free wrong passwords before waiting starts, and the longest wait (seconds)
+  LOGIN_FREE_TRIES: ${LOGIN_FREE_TRIES:-5}
+  LOGIN_MAX_DELAY_SEC: ${LOGIN_MAX_DELAY_SEC:-900}
+  # false closes public sign-up (new installs write false; unset keeps sign-up open as before)
+  PUBLIC_SIGNUP: ${PUBLIC_SIGNUP:-true}
+  # passkeys belong to the app's address (APP_URL); set these only to serve them on another one
+  WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+  WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
+  RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-100}
+  # Bank connections (optional): BANK_PROVIDER=plaid + PLAID_CLIENT_ID/PLAID_SECRET (sandbox keys are free)
+  BANK_PROVIDER: ${BANK_PROVIDER:-none}
+  PLAID_ENV: ${PLAID_ENV:-sandbox}
+  PLAID_CLIENT_ID: ${PLAID_CLIENT_ID:-}
+  PLAID_SECRET: ${PLAID_SECRET:-}
+  # public HTTPS URL of /api/v1/connections/plaid/webhook (new transactions arrive without waiting for the daily sync)
+  PLAID_WEBHOOK_URL: ${PLAID_WEBHOOK_URL:-}
+  # Alert-email forwarding (optional): users forward card alerts to <token>@INBOUND_EMAIL_DOMAIN; the inbound mail
+  # provider POSTs raw MIME to /api/v1/inbound/email with header X-Inbound-Secret (see docs/architecture/features/auto-capture.md)
+  INBOUND_EMAIL_DOMAIN: ${INBOUND_EMAIL_DOMAIN:-}
+  INBOUND_EMAIL_SECRET: ${INBOUND_EMAIL_SECRET:-}
+  INBOUND_AUTHSERV_ID: ${INBOUND_AUTHSERV_ID:-}
+  INBOUND_EXTRA_SENDER_DOMAINS: ${INBOUND_EXTRA_SENDER_DOMAINS:-}
+  # AES-256-GCM key for bank access tokens at rest (≥ 32 chars)
+  TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:-dev-token-encryption-key-change-me-0123456789}
+  # stored program sign-ins (ADR-036); unset turns the feature off
+  CREDENTIAL_ENC_KEY: ${CREDENTIAL_ENC_KEY:-dev-credential-encryption-key-change-me-012345}
+  # backups: the encrypted files are written here (a named volume); the nightly backup runs only when BACKUP_PASSPHRASE is set
+  BACKUP_DIR: /var/backups/pointwise
+  BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+  # scheduled refresh of rotating categories: reads public issuer announcement pages only when a quarter is missing (ADR-029)
+  ROTATING_AUTO_FETCH: ${ROTATING_AUTO_FETCH:-true}
+  BACKUP_KEEP: ${BACKUP_KEEP:-7}
+  BACKUP_INCLUDE_EPHEMERAL: ${BACKUP_INCLUDE_EPHEMERAL:-false}
+  BACKUP_MAX_MB: ${BACKUP_MAX_MB:-2048}
+  # Web push (optional): generate with `npx web-push generate-vapid-keys`
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:alerts@pointwise.local}
+  # AI platform — keys are optional; without any, only the offline demo model answers (AI_ENABLE_MOCK)
+  AI_ENABLE_MOCK: ${AI_ENABLE_MOCK:-true}
+  AI_MONTHLY_TOKEN_BUDGET: ${AI_MONTHLY_TOKEN_BUDGET:-2000000}
+  AI_RATE_LIMIT_PER_MIN: ${AI_RATE_LIMIT_PER_MIN:-20}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  # card-research agent (admin): optional preferred AiModel.modelId, e.g. claude-sonnet-5-5
+  CARD_RESEARCH_MODEL: ${CARD_RESEARCH_MODEL:-}
+  # card news / community sites the research agent may read for leads only (empty = none)
+  CARD_RESEARCH_LEAD_DOMAINS: ${CARD_RESEARCH_LEAD_DOMAINS-doctorofcredit.com,thepointsguy.com,milemoa.com}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+  XAI_API_KEY: ${XAI_API_KEY:-}
+  MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+  DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+  OPENCLAW_BASE_URL: ${OPENCLAW_BASE_URL:-http://host.docker.internal:18789/v1}
+  OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-}
+  # external MCP servers reachable over plain http (internal hosts only); others must use https
+  MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+  # card data refresh: extra issuer domains beyond the built-in list; politeness delay per host
+  CARD_SOURCE_ALLOWED_DOMAINS: ${CARD_SOURCE_ALLOWED_DOMAINS:-}
+  OFFER_AUTO_PUBLISH: ${OFFER_AUTO_PUBLISH:-true}
+  MAILBOX_ALLOW_PRIVATE_HOSTS: ${MAILBOX_ALLOW_PRIVATE_HOSTS:-false}
+  GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+  GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+  MICROSOFT_OAUTH_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}
+  MICROSOFT_OAUTH_CLIENT_SECRET: ${MICROSOFT_OAUTH_CLIENT_SECRET:-}
+  CARD_SOURCE_MIN_INTERVAL_MS: ${CARD_SOURCE_MIN_INTERVAL_MS:-5000}
+  # LoyaltySync and BenefitSync: the separate sync services, ON by default (PointWise itself never signs in anywhere).
+  # Set LOYALTYSYNC_URL= or BENEFITSYNC_URL= (empty) in .env to turn one off. The same key and secret go to both sides.
+  LOYALTYSYNC_URL: ${LOYALTYSYNC_URL-http://loyaltysync:4100}
+  LOYALTYSYNC_API_KEY: ${LOYALTYSYNC_API_KEY:-lsk_devpointwise_0123456789abcdef0123456789abcdef}
+  LOYALTYSYNC_WEBHOOK_SECRET: ${LOYALTYSYNC_WEBHOOK_SECRET:-dev-loyaltysync-webhook-secret-change-me-0123456789}
+  BENEFITSYNC_URL: ${BENEFITSYNC_URL-http://benefitsync:4200}
+  BENEFITSYNC_API_KEY: ${BENEFITSYNC_API_KEY:-lsk_devpointwisebs_0123456789abcdef0123456789abcdef}
+  BENEFITSYNC_WEBHOOK_SECRET: ${BENEFITSYNC_WEBHOOK_SECRET:-dev-benefitsync-webhook-secret-change-me-0123456789}
+
+# LoyaltySync: a separate service with its own database ("loyaltysync" on the same Postgres) and Redis DB 2.
+x-loyaltysync-env: &loyaltysync-env
+  # time zone for logs, scheduled-work defaults and server-rendered dates (an IANA name; DST is automatic). The database stays on UTC.
+  TZ: ${TZ:-America/New_York}
+  NODE_ENV: production
+  LS_PORT: "4100"
+  LS_DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:-pointwise}@postgres:5432/loyaltysync?schema=public
+  LS_REDIS_URL: redis://redis:6379/2
+  # AES-256-GCM master key for the vault (≥ 32 chars). LS_VAULT=hashicorp + LS_HCV_ADDR/LS_HCV_TOKEN to use Vault OSS instead
+  LS_MASTER_KEY: ${LS_MASTER_KEY:-dev-loyaltysync-master-key-change-me-0123456789}
+  LS_ADMIN_KEY: ${LS_ADMIN_KEY:-lsk_devadmin_0123456789abcdef0123456789abcdef}
+  LS_VAULT: ${LS_VAULT:-local}
+  LS_HCV_ADDR: ${LS_HCV_ADDR:-}
+  LS_HCV_TOKEN: ${LS_HCV_TOKEN:-}
+  # where members open the consent / approval pages
+  LS_PUBLIC_URL: ${LS_PUBLIC_URL:-http://localhost:4100}
+  # PointWise as the first tenant, from the same values the backend uses
+  LS_BOOTSTRAP_TENANT_KEY: ${LOYALTYSYNC_API_KEY:-lsk_devpointwise_0123456789abcdef0123456789abcdef}
+  LS_BOOTSTRAP_WEBHOOK_SECRET: ${LOYALTYSYNC_WEBHOOK_SECRET:-dev-loyaltysync-webhook-secret-change-me-0123456789}
+  LS_BOOTSTRAP_WEBHOOK_URL: http://backend:4000/api/v1/integrations/loyaltysync/webhook
+  LS_WEBHOOK_HTTP_HOSTS: backend
+  # read-only mailbox sync (free OAuth clients)
+  LS_GOOGLE_CLIENT_ID: ${LS_GOOGLE_CLIENT_ID:-}
+  LS_GOOGLE_CLIENT_SECRET: ${LS_GOOGLE_CLIENT_SECRET:-}
+  LS_MICROSOFT_CLIENT_ID: ${LS_MICROSOFT_CLIENT_ID:-}
+  LS_MICROSOFT_CLIENT_SECRET: ${LS_MICROSOFT_CLIENT_SECRET:-}
+  # the fictional mock provider (a demo; set LS_MOCK_PROVIDER_URL= to leave it out)
+  LS_MOCK_PROVIDER_URL: ${LS_MOCK_PROVIDER_URL-http://loyaltysync-mock:4199}
+  LS_MOCK_PROVIDER_PUBLIC_URL: ${LS_MOCK_PROVIDER_PUBLIC_URL-http://localhost:4199}
+  LS_TICK_MS: ${LS_TICK_MS:-60000}
+  # browser-agent recipes: headless Chromium here (playwright), or set a provider to run in your own browser with
+  # `bash sync.sh engine <PROVIDER> local` (the local runner, sync-runner/)
+  LS_AGENT_DRIVER: ${LS_AGENT_DRIVER:-playwright}
+
+# BenefitSync: a separate service with its own database ("benefitsync") and Redis DB 3, on the same sync-platform.
+x-benefitsync-env: &benefitsync-env
+  # time zone for logs, scheduled-work defaults and server-rendered dates (an IANA name; DST is automatic). The database stays on UTC.
+  TZ: ${TZ:-America/New_York}
+  NODE_ENV: production
+  BS_PORT: "4200"
+  BS_DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:-pointwise}@postgres:5432/benefitsync?schema=public
+  BS_REDIS_URL: redis://redis:6379/3
+  BS_MASTER_KEY: ${BS_MASTER_KEY:-dev-benefitsync-master-key-change-me-0123456789}
+  BS_ADMIN_KEY: ${BS_ADMIN_KEY:-lsk_devadmin_0123456789abcdef0123456789abcdef}
+  BS_VAULT: ${BS_VAULT:-local}
+  BS_HCV_ADDR: ${BS_HCV_ADDR:-}
+  BS_HCV_TOKEN: ${BS_HCV_TOKEN:-}
+  BS_PUBLIC_URL: ${BS_PUBLIC_URL:-http://localhost:4200}
+  BS_BOOTSTRAP_TENANT_KEY: ${BENEFITSYNC_API_KEY:-lsk_devpointwisebs_0123456789abcdef0123456789abcdef}
+  BS_BOOTSTRAP_WEBHOOK_SECRET: ${BENEFITSYNC_WEBHOOK_SECRET:-dev-benefitsync-webhook-secret-change-me-0123456789}
+  BS_BOOTSTRAP_WEBHOOK_URL: http://backend:4000/api/v1/integrations/benefitsync/webhook
+  BS_WEBHOOK_HTTP_HOSTS: backend
+  BS_GOOGLE_CLIENT_ID: ${BS_GOOGLE_CLIENT_ID:-}
+  BS_GOOGLE_CLIENT_SECRET: ${BS_GOOGLE_CLIENT_SECRET:-}
+  BS_MICROSOFT_CLIENT_ID: ${BS_MICROSOFT_CLIENT_ID:-}
+  BS_MICROSOFT_CLIENT_SECRET: ${BS_MICROSOFT_CLIENT_SECRET:-}
+  # the fictional mock issuer (a demo; set BS_MOCK_ISSUER_URL= to leave it out)
+  BS_MOCK_ISSUER_URL: ${BS_MOCK_ISSUER_URL-http://benefitsync-mock:4299}
+  BS_MOCK_ISSUER_PUBLIC_URL: ${BS_MOCK_ISSUER_PUBLIC_URL-http://localhost:4299}
+  BS_TICK_MS: ${BS_TICK_MS:-60000}
+  BS_AGENT_DRIVER: ${BS_AGENT_DRIVER:-playwright}
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_USER: pointwise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pointwise}
+      POSTGRES_DB: pointwise
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pointwise -d pointwise"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: { context: ./backend, target: runtime }
+    image: pointwise/backend:local
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "true"
+      RUN_SEED: "true"
+      # demo = fictional catalog + demo family (tests); real = curated real cards; both = demo data + real cards
+      SEED_CATALOG: ${SEED_CATALOG:-both}
+      # with both: hide the fictional cards from the public catalog (demo accounts keep them)
+      SEED_RETIRE_DEMO: ${SEED_RETIRE_DEMO:-true}
+    ports: ["4000:4000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      mailhog: { condition: service_started }
+    volumes:
+      - pointwise-backups:/var/backups/pointwise
+
+  # Executes queued / scheduled jobs (offer + benefit scans, digests, 5/24 snapshots, bank sync).
+  worker:
+    image: pointwise/backend:local
+    command: ["node", "dist/worker.js"]
+    volumes:
+      - pointwise-backups:/var/backups/pointwise
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "false"
+    healthcheck:
+      disable: true
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # Registers the cron schedule (BullMQ job schedulers) and re-asserts it hourly.
+  scheduler:
+    image: pointwise/backend:local
+    command: ["node", "dist/scheduler.js"]
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "false"
+    healthcheck:
+      disable: true
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # Delivers email and web-push notifications from the notifications queue (retries with backoff).
+  notification-service:
+    image: pointwise/backend:local
+    command: ["node", "dist/notification.js"]
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "false"
+    healthcheck:
+      disable: true
+    depends_on:
+      backend: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000
+    image: pointwise/frontend:local
+    environment:
+      TZ: ${TZ:-America/New_York}
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-nextauth-secret-change-me-0123456789}
+      API_INTERNAL_URL: http://backend:4000
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-internal-secret-change-me}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      APPLE_ID: ${APPLE_ID:-}
+      APPLE_SECRET: ${APPLE_SECRET:-}
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      SOURCE_URL: ${SOURCE_URL:-}
+    ports: ["3000:3000"]
+    depends_on:
+      backend: { condition: service_healthy }
+
+  loyaltysync:
+    build: { context: ./loyaltysync }
+    image: pointwise/loyaltysync:local
+    environment:
+      <<: *loyaltysync-env
+      ROLE: api
+    ports: ["4100:4100"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  loyaltysync-worker:
+    image: pointwise/loyaltysync:local
+    environment:
+      <<: *loyaltysync-env
+      ROLE: worker
+    depends_on:
+      loyaltysync: { condition: service_healthy }
+
+  # a fictional loyalty program (OAuth API + web pages) for demos and E2E; imitates no real program
+  loyaltysync-mock:
+    image: node:22-alpine
+    command: ["node", "/mock/server.js"]
+    volumes:
+      - ./loyaltysync/mock-site:/mock:ro
+    ports: ["4199:4199"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4199/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  benefitsync:
+    build: { context: ./benefitsync }
+    image: pointwise/benefitsync:local
+    environment:
+      <<: *benefitsync-env
+      ROLE: api
+    ports: ["4200:4200"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  benefitsync-worker:
+    image: pointwise/benefitsync:local
+    environment:
+      <<: *benefitsync-env
+      ROLE: worker
+    depends_on:
+      benefitsync: { condition: service_healthy }
+
+  # a fictional card issuer (OAuth API + web pages with an add-offer button) for demos and E2E; imitates no real issuer
+  benefitsync-mock:
+    image: node:22-alpine
+    command: ["node", "/mock/server.js"]
+    volumes:
+      - ./benefitsync/mock-site:/mock:ro
+    ports: ["4299:4299"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4299/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    platform: linux/amd64
+    ports: ["1025:1025", "8025:8025"]
+
+  pgadmin:
+    image: dpage/pgadmin4:8.12
+    # The arm64 variant of 8.12 fails with "exec format error" on Docker Desktop 4.54 (Apple Silicon);
+    # the amd64 variant runs under emulation.
+    platform: linux/amd64
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@pointwise.dev}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pointwise}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports: ["5050:80"]
+    volumes:
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # ───────── test profiles ─────────
+  backend-tests:
+    profiles: ["test"]
+    build: { context: ./backend, target: test }
+    image: pointwise/backend-test:local
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:-pointwise}@postgres:5432/pointwise_test?schema=public
+      # Redis DB 1: test jobs must not be consumed by the running worker / notification-service (DB 0)
+      REDIS_URL: redis://redis:6379/1
+      INTERNAL_API_SECRET: integration-internal-secret
+      MAIL_DISABLED: "true"
+    volumes:
+      - ./backend/coverage:/app/coverage
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  loyaltysync-tests:
+    profiles: ["loyaltysync-test"]
+    build: { context: ./loyaltysync, target: test }
+    image: pointwise/loyaltysync-test:local
+    environment:
+      LS_TEST_DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:-pointwise}@postgres:5432/loyaltysync_test?schema=public
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  benefitsync-tests:
+    profiles: ["benefitsync-test"]
+    build: { context: ./benefitsync, target: test }
+    image: pointwise/benefitsync-test:local
+    environment:
+      BS_TEST_DATABASE_URL: postgresql://pointwise:${POSTGRES_PASSWORD:-pointwise}@postgres:5432/benefitsync_test?schema=public
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  e2e:
+    profiles: ["e2e"]
+    build: { context: ./playwright }
+    image: pointwise/e2e:local
+    # Share the frontend's network namespace so the browser uses http://localhost:3000 — the same
+    # origin as NEXTAUTH_URL (redirects/cookies) and a secure context (geolocation).
+    network_mode: "service:frontend"
+    environment:
+      BASE_URL: http://localhost:3000
+      API_URL: http://backend:4000
+      MAILHOG_URL: http://mailhog:8025
+      INBOUND_EMAIL_SECRET: ${INBOUND_EMAIL_SECRET:-}
+    volumes:
+      - ./playwright/test-results:/e2e/test-results
+      - ./playwright/playwright-report:/e2e/playwright-report
+      - ./screenshots:/e2e/screenshots
+    depends_on:
+      frontend: { condition: service_started }
+
+  cypress:
+    profiles: ["cypress"]
+    build: { context: ./cypress }
+    image: pointwise/cypress:local
+    network_mode: "service:frontend"
+    environment:
+      CYPRESS_baseUrl: http://localhost:3000
+      CYPRESS_apiUrl: http://backend:4000
+    volumes:
+      - ./cypress/results:/e2e/cypress/results
+    depends_on:
+      frontend: { condition: service_started }
+
+volumes:
+  pgdata:
+  redisdata:
+  pointwise-backups:

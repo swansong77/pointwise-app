@@ -1,0 +1,43 @@
+# Questions and answers
+
+**Is it really free?**
+Yes, on your own server, including Pro. You pay only for extras you choose, such as a domain name. See [plans](plans.md).
+
+**Do I have to give it my bank password?**
+No. Statements, emails, spreadsheets and the browser extension don't need one. Saving a loyalty sign-in or connecting LoyaltySync or BenefitSync is optional and off until you choose it. See [privacy](../security/privacy.md).
+
+**Does it store my card numbers?**
+No. It keeps the card's name and its last four digits (five for American Express), so it can match statements to cards.
+
+**Where is my data?**
+In a database on the server PointWise runs on. If that's your computer, it's on your computer.
+
+**If someone else runs the server, can they see my data?**
+Yes, whoever controls a server can read its database. Use a server run by someone you trust with your finances.
+
+**Do I need to know how to code?**
+No, but whoever installs it should be comfortable following command-line steps. Everyone else in the household just opens a web page.
+
+**Can it run on my Mac, PC or NAS?**
+A [Mac](../guides/04-mac.md), a [Windows PC](../guides/05-windows.md), or a machine that runs Docker with at least 4 GB of memory. It works only while that machine is on.
+
+**Is there a phone app?**
+PointWise installs from the browser on iPhone and Android and can send notifications. It needs an HTTPS address, which the [phone guide](../guides/07-phone-app.md) sets up for free.
+
+**Does it work outside the United States?**
+The card catalog, 5/24 and credit reports are for the US, and amounts are in dollars. You can add other cards by hand.
+
+**How accurate is the card information?**
+It's a starting point. Most catalog entries haven't been re-checked with the issuer. Administrators can see which under **Card Data**. Check the issuer's terms before you apply.
+
+**Will it add offers to my cards for me?**
+The browser extension can press the bank's own button for offers you have approved, in your own signed-in browser. This is a preview.
+
+**Does it use AI?**
+Only if you want it to. Rankings, 5/24 and reminders are plain calculations. A cloud model gets data only after the administrator adds one and you agree, and then only a masked summary.
+
+**Can I leave?**
+Yes. Download everything in **Settings**, or export the loyalty tracker as a spreadsheet. You can delete your account in the same place.
+
+**Can I use it for my business, or offer it to customers?**
+The [AGPL](../../LICENSE) allows both. If you change it and let others use it over a network, you must offer them your source code. Please read [the name and logo rules](../../TRADEMARKS.md) too.

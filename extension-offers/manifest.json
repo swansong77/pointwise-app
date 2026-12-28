@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "PointWise Cards",
+  "version": "0.3.0",
+  "description": "Statements, credits and offers from your signed-in bank tab to your own PointWise, on click or opt-in visits. Never signs in.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "PointWise Cards"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs",
+    "sidePanel",
+    "downloads",
+    "notifications"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "minimum_chrome_version": "116"
+}

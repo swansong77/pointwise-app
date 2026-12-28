@@ -1,0 +1,75 @@
+# secrets — never commit (only the placeholder template is tracked)
+.env
+.env.*
+!.env.example
+
+# dependencies and build output
+node_modules/
+.next/
+dist/
+coverage/
+test-results/
+cypress/results/
+cypress/videos/
+cypress/screenshots/
+playwright-report/
+*.tsbuildinfo
+
+# personal data and local artefacts — never commit
+docker/logs/
+docker/backups/
+*.sql
+*.dump
+*.sqlite
+*.xlsx
+*.xls
+~$*
+*.pdf
+*.log
+raw/
+
+# OS / editor
+.DS_Store
+!backend/prisma/migrations/**/*.sql
+!docker/postgres/init-test-db.sql
+!loyaltysync/prisma/migrations/**/*.sql
+!benefitsync/prisma/migrations/**/*.sql
+extension/dist/
+extension-offers/dist/
+extension-companion/dist/
+extension-companion/dist-firefox/
+
+# backups and data exports contain personal data: never commit them
+*.pwbackup
+*.pwbackup.partial
+*.pointwise-data.json
+*.pointwise-data.json.gz
+.env.migrated
+
+# production deployment (deploy/): settings, logs, backups and the deploy lock never go in git
+/backups/
+/deploy.log
+/.deploy.lock
+/deploy-launchd.log
+/backup-launchd.log
+/deploy-task.log
+/backup-task.log
+/tscert-launchd.log
+/.pw-production
+/.pw-previous-*
+/.pw-failed-commit
+/.env.*
+!/.env.example
+/.pointwise-commit
+/.release-*/
+/deploy/certs/*
+!/deploy/certs/.gitkeep
+
+# transfer settings (host and path of the other server)
+docker/transfer.env
+
+# the AwardWallet catalog capture (ADR-035): used by this install only, never redistributed
+backend/data/awardwallet-catalog*.json
+
+# written by Playwright runs; the pictures in the documentation are in docs/images
+screenshots/

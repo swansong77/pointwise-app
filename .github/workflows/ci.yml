@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, pointwise-v2, "feature/**"]
+  # every pull request, also one stacked on another branch
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install workspace dependencies
+        run: |
+          for d in backend frontend sync-platform loyaltysync benefitsync sync-runner; do
+            (cd "$d" && npm ci)
+          done
+      - name: Generate Prisma clients
+        run: |
+          for d in backend loyaltysync benefitsync; do
+            (cd "$d" && npx prisma generate)
+          done
+          (cd sync-platform && npm run prepare-dev)
+      - name: Run static checks & unit tests
+        run: make check
+      - name: Build all packages
+        run: make build
+
+  integration:
+    runs-on: ubuntu-24.04
+    needs: check
+    services:
+      postgres:
+        image: postgres:16.4-alpine
+        env:
+          POSTGRES_USER: pointwise
+          POSTGRES_PASSWORD: pointwise
+          POSTGRES_DB: pointwise_test
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - "6379:6379"
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies & generate Prisma clients
+        run: |
+          for d in backend sync-platform loyaltysync benefitsync; do
+            (cd "$d" && npm ci)
+          done
+          for d in backend loyaltysync benefitsync; do
+            (cd "$d" && npx prisma generate)
+          done
+          (cd sync-platform && npm run prepare-dev)
+      - name: Install Playwright Chromium for sync integration tests
+        run: (cd loyaltysync && npx playwright-core install --with-deps chromium)
+      - name: Run integration tests
+        env:
+          DATABASE_URL: postgresql://pointwise:pointwise@localhost:5432/pointwise_test?schema=public
+          REDIS_URL: redis://localhost:6379/1
+          # the tests run in one process; on GitHub's 8 GB machines (private repositories) Node would stop at 2 GB
+          NODE_OPTIONS: --max-old-space-size=5120
+        run: make test-integration
+
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run production dependency audit (advisory)
+        continue-on-error: true
+        run: |
+          for d in backend frontend sync-platform loyaltysync benefitsync sync-runner; do
+            echo "== $d"
+            (cd "$d" && npm audit --omit=dev --audit-level=high)
+          done
+
+  deploy-scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Branch and environment rules of the deploy scripts
+        run: |
+          bash deploy/tests/test-branch-deploy.sh
+          bash deploy/tests/test-branch-safety.sh

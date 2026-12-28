@@ -1,8 +1,14 @@
 # Changelog
 
-What changed for people who use or run PointWise. There are no numbered releases yet: a server follows the `main` branch, and **Unreleased** is what the next merge into `main` brings.
+What changed for people who use or run PointWise. A server follows the `main` branch, and **Unreleased** is what `main` has gained since the last numbered release.
 
 ## Unreleased
+
+Nothing yet.
+
+## 2.0.0 (2026-12-28)
+
+The first public release. Version 1 was never published.
 
 ### Added
 - Public **Privacy**, **Terms** and **Support** pages, with a footer that links to them and to the source code. Set `OPERATOR_NAME`, `SUPPORT_EMAIL` and `SOURCE_URL` to show who runs your server.

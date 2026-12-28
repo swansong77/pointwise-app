@@ -259,7 +259,8 @@ describe('TC-SRCH2: history, saved searches and the dashboard', () => {
     const rows = await prisma.searchEntry.findMany({ where: { userId, kind: 'HISTORY' } });
     const points = rows.find((r) => r.query === 'How many points do I have?')!;
     expect(points.uses).toBe(before + 2);
-    expect(JSON.stringify(rows)).not.toContain('4111');
+    // without the random ids, which can contain these four digits by chance
+    expect(JSON.stringify(rows.map((r) => ({ ...r, id: '', userId: '' })))).not.toContain('4111');
     expect(JSON.stringify(rows)).not.toContain('me@example.com');
     expect(rows.some((r) => r.query.includes('[number removed]'))).toBe(true);
     // a question that could not be read is not kept

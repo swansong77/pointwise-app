@@ -45,6 +45,8 @@ export interface ProgramRule {
   refresh?: { url: string; auto: boolean; note?: string };
   /** how the program's own pages label a balance ("Membership Rewards points"), for page captures; checked after the generic rules */
   balanceLabels?: string[];
+  /** the program's own page may show just "12,345 miles", without a label (bareUnitBalance) */
+  bareBalance?: boolean;
   /** a generic rule for a catalog program with no tuned rules (program-catalog.ts ruleFor): its reads are reviewed */
   generic?: true;
 }
@@ -82,7 +84,7 @@ export const PROGRAM_RULES: ProgramRule[] = [
     balanceLabels: ['Ultimate Rewards® points', 'Ultimate Rewards points', 'Total available points', 'available points', 'points available'] },
   { programCode: 'C1_MILES', name: 'Capital One Miles', unit: 'miles', domains: ['capitalone.com'], tiers: T(), verified: false,
     refresh: { url: 'https://myaccounts.capitalone.com/rewards', auto: false, note: "Capital One's online banking terms are reported to forbid robots or automatic devices that monitor or copy the service (not yet checked word for word). Open the page yourself and use Capture this page." },
-    balanceLabels: ['available miles', 'miles available', 'total miles', 'rewards balance', 'rewards miles'] },
+    balanceLabels: ['available miles', 'miles available', 'total miles', 'rewards balance', 'rewards miles'], bareBalance: true },
   { programCode: 'CITI_TYP', name: 'Citi ThankYou Rewards', unit: 'points', domains: ['citi.com', 'citibank.com', 'thankyou.com'], tiers: T(), verified: false,
     // the rewards page address is not known yet: start at Citi's sign-in, which lands on the account dashboard; the
     // extension then uses the page the member captured once (refresh.ts pageUrlFor)
@@ -188,6 +190,34 @@ export function programLabelBalance(program: ProgramRule, body: string): number 
     }
   }
   return null;
+}
+
+/**
+ * The balance of a page that shows only "12,345 miles" (or the number and the word on two lines), as a bank's own page does.
+ * Taken only when it stands alone on its line, before any list of activity, with no advertising next to it, and when the page
+ * shows one such number: two different ones could be a card each, or a purchase, so nothing is guessed.
+ */
+export function bareUnitBalance(unit: 'miles' | 'points', body: string): number | null {
+  const lines = body.split('\n').map((l) => l.trim()).filter(Boolean);
+  const end = lines.findIndex((l) => /\b(?:activity|history|transactions?)\b/i.test(l) && l.length <= 60);
+  const top = end === -1 ? lines : lines.slice(0, end);
+  const u = unit === 'miles' ? 'miles?' : '(?:points?|pts)';
+  const number = '(\\d{1,3}(?:,\\d{3})+|\\d{3,9})';
+  const together = new RegExp(`^${number}\\s*(?:rewards?\\s+)?${u}$`, 'i');
+  const alone = new RegExp(`^${number}$`);
+  const word = new RegExp(`^(?:(?:your|total|rewards?)\\s+)*${u}(?:\\s+balance)?:?$`, 'i');
+  const heading = new RegExp(`^(?:your\\s+)?(?:rewards?(?:\\s+${u})?|${u}):?$`, 'i');
+  const advert = /\b(?:earn|bonus|up to|get|offer|spend|welcome|refer(?:ral)?|limited time|when you|after you|need(?:ed)?|away|redeem for|transfer|worth)\b/i;
+  const found = new Set<number>();
+  top.forEach((l, k) => {
+    const next = top[k + 1] ?? '';
+    const prev = top[k - 1] ?? '';
+    const split = alone.test(l) && (word.test(next) || heading.test(prev));
+    const m = together.exec(l) ?? (split ? alone.exec(l) : null);
+    if (!m || advert.test(prev) || advert.test(next) || (split && word.test(next) && advert.test(top[k + 2] ?? ''))) return;
+    found.add(toInt(m[1]));
+  });
+  return found.size === 1 ? [...found][0] : null;
 }
 
 export interface ParsedCardBalance {
@@ -344,6 +374,11 @@ export function parseLoyaltyText(program: ProgramRule | null, subject: string, t
   if (!balanceFound) {
     const b = programLabelBalance(program, body);
     if (b !== null) add('balance', b, 'balance.program-label', 80);
+    else if (program.bareBalance && !subject) {
+      // a page the member captured, never an email: an email names miles for many reasons
+      const alone = bareUnitBalance(program.unit, body);
+      if (alone !== null) add('balance', alone, 'balance.bare-unit', 75);
+    }
   }
   const pend = PENDING_RE.exec(body);
   if (pend) add('pendingBalance', toInt(pend[1]), 'balance.pending', 70);

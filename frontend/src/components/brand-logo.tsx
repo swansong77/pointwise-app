@@ -35,7 +35,7 @@ export function BrandLogo({ brand, name, kinds, size = 'md', decorative = false,
   const url = found ? logoUrl(found) : null;
   if (url) {
     return (
-      <span {...a11y} data-testid="brand-logo" data-brand={found!.key} className={clsx('inline-flex shrink-0 items-center justify-center rounded-md bg-white ring-1 ring-slate-200', className)} style={{ width: px, height: px, padding: Math.round(px * 0.14) }}>
+      <span {...a11y} data-testid="brand-logo" data-brand={found!.key} className={clsx('inline-flex shrink-0 items-center justify-center rounded-md bg-[#fff] ring-1 ring-slate-200', className)} style={{ width: px, height: px, padding: Math.round(px * 0.14) }}>
         <img src={url} alt="" width={px} height={px} loading="lazy" decoding="async" className="h-full w-full object-contain" />
       </span>
     );

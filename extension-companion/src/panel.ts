@@ -39,7 +39,7 @@ import {
   type HouseholdMember,
 } from './household.js';
 import { ISSUERS } from './issuers.generated.js';
-import { analyzeRewardsExtraction, checkCapture } from './loyalty-capture.js';
+import { analyzeRewardsExtraction, maskedRewardLines, checkCapture } from './loyalty-capture.js';
 import { MERCHANTS } from './merchants.generated.js';
 import { PROGRAMS } from './programs.generated.js';
 import { ago, detectSiteContext } from './view-model.js';
@@ -355,6 +355,10 @@ async function runLoyaltyCapture(code: string, accountId?: string, confirmOverri
       `Balances stored: ${serverDiag?.balancesStored ?? 0}`,
       `Validation results: ${serverDiag?.validationResults ?? clientDiag.status}`,
     ];
+    if (!cardsList.length && !serverDiag?.balancesExtracted) {
+      const seen = maskedRewardLines(ext.text);
+      lines.push(`Page text read: ${ext.text.length} characters`, `Reward lines on the page (digits hidden): ${seen.length ? '' : 'none'}`, ...seen.map((l) => `  ${l}`));
+    }
     dbgPre.textContent = lines.join('\n');
     dbgBox.hidden = false;
     if (!res.ok || clientDiag.status === 'SELECTOR_MISMATCH') dbgBox.open = true;

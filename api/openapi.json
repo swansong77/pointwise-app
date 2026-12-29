@@ -2578,6 +2578,25 @@
         ]
       }
     },
+    "/api/v1/benefits/year": {
+      "get": {
+        "operationId": "BenefitsController_year",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "benefits"
+        ]
+      }
+    },
     "/api/v1/benefits/apply-templates/{walletCardId}": {
       "post": {
         "operationId": "BenefitsController_apply",
@@ -4057,7 +4076,16 @@
     "/api/v1/admin/jobs/{name}": {
       "post": {
         "operationId": "JobsController_enqueue",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "202": {
             "description": ""
@@ -4076,7 +4104,16 @@
     "/api/v1/admin/jobs/{name}/run": {
       "post": {
         "operationId": "JobsController_run",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": ""

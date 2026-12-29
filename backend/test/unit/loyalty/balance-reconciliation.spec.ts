@@ -1,4 +1,5 @@
 import {
+  cardBalanceStrategy,
   cardExternalKey,
   matchWalletCard,
   programSubAccountStrategy,
@@ -122,5 +123,25 @@ describe('balance reconciliation and negative guards', () => {
     expect(wf.observations.find((o) => o.field === 'balance')?.value).toBe(45200);
     const bilt = parseLoyaltyText(programByCode('BILT_POINTS')!, '', 'Bilt Points 88,400', now);
     expect(bilt.observations.find((o) => o.field === 'balance')?.value).toBe(88400);
+  });
+});
+
+describe('two cards of one airline account', () => {
+  const at = (h: number) => new Date(Date.UTC(2026, 11, 29, h));
+  const card = (digits: string, balance: number, capturedAt: Date | null) => ({ externalKey: `card:${digits}`, subType: 'CARD' as const, status: 'ACTIVE' as const, active: true, balance, capturedAt });
+  const run = (cards: ReturnType<typeof card>[], reportedBalance: number | null = null) =>
+    reconcileAccountBalance({ strategy: cardBalanceStrategy('AA_AADVANTAGE', 'AIRLINE'), currentBalance: 80_000, reportedBalance, subAccounts: cards, expectedCardCount: 2, now: at(5) });
+
+  it('counts the balance once', () => {
+    expect(run([card('1111', 40_000, at(4)), card('2222', 40_000, at(4))])).toMatchObject({ effectiveBalance: 40_000, calculatedBalance: 40_000, verificationStatus: 'MATCHED' });
+  });
+  it('the newest reading is the balance', () => {
+    expect(run([card('1111', 45_000, at(1)), card('2222', 38_000, at(4))]).effectiveBalance).toBe(38_000);
+  });
+  it('compares with a total from the program', () => {
+    expect(run([card('1111', 40_000, at(4))], 41_000)).toMatchObject({ verificationStatus: 'MISMATCH', reconciliationDelta: -1_000 });
+  });
+  it("a bank's cards still add up, and so do cards of a program that is no airline or hotel", () => {
+    expect([cardBalanceStrategy('CITI_TYP', null), cardBalanceStrategy('AMEX_MR', null), cardBalanceStrategy('SOME_CASH', 'OTHER'), cardBalanceStrategy('HILTON', 'HOTEL')]).toEqual(['ADDITIVE_CARDS', 'SHARED_POOL_ASSOCIATED', 'ADDITIVE_CARDS', 'SAME_BALANCE_ON_CARDS']);
   });
 });

@@ -81,6 +81,8 @@ export interface ExpiryInput {
   lastActivityAt: Date | null;
   /** date the member knows from the program; wins over any prediction */
   expiresAtOverride: Date | null;
+  /** where that date came from; none: the member */
+  expirySource?: string | null;
   lots?: Lot[];
   centsPerPoint?: number;
   now: Date;
@@ -123,6 +125,14 @@ function riskFor(daysLeft: number | null, valueCents: number): number {
 
 const levelFor = (score: number, daysLeft: number | null): RiskLevel => (daysLeft != null && daysLeft <= 0 ? 'EXPIRED' : score >= 65 ? 'HIGH' : score >= 35 ? 'MEDIUM' : score > 0 ? 'LOW' : 'NONE');
 
+const READ_FROM: Record<string, string> = { EMAIL: 'an email', EXTENSION: 'the program’s page', STATEMENT: 'a statement' };
+
+/**
+ * Whether a stored expiry date is about the whole balance. A date PointWise read by itself is not when the program's points don't
+ * expire by date: such a message is about a few of the points (a bonus, a shared block). A date the member entered always counts.
+ */
+export const datedForAll = (policyType: PolicyType, source: string | null | undefined): boolean => !(source && READ_FROM[source] && (policyType === 'NEVER' || policyType === 'WHILE_CARD_OPEN'));
+
 export function predictExpiration(i: ExpiryInput): ExpiryPrediction {
   const cpp = i.centsPerPoint ?? 1;
   const base = { tranches: [] as ExpiryTranche[], threshold: null as number | null };
@@ -135,15 +145,20 @@ export function predictExpiration(i: ExpiryInput): ExpiryPrediction {
     return { expiresAt, daysLeft, atRiskPoints: atRisk, riskScore: score, level: levelFor(score, daysLeft), confidence, reason, source, tranches, threshold: alertThreshold(daysLeft) };
   };
 
-  if (i.expiresAtOverride) return finish(i.expiresAtOverride, i.balance, 90, `Expiry date entered from the program: ${niceDay(i.expiresAtOverride)}.`, 'entered by member');
+  const readFrom = i.expirySource ? READ_FROM[i.expirySource] : undefined;
+  if (i.expiresAtOverride && datedForAll(i.policyType, i.expirySource))
+    return readFrom
+      ? finish(i.expiresAtOverride, i.balance, 70, `Expiry date read from ${readFrom}: ${niceDay(i.expiresAtOverride)}. Check it with the program.`, `read from ${readFrom}`)
+      : finish(i.expiresAtOverride, i.balance, 90, `Expiry date entered from the program: ${niceDay(i.expiresAtOverride)}.`, 'entered by member');
+  const aside = i.expiresAtOverride && i.expiresAtOverride >= i.now ? ` PointWise read the date ${niceDay(i.expiresAtOverride)} in ${readFrom}; it may be about a few of the points. If it is about all of them, enter it on the account.` : '';
 
   const src = i.policySource ?? 'program policy';
   const sure = i.policyVerified;
   switch (i.policyType) {
     case 'NEVER':
-      return none('This program’s points do not expire.', sure ? 85 : 60, src);
+      return none(`This program’s points do not expire.${aside}`, sure ? 85 : 60, src);
     case 'WHILE_CARD_OPEN':
-      return none('Points are kept while the earning card account stays open; they are lost if it closes.', sure ? 75 : 55, src, 'LOW', 5);
+      return none(`Points are kept while the earning card account stays open; they are lost if it closes.${aside}`, sure ? 75 : 55, src, 'LOW', 5);
     case 'ACTIVITY': {
       if (!i.policyMonths) return none('Activity policy without a period; confirm the rule with the program.', 20, src, 'LOW', 20);
       if (!i.lastActivityAt) return none('Last qualifying activity is not recorded, so the expiry date cannot be predicted. Add it to get an alert.', 20, src, 'LOW', 25);

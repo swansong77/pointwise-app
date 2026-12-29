@@ -211,6 +211,8 @@ If you shop through a cash-back or points site (Rakuten, TopCashback, an airline
 2. **Quiet Mode** (Settings): routine updates are held and shown in one daily summary; urgent ones (an expiring credit, a points expiry) still arrive at once. Off by default.
 3. **Copilot and Chief of Staff** (optional, off by default): Copilot answers questions and plans from your data; Chief of Staff ranks the things that need doing and shows value at risk. Both work on the server without sending anything to outside AI services. A cloud AI model is used only if the server owner adds one **and** you separately agree in Settings; even then only a masked summary is shared (no names, card numbers or exact amounts), and Settings shows exactly what was sent.
 
+**Light or dark:** open the account menu (your initials) and pick **Light**, **Dark** or **Match device**. The same choice is in **Settings**, **Appearance**. Each browser keeps its own.
+
 ## Your first week and your monthly routine
 
 **First week**

@@ -183,3 +183,21 @@ describe("TC-XFER: transfer bonuses", () => {
     expect(effectiveCents(2, 1, 0, 1)).toBe(0.5);
   });
 });
+
+describe("an expiry date PointWise read by itself", () => {
+  const date = d("2027-03-01");
+  it("does not alarm for the whole balance when the points are kept while the card is open, or never expire", () => {
+    for (const policyType of ["WHILE_CARD_OPEN", "NEVER"] as const) {
+      const p = predictExpiration(input({ policyType, expiresAtOverride: date, expirySource: "EMAIL" }));
+      expect(p).toMatchObject({ expiresAt: null, atRiskPoints: 0, threshold: null });
+      expect(["NONE", "LOW"]).toContain(p.level);
+      expect(p.reason).toMatch(/read the date Mar 1, 2027 in an email; it may be about a few of the points/);
+    }
+  });
+  it("still counts when the program does expire points, with its source and less confidence", () => {
+    expect(predictExpiration(input({ policyType: "ACTIVITY", expiresAtOverride: date, expirySource: "EMAIL" }))).toMatchObject({ expiresAt: date, confidence: 70, source: "read from an email" });
+  });
+  it("the member's own date always counts", () => {
+    for (const expirySource of ["MANUAL", null]) expect(predictExpiration(input({ policyType: "WHILE_CARD_OPEN", expiresAtOverride: date, expirySource }))).toMatchObject({ expiresAt: date, confidence: 90 });
+  });
+});

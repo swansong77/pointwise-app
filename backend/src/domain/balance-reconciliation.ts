@@ -8,7 +8,11 @@ import { validateCardIdentityCandidate } from './card-identity';
 
 export * from './card-identity';
 
-export type SubAccountStrategy = 'NONE' | 'ADDITIVE_CARDS' | 'SHARED_POOL_ASSOCIATED';
+/**
+ * ADDITIVE_CARDS: each card has points of its own, the total is their sum. SHARED_POOL_ASSOCIATED: the bank shows one total.
+ * SAME_BALANCE_ON_CARDS: an airline or hotel account; every co-brand card shows the balance of that one account, so it counts once.
+ */
+export type SubAccountStrategy = 'NONE' | 'ADDITIVE_CARDS' | 'SHARED_POOL_ASSOCIATED' | 'SAME_BALANCE_ON_CARDS';
 
 const ADDITIVE_PROGRAMS = new Set(['CHASE_UR', 'C1_MILES', 'CITI_TYP', 'WF_REWARDS']);
 const SHARED_POOL_PROGRAMS = new Set(['AMEX_MR', 'BILT_POINTS', 'BOA_POINTS', 'USB_REWARDS']);
@@ -48,6 +52,19 @@ export function programSubAccountStrategy(programCode: string | null | undefined
   if (ADDITIVE_PROGRAMS.has(c)) return 'ADDITIVE_CARDS';
   if (SHARED_POOL_PROGRAMS.has(c)) return 'SHARED_POOL_ASSOCIATED';
   return 'NONE';
+}
+
+/** How balances read from cards make up the account's balance. An airline or hotel has one account per member, however many cards earn into it. */
+export function cardBalanceStrategy(programCode: string | null | undefined, kind: string | null | undefined): SubAccountStrategy {
+  const s = programSubAccountStrategy(programCode);
+  if (s !== 'NONE') return s;
+  return kind === 'AIRLINE' || kind === 'HOTEL' ? 'SAME_BALANCE_ON_CARDS' : 'ADDITIVE_CARDS';
+}
+
+/** The account's balance from its cards when they all show the same account: the newest reading (of several at once, the highest). */
+export function sharedCardBalance(cards: Array<{ balance: number; capturedAt: Date | null }>): number | null {
+  const read = cards.filter((c) => c.capturedAt).sort((a, b) => b.capturedAt!.getTime() - a.capturedAt!.getTime() || b.balance - a.balance);
+  return read.length ? Math.max(0, Math.round(read[0].balance)) : null;
 }
 
 export function sanitizePoints(v: unknown): number | null {
@@ -200,6 +217,21 @@ export function reconcileAccountBalance(params: {
       reconciliationDelta: null,
       verificationStatus: safeReported != null ? 'MATCHED' : 'UNVERIFIED',
       effectiveBalance: effective,
+      activeCardCount: cards.length,
+      capturedCardCount: cards.filter((c) => c.capturedAt != null).length,
+      expectedCardCount: Math.max(params.expectedCardCount ?? 0, cards.length),
+    };
+  }
+
+  if (params.strategy === 'SAME_BALANCE_ON_CARDS') {
+    const onCards = sharedCardBalance(cards.filter((c) => c.status !== 'UNAVAILABLE'));
+    const delta = onCards !== null && safeReported !== null ? onCards - safeReported : null;
+    return {
+      calculatedBalance: onCards,
+      reportedBalance: safeReported,
+      reconciliationDelta: delta,
+      verificationStatus: onCards === null ? 'UNVERIFIED' : delta ? 'MISMATCH' : 'MATCHED',
+      effectiveBalance: onCards ?? safeReported ?? safeCurrent,
       activeCardCount: cards.length,
       capturedCardCount: cards.filter((c) => c.capturedAt != null).length,
       expectedCardCount: Math.max(params.expectedCardCount ?? 0, cards.length),

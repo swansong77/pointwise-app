@@ -2,6 +2,7 @@ import { INestApplication } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import { createHash, randomBytes } from "crypto";
 import { LoyaltyRefreshJobs } from "../../src/loyalty/loyalty-automation.module";
+import { evidenceHashOf, LoyaltyIngestService } from "../../src/loyalty/loyalty-ingest.service";
 import { makePdf } from "../fixtures/make-pdf";
 import { api, bearer, createApp, register } from "./helpers";
 
@@ -475,5 +476,69 @@ describe("TC-EXT-CAT: the extension's catalog, custom accounts and the review st
     const r = (await snap({ program: "MAR_BONVOY", householdMemberId: alex, text: "Your Gold Elite status is valid through February 28, 2027." }).expect(200)).body;
     expect(r).toMatchObject({ accepted: false, review: true, complete: false, generic: false });
     expect(r.parsed.map((f: any) => f.field)).toContain("statusLevel");
+  });
+});
+
+describe("cards of one account, and readings that arrive in the wrong order", () => {
+  const ingest = () => app.get(LoyaltyIngestService, { strict: false });
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+  const read = (accountId: string, programCode: string, cards: Array<[string, string, number]>, tag: string) =>
+    ingest().apply({ userId, accountId, programCode, sourceType: "EXTENSION", method: "test", evidenceHash: evidenceHashOf(tag), now: new Date(), cards: cards.map(([cardName, last4, balance]) => ({ cardName, last4, balance })) }, []);
+
+  it("two co-brand cards show one airline balance: it counts once, also after the identity repair", async () => {
+    const id = (await post("/loyalty/accounts", { profileId: me, programCode: "AA_AADVANTAGE", balance: 1_000, nickname: "aa" }).expect(201)).body.id;
+    const cards: Array<[string, string, number]> = [["Citi / AAdvantage Platinum Select Card", "1111", 40_000], ["Citi / AAdvantage Platinum Select Card", "2222", 40_000]];
+    await read(id, "AA_AADVANTAGE", cards, "aa-1");
+    expect(await account(id)).toMatchObject({ balance: 40_000 });
+    // a total that an earlier version doubled is put right by the next reading
+    await prisma.loyaltyAccount.update({ where: { id }, data: { balance: 80_000, calculatedBalance: 80_000 } });
+    await read(id, "AA_AADVANTAGE", cards, "aa-2");
+    await ingest().repairSubAccountIdentities(userId);
+    expect(await account(id)).toMatchObject({ balance: 40_000 });
+    await prisma.loyaltyAccount.delete({ where: { id } });
+  });
+
+  it("an email's low balance is held with its expiry date, and a newer card reading answers it", async () => {
+    await prisma.rewardCurrency.upsert({ where: { code: "CITI_TYP" }, update: {}, create: { code: "CITI_TYP", name: "Citi ThankYou Points", centsPerPoint: 1.6 } as never });
+    const id = (await post("/loyalty/accounts", { profileId: me, currencyCode: "CITI_TYP", balance: 90_000 }).expect(201)).body.id;
+    await prisma.loyaltyAccount.update({ where: { id }, data: { balanceObservedAt: hoursAgo(72), provenance: { balance: { sourceType: "EXTENSION", reliability: 70, observedAt: hoursAgo(72).toISOString(), verification: "UNVERIFIED" } } } });
+    const at = hoursAgo(24);
+    const email = (tag: string, observedAt: Date) => ingest().apply({ userId, accountId: id, programCode: "CITI_TYP", sourceType: "EMAIL", method: "test", evidenceHash: evidenceHashOf(tag), now: new Date() }, [
+      { entity: "ACCOUNT", field: "balance", value: 6, rule: "t", ruleConfidence: 80, observedAt },
+      { entity: "ACCOUNT", field: "expiresAt", value: new Date(Date.now() + 5 * DAY), rule: "t", ruleConfidence: 65, observedAt },
+    ]);
+    await email("typ-mail", at);
+    const waiting = () => prisma.loyaltyObservation.count({ where: { accountId: id, field: "balance", outcome: { in: ["CONFLICT", "PENDING"] }, resolvedAt: null } });
+    expect(await waiting()).toBe(1);
+    expect((await prisma.loyaltyAccount.findUniqueOrThrow({ where: { id } })).expiresAt).toBeNull();
+    await read(id, "CITI_TYP", [["Citi Strata Elite Card", "3333", 91_000]], "typ-card");
+    expect(await waiting()).toBe(0);
+    expect(await account(id)).toMatchObject({ balance: 91_000 });
+    const rows = (await get("/loyalty/dashboard/accounts").expect(200)).body.groups.flatMap((g: any) => g.persons.flatMap((p: any) => p.rows));
+    expect(rows.find((r: any) => r.id === id).unconfirmed).toBeNull();
+    // a date an earlier version took from such an email raises no alarm and is not offered for editing
+    await prisma.rewardCurrency.update({ where: { code: "CITI_TYP" }, data: { policyType: "WHILE_CARD_OPEN" } });
+    const kept = await prisma.loyaltyAccount.findUniqueOrThrow({ where: { id } });
+    await prisma.loyaltyAccount.update({ where: { id }, data: { expiresAt: new Date(Date.now() + 2 * DAY), provenance: { ...(kept.provenance as object), expiresAt: { sourceType: "EMAIL", reliability: 80, observedAt: at.toISOString(), verification: "UNVERIFIED" } } } });
+    expect(await account(id)).toMatchObject({ expiresAt: null, prediction: { expiresAt: null, atRiskPoints: 0 } });
+    const risks = (await get("/loyalty/expirations").expect(200)).body.items;
+    expect(risks.find((i: any) => i.accountId === id)?.message ?? null).toBeNull();
+    await prisma.loyaltyAccount.update({ where: { id }, data: { expiresAt: null } });
+    // once cards are read, a small number in an email changes neither the balance nor the date
+    await email("typ-mail-2", new Date());
+    expect(await prisma.loyaltyAccount.findUniqueOrThrow({ where: { id } })).toMatchObject({ balance: 91_000, expiresAt: null });
+    await prisma.loyaltyAccount.delete({ where: { id } });
+  });
+
+  it("a captured Capital One page with a bare number of miles is stored; one with only advertising is not", async () => {
+    await prisma.rewardCurrency.upsert({ where: { code: "C1_MILES" }, update: {}, create: { code: "C1_MILES", name: "Capital One Miles", centsPerPoint: 1.7 } as never });
+    const id = (await post("/loyalty/accounts", { profileId: me, currencyCode: "C1_MILES", balance: 9_000 }).expect(201)).body.id;
+    await prisma.loyaltyAccount.update({ where: { id }, data: { balanceObservedAt: hoursAgo(72), provenance: {} } });
+    const ad = (await snapshot({ program: "C1_MILES", householdMemberId: me, text: "Capital One\nEarn\n75,000 miles\nwhen you spend $4,000 on purchases" }).expect(200)).body;
+    expect(ad).toMatchObject({ accepted: false });
+    const r = (await snapshot({ program: "C1_MILES", householdMemberId: me, text: "Capital One\nVenture X\n...1111\n12,345\nmiles\nRedeem your miles for travel" }).expect(200)).body;
+    expect(r).toMatchObject({ accepted: true, accountId: id });
+    expect(await account(id)).toMatchObject({ balance: 12_345 });
+    await prisma.loyaltyAccount.delete({ where: { id } });
   });
 });

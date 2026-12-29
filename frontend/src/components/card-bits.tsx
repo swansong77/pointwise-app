@@ -39,7 +39,7 @@ export function CardArt({ name, color, issuer, size = 'md' }: { name: string; co
       data-testid="card-art"
       role="img"
       aria-label={`${name} card${issuer ? `, ${issuer}` : ''}`}
-      className={`relative inline-block shrink-0 overflow-hidden rounded-lg shadow-sm ${dims}`}
+      className={`relative inline-block shrink-0 overflow-hidden rounded-lg shadow-sm ring-1 ring-inset ring-white/20 ${dims}`}
       style={{ background: `linear-gradient(135deg, ${color}, ${color}b3)` }}
     >
       {size === 'sm' ? (

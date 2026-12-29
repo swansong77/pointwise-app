@@ -8,7 +8,7 @@
  *   - a statement shared to PointWise (Android share sheet) waits in SHARE_CACHE only until the Spending page takes it, at most
  *     15 minutes, and is deleted on sign-out
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const STATIC_CACHE = 'pw-static-' + VERSION;
 const PRIVATE_CACHE = 'pw-private-v1';
 // a statement shared to PointWise from another app (Android) waits here until Spending picks it up (then it is deleted)

@@ -122,6 +122,18 @@ describe('5/24 and portfolio (family demo account)', () => {
     expect(sam.five24.count).toBe(1);
   });
 
+  it('the year: periods in order, and totals that match the rows', async () => {
+    await api(app).get(`${V}/benefits/year`).expect(401);
+    const { body } = await api(app).get(`${V}/benefits/year`).set(bearer(token)).expect(200);
+    expect(body.year).toBe(new Date().getUTCFullYear());
+    const dining = body.rows.find((r: { name: string }) => r.name === 'Dining credit');
+    expect(dining.segments.length).toBeGreaterThan(0);
+    expect(dining.segments.filter((s: { state: string }) => s.state === 'OPEN').length).toBeLessThanOrEqual(1);
+    expect(body.totals.openCents).toBe(body.rows.reduce((n: number, r: { openCents: number }) => n + r.openCents, 0));
+    const summary = await api(app).get(`${V}/benefits/summary`).set(bearer(token)).expect(200);
+    expect(body.totals.openCents).toBe(summary.body.totals.currentRemainingCents);
+  });
+
   it('benefit summary buckets', async () => {
     const res = await api(app).get(`${V}/benefits/summary`).set(bearer(token)).expect(200);
     expect(res.body.totals.annualValueCents).toBeGreaterThan(0);

@@ -47,6 +47,7 @@ import {
   Prisma,
 } from "@prisma/client";
 import { AuthUser, CurrentUser } from "../common/decorators";
+import { startOfUtcDay } from "../domain/dates";
 import { PrismaService } from "../common/prisma.service";
 import { CertificateMintService } from "../loyalty/certificate-mint.service";
 import { LoyaltyCoreModule } from "../loyalty/loyalty.module";
@@ -58,6 +59,7 @@ import {
   monthsOf,
   periodContaining,
   utilization,
+  yearSegments,
 } from "../domain/benefits";
 import { deriveBenefitIntelligence } from "../domain/benefit-intelligence";
 
@@ -195,16 +197,21 @@ export type UserBenefitRow = Prisma.UserBenefitGetPayload<{
   include: typeof userBenefitInclude;
 }>;
 
-/** Pure view of one tracked benefit at `now` (current period + benefit year). */
-export function benefitView(b: UserBenefitRow, now: Date, expiringDays = 30) {
-  const anchor = b.walletCard.approvedAt;
-  const window = periodContaining(b, anchor, now);
+function usageByPeriod(b: UserBenefitRow): Map<string, number> {
   const byPeriod = new Map<string, number>();
   for (const u of b.usages)
     byPeriod.set(
       u.periodStart.toISOString(),
       (byPeriod.get(u.periodStart.toISOString()) ?? 0) + u.amountCents,
     );
+  return byPeriod;
+}
+
+/** Pure view of one tracked benefit at `now` (current period + benefit year). */
+export function benefitView(b: UserBenefitRow, now: Date, expiringDays = 30) {
+  const anchor = b.walletCard.approvedAt;
+  const window = periodContaining(b, anchor, now);
+  const byPeriod = usageByPeriod(b);
   const current = utilization(
     b.amountPerPeriodCents,
     byPeriod.get(window.start.toISOString()) ?? 0,
@@ -376,6 +383,69 @@ export class BenefitsService {
       missed: views
         .filter((v) => v.year.missedCents > 0)
         .sort((a, b) => b.year.missedCents - a.year.missedCents),
+    };
+  }
+
+  /** The calendar year, credit by credit: which periods were used, missed, are open or come later. Soonest deadline first. */
+  async year(userId: string, now = new Date()) {
+    const rows = (await this.rows(userId))
+      .filter(
+        (b) =>
+          b.enabled &&
+          b.amountPerPeriodCents > 0 &&
+          b.walletCard.status !== "CLOSED",
+      )
+      .map((b) => {
+        const segments = yearSegments(
+          b,
+          b.walletCard.approvedAt,
+          now,
+          usageByPeriod(b),
+        );
+        const open = segments.find((x) => x.state === "OPEN");
+        const missed = segments.filter((x) => x.state === "MISSED");
+        return {
+          id: b.id,
+          name: b.name,
+          period: b.period,
+          periodMonths: monthsOf(b),
+          basis: b.basis,
+          amountPerPeriodCents: b.amountPerPeriodCents,
+          walletCard: {
+            id: b.walletCard.id,
+            name: b.walletCard.nickname || b.walletCard.card.name,
+            lastFour: b.walletCard.lastFour,
+          },
+          segments: segments.map((x) => ({ ...x, lastDay: lastDay(x) })),
+          openCents: open ? open.amountCents - open.usedCents : 0,
+          openUntil: open ? lastDay(open) : null,
+          usedCents: segments.reduce((a, x) => a + x.usedCents, 0),
+          missedCents: missed.reduce(
+            (a, x) => a + x.amountCents - x.usedCents,
+            0,
+          ),
+        };
+      })
+      .filter((r) => r.segments.length)
+      .sort(
+        (a, b) =>
+          (a.openUntil?.getTime() ?? Infinity) -
+            (b.openUntil?.getTime() ?? Infinity) ||
+          b.openCents - a.openCents ||
+          b.missedCents - a.missedCents ||
+          a.name.localeCompare(b.name),
+      );
+    const sum = (f: (r: (typeof rows)[number]) => number) =>
+      rows.reduce((a, r) => a + f(r), 0);
+    return {
+      year: now.getUTCFullYear(),
+      today: startOfUtcDay(now),
+      rows,
+      totals: {
+        openCents: sum((r) => r.openCents),
+        missedCents: sum((r) => r.missedCents),
+        usedCents: sum((r) => r.usedCents),
+      },
     };
   }
 
@@ -609,6 +679,9 @@ export class BenefitsController {
     @Query() q: BenefitListQuery,
   ) {
     return this.svc.summary(u.sub, new Date(), q.expiringDays);
+  }
+  @Get("year") year(@CurrentUser() u: AuthUser) {
+    return this.svc.year(u.sub);
   }
   @Post() create(@CurrentUser() u: AuthUser, @Body() dto: CreateBenefitDto) {
     return this.svc.create(u.sub, dto);

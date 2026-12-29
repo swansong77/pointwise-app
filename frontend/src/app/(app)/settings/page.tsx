@@ -1,5 +1,6 @@
 'use client';
 
+import { AppearancePanel } from '@/components/theme-choice';
 import { JumpLinks } from '@/components/jump-links';
 import { SiteFooter } from '@/components/site-footer';
 import { DataSection } from './data-section';
@@ -258,6 +259,7 @@ export default function SettingsPage() {
         testId="settings-jump"
         links={[
           ['#account', 'Profile & security'],
+          ['#appearance', 'Appearance'],
           ['#plan', 'Plan'],
           ['#notifications', 'Notifications'],
           ['#ai', 'AI'],
@@ -267,6 +269,9 @@ export default function SettingsPage() {
       <section id="account" aria-label="Profile and security" className="scroll-mt-20 space-y-6">
         <ProfileSection />
         <SecuritySection />
+      </section>
+      <section id="appearance" aria-label="Appearance" className="scroll-mt-20">
+        <AppearancePanel />
       </section>
       <section id="plan" aria-label="Plan" className="scroll-mt-20 space-y-6">
         <SubscriptionSection />

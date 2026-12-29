@@ -234,6 +234,34 @@ export function benefitYearSummary(s: BenefitSchedule, anchor: Date | null, now:
   return { annualValueCents: annualValueCents(s), usedThisYearCents: used, remainingThisYearCents: total - used - missed, missedCents: missed };
 }
 
+export type YearState = 'USED' | 'MISSED' | 'OPEN' | 'LATER';
+export interface YearSegment {
+  start: Date;
+  /** exclusive */
+  end: Date;
+  amountCents: number;
+  usedCents: number;
+  state: YearState;
+}
+
+/** Every period of a benefit that touches the calendar year of `now`, for drawing the year: used, missed, still open or not started. */
+export function yearSegments(s: BenefitSchedule, anchor: Date | null, now: Date, usage: Map<string, number>): YearSegment[] {
+  const from = utc(now.getUTCFullYear(), 0);
+  const to = utc(now.getUTCFullYear() + 1, 0);
+  const windows: PeriodWindow[] = [];
+  for (let w = periodContaining(s, anchor, from); w.start < to; w = periodContaining(s, anchor, w.end)) {
+    if (w.end > from) windows.push(w);
+    if (s.period === 'ONE_TIME') break;
+  }
+  return windows
+    .filter((w) => !anchor || w.end > anchor)
+    .map((w) => {
+      const usedCents = Math.min(s.amountPerPeriodCents, Math.max(0, usage.get(w.start.toISOString()) ?? 0));
+      const state: YearState = usedCents >= s.amountPerPeriodCents ? 'USED' : w.end <= now ? 'MISSED' : w.start > now ? 'LATER' : 'OPEN';
+      return { ...w, amountCents: s.amountPerPeriodCents, usedCents, state };
+    });
+}
+
 /** Parse free text such as "Monthly", "Semi-annual", "Every 4 years", "Cardmember year". */
 export function parsePeriodText(text: string | null | undefined): { period: BenefitPeriod; periodMonths: number; basis: PeriodBasis } {
   const t = (text ?? '').toLowerCase();

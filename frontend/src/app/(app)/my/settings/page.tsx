@@ -6,6 +6,7 @@ import { PasskeySettings } from '@/components/passkey-settings';
 import { NotificationPrefs } from '@/components/notification-prefs';
 import { Loading, PageHeader, Panel } from '@/components/ui';
 import type { MemberMe } from '@/lib/member';
+import { AppearancePanel } from '@/components/theme-choice';
 import { useAuthedQuery } from '@/lib/queries';
 
 /** A household member's own settings: how and when they hear from PointWise. These are theirs alone. */
@@ -27,6 +28,7 @@ export default function MySettingsPage() {
       )}
       {me.data && <PasskeySettings />}
       {me.data && <TwoFactorSettings account={me.data.email} />}
+      <AppearancePanel />
       <NotificationPrefs member />
     </div>
   );

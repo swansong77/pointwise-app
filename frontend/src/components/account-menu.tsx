@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { ThemeChoice } from '@/components/theme-choice';
 import { initials } from '@/lib/format';
 
 /** The signed-in person: who they are, their settings, and signing out. */
@@ -42,10 +43,13 @@ export function AccountMenu({ name, email, settingsHref, onSignOut }: { name?: s
         {initials(name ?? undefined, email ?? undefined)}
       </button>
       {open && (
-        <div id="account-menu" className="absolute right-0 top-11 z-40 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-lg" data-testid="account-menu">
+        <div id="account-menu" className="absolute right-0 top-11 z-40 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-lg" data-testid="account-menu">
           <div className="border-b border-slate-100 px-3 pb-2 pt-1">
             {name && <p className="truncate text-sm font-medium text-slate-900">{name}</p>}
             {email && <p className="truncate text-xs text-slate-600">{email}</p>}
+          </div>
+          <div className="border-b border-slate-100 px-1 py-2">
+            <ThemeChoice compact />
           </div>
           <div className="pt-1">
             <Link href={settingsHref} className={item} onClick={() => setOpen(false)}>

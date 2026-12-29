@@ -24,6 +24,7 @@
 | Feature | Status | Notes |
 |---|---|---|
 | Credit tracking, monthly to multi-year | Available | built-in list for common cards, and your own |
+| The year at a glance | Available | every credit's periods: used, missed, still open, not started |
 | Expiry reminders | Available | in the app. Email and push need setup on the server |
 | Matching credits to statements | Available | shows what matched, what didn't, and why |
 | Offer tracking and alerts | Available | |

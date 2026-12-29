@@ -1,5 +1,8 @@
 /* The offline page's script, kept in its own file so the Content-Security-Policy needs no inline scripts (security M-3). */
 (function () {
+  // the light, dark or match-device choice (src/lib/theme.ts)
+  var t = /(?:^|; )pw-theme=(dark|system)/.exec(document.cookie);
+  if (t) document.documentElement.dataset.theme = t[1];
   document.getElementById('retry').addEventListener('click', function () { location.reload(); });
   function text(tag, cls, value) { var e = document.createElement(tag); if (cls) e.className = cls; e.textContent = value; return e; }
   function show(sheet) {

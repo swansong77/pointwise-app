@@ -17,6 +17,9 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - On a phone, **Wallet**, **Portfolio**, **Spending** and **Loyalty** are readable without scrolling sideways.
 
 ### Added
+- **Dark mode.** Choose **Light**, **Dark** or **Match device** in the account menu or in **Settings**, **Appearance**. Each browser remembers its own choice.
+- **Benefits** shows your year: every credit's periods as used, missed, still open or not started, with a line at today.
+- **Loyalty** names the card behind a balance on the row itself, or lists the cards' digits when there are several.
 - Enter the annual fee you really pay: **Wallet**, **Edit**, **Annual fee you pay**.
 - Citi ThankYou Preferred is in the card list.
 - Each page has its own name in the browser tab. A wrong address and a crashed page each show a way back.
@@ -25,7 +28,7 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - The app follows your device's "reduce motion" setting.
 - The days left on a credit count to its last usable day on every page. The card page used to show one day more.
 - Reminder buttons next to an item say only when they remind you.
-- The published API description lists all 538 operations. It had fallen behind at 242.
+- The published API description lists all 539 operations. It had fallen behind at 242.
 - PointWise asks before it deletes a backup, an account, a membership or a trip, disconnects a mailbox, bank or sync, or revokes a token.
 - Home and Cards show 5/24 for each person. They used to add the household together, a number no bank uses.
 - Dates in messages read "Dec 31, 2026", and counts read "1 day" or "2 days".
@@ -37,6 +40,11 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - Security and maintenance updates to the server's packages. One without a license is gone.
 
 ### Fixed
+- Two co-brand cards that show the same airline or hotel account no longer double its balance. A bank's own points, such as Chase or Citi ThankYou, are still added up card by card. A total that was doubled is corrected the next time you capture the page.
+- Capital One's rewards page can be captured when it shows only "12,345 miles", without a label. When a capture finds nothing, PointWise Companion's debug details show the page's reward lines with every digit hidden.
+- PointWise no longer asks you to OK a balance from an email that is older than the balance read from your card.
+- An expiry date read from an email or a page no longer raises an alarm for the whole balance when the program's points don't expire by date, such as Citi ThankYou. A date you enter yourself still counts.
+- When an email's balance doesn't fit the account, its expiry date isn't used either. It may be about a few of the points.
 - Adding a certificate or a program credit on a slow connection no longer fails with "profileId must be a UUID".
 - Chief of Staff recommends the same next card as Next Card and Copilot.
 - With no loyalty accounts, no loyalty health is shown. It used to read 100 out of 100.

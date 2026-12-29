@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { StatTiles, Tabs } from '@/components/charts';
+import { YearPanel } from '@/components/benefit-year';
 import { WalletCardArt } from '@/components/card-bits';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, ProgressBar, Select, Spinner } from '@/components/ui';
 import { daysLeftLabel, money, shortDate } from '@/lib/format';
@@ -36,6 +37,7 @@ export default function BenefitsPage() {
           ['Missed', money(s.totals.missedThisYearCents), 'unused credits that already reset'],
         ]}
       />
+      <YearPanel />
       <Panel
         title="Your benefits"
         data-testid="benefit-list"

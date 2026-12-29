@@ -2,10 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: light;
-}
-
+/* the colors, and which theme is in force, come from src/lib/palette.ts through tailwind.config.ts */
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
@@ -15,6 +12,10 @@ body {
 @layer base {
   .grid > * {
     min-width: 0;
+  }
+  /* a field has the panel's color; a browser's own dark fields are gray */
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea) {
+    background-color: rgb(var(--c-surface));
   }
   /* a browser's own file picker has a fixed width that is wider than a zoomed page */
   input[type='file'] {
@@ -48,4 +49,9 @@ body {
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* a credit's period that ended unused (components/benefit-year.tsx): striped, so it does not depend on color */
+.year-missed {
+  background-image: repeating-linear-gradient(135deg, rgb(var(--c-red-300)) 0 2px, transparent 2px 7px);
 }

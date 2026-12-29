@@ -218,6 +218,37 @@ export interface BenefitView {
   intelligence?: BenefitIntelligence;
 }
 
+/** One period of a credit within the calendar year. */
+export interface YearSegment {
+  start: string;
+  end: string;
+  lastDay: string;
+  amountCents: number;
+  usedCents: number;
+  state: 'USED' | 'MISSED' | 'OPEN' | 'LATER';
+}
+export interface BenefitYearRow {
+  id: string;
+  name: string;
+  period: BenefitPeriod;
+  periodMonths: number;
+  basis: 'CALENDAR' | 'CARDMEMBER_YEAR';
+  amountPerPeriodCents: number;
+  walletCard: { id: string; name: string; lastFour: string | null };
+  segments: YearSegment[];
+  openCents: number;
+  openUntil: string | null;
+  usedCents: number;
+  missedCents: number;
+}
+/** GET /benefits/year */
+export interface BenefitYear {
+  year: number;
+  today: string;
+  rows: BenefitYearRow[];
+  totals: { openCents: number; missedCents: number; usedCents: number };
+}
+
 export interface BenefitSummary {
   totals: { annualValueCents: number; usedThisYearCents: number; remainingThisYearCents: number; missedThisYearCents: number; currentRemainingCents: number };
   counts: Record<BenefitStatus, number>;

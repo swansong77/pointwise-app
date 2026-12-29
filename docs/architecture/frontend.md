@@ -47,7 +47,7 @@ Source: `frontend/src`. App Router; all authenticated pages are client component
 | Route | Purpose | Data | Key components |
 |---|---|---|---|
 | `/portfolio` | Active / authorized-user / closed (/applied) cards with fee, benefits used/face, rewards, effective value, break-even; value by card and by cardholder | `GET /portfolio`, `/household/members` | `StatTiles`, `Tabs`, `BarList`, scrollable table region |
-| `/benefits` | Available / expiring / completed / missed benefits; log usage; add custom benefit; auto-tracking per benefit (rules or "suggested", latest automatic matches with credit expected / posted, "Not this benefit", edit rules / reset / off) | `GET /benefits/summary`, `/wallet/cards` | `ProgressBar`, inline usage form |
+| `/benefits` | Available / expiring / completed / missed benefits; log usage; add custom benefit; auto-tracking per benefit (rules or "suggested", latest automatic matches with credit expected / posted, "Not this benefit", edit rules / reset / off) | `GET /benefits/summary`, `/benefits/year`, `/wallet/cards` | `YearPanel`, `ProgressBar`, inline usage form |
 | `/five24` | Per-member gauge, next-slot date, counted / not-counted cards with reasons, projection chart; credit-report open-date entry | `GET /five24`, `/credit-reports/accounts` | `Five24Gauge`, `Five24TimelineChart` (inline SVG, list alternative) |
 | `/household` | Members with their cards, 5/24 and totals; add/rename/remove members | `GET /household/dashboard` | — |
 | `/import` | Upload xlsx/csv → preview rows → commit; CSV template; bank connections (when configured); history | `POST /imports`, `/connections/*` | `FormData` upload (JSON content-type only for string bodies) |
@@ -73,6 +73,8 @@ Charts are plain inline SVG (no chart library, CSP-compatible) with accessible n
 
 ## 4. Design system
 
+- **Light and dark.** `lib/palette.ts` holds both palettes; `tailwind.config.ts` turns them into CSS variables, so `bg-white text-slate-900` follows the theme. Don't write `dark:` classes or hex colors. Use `bg-white` for a panel, `bg-raised` for the selected one in a row of choices, and `bg-[#fff]` only where white must stay white (a logo's tile). `test/palette.test.ts` checks the contrast of both.
+- The choice (`light`, `dark` or `system`) is in the `pw-theme` cookie (`lib/theme.ts`). The server puts it on `<html data-theme>`, so the first paint is right. It holds no personal data.
 - Tailwind with a `brand` (indigo) palette and slate neutrals; rounded-2xl panels. Every icon comes from `components/icon.tsx` (Lucide, ISC license), by name; the card catalog's category icons use the same names. No emoji: they look different on every device.
 - Card identity is shown as a color swatch derived from the card's `color`.
 - Money is always formatted from integer cents (`lib/format.ts`).

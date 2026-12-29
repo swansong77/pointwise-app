@@ -65,11 +65,13 @@ Year view (`benefitYearSummary`): used this year, remaining this year, **missed*
 
 available (UNUSED/PARTIAL) · expiring (EXPIRING_SOON) · completed · missed (benefits with missed value this year) · totals (annual value, used, remaining, missed, current remaining). Closed cards and disabled benefits are excluded.
 
+**The year** (`GET /benefits/year`, `yearSegments`): every period that touches the calendar year, as USED, MISSED, OPEN or LATER. Periods that ended before the card was opened are left out. This is the calendar year for every credit, so its missed value can differ from the summary's, which counts each credit's own benefit year.
+
 ## 5. API
 
 | Method | Path |
 |---|---|
-| GET | `/benefits` (`profileId`, `walletCardId`, `status`, `expiringDays`) · `/benefits/summary` · `/benefits/catalog?cardId=` · `/benefits/categories` |
+| GET | `/benefits` (`profileId`, `walletCardId`, `status`, `expiringDays`) · `/benefits/summary` · `/benefits/year` · `/benefits/catalog?cardId=` · `/benefits/categories` |
 | POST | `/benefits` (template or custom) · `/benefits/apply-templates/:walletCardId` · `/benefits/:id/usage` |
 | PATCH / DELETE | `/benefits/:id` · DELETE `/benefits/:id/usage/:usageId` |
 

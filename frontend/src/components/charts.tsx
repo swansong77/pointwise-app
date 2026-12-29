@@ -9,8 +9,8 @@ export function Five24Gauge({ count, label, limit = 5 }: { count: number; label:
   const over = count >= limit;
   return (
     <svg viewBox="0 0 200 120" className="w-full max-w-[220px]" role="img" aria-label={`5/24 status ${label}`} data-testid="five24-gauge">
-      <path d={arcPath(1)} fill="none" stroke="#e2e8f0" strokeWidth="16" strokeLinecap="round" />
-      {count > 0 && <path d={arcPath(gaugeFraction(count))} fill="none" stroke={over ? '#dc2626' : '#059669'} strokeWidth="16" strokeLinecap="round" />}
+      <path d={arcPath(1)} fill="none" className="stroke-slate-200" strokeWidth="16" strokeLinecap="round" />
+      {count > 0 && <path d={arcPath(gaugeFraction(count))} fill="none" className={over ? 'stroke-red-600' : 'stroke-emerald-600'} strokeWidth="16" strokeLinecap="round" />}
       <text x="100" y="92" textAnchor="middle" className="fill-slate-900" fontSize="30" fontWeight="700">
         {label}
       </text>
@@ -32,14 +32,14 @@ export function Five24TimelineChart({ points, title }: { points: Five24TimelineP
       <svg viewBox={`-10 -10 ${W + 20} ${H + 40}`} className="w-full" role="img" aria-label={title}>
         {[0, 2, 4, 6].map((c) => (
           <g key={c}>
-            <line x1="0" x2={W} y1={H - (c / 6) * H} y2={H - (c / 6) * H} stroke="#f1f5f9" />
+            <line x1="0" x2={W} y1={H - (c / 6) * H} y2={H - (c / 6) * H} className="stroke-slate-100" />
             <text x={-6} y={H - (c / 6) * H + 4} textAnchor="end" fontSize="10" className="fill-slate-500">
               {c}
             </text>
           </g>
         ))}
-        <line x1="0" x2={W} y1={H - (5 / 6) * H} y2={H - (5 / 6) * H} stroke="#fca5a5" strokeDasharray="4 4" />
-        <path d={stepPath(steps, W)} fill="none" stroke="#4f46e5" strokeWidth="2.5" />
+        <line x1="0" x2={W} y1={H - (5 / 6) * H} y2={H - (5 / 6) * H} className="stroke-red-300" strokeDasharray="4 4" />
+        <path d={stepPath(steps, W)} fill="none" className="stroke-brand-600" strokeWidth="2.5" />
         {steps.map((s, i) => (
           <g key={i}>
             <circle cx={s.x} cy={s.y} r="4" className="fill-brand-600" />
@@ -107,7 +107,7 @@ export function Tabs<T extends string>({ value, onChange, options, label }: { va
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={clsx('rounded-lg px-3 py-1.5 text-sm', value === v ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}
+          className={clsx('rounded-lg px-3 py-1.5 text-sm', value === v ? 'bg-raised font-semibold text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}
         >
           {titleCase(text)}
         </button>

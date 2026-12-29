@@ -7,7 +7,7 @@ import { decideUpdate, FieldState, Incoming, refreshConfidence, SOURCE_RELIABILI
 import { ParsedObservation } from '../domain/loyalty-email';
 import { parseConditions } from '../domain/loyalty-conditions';
 import { ALIASES, catalogByCode, codesOf } from '../domain/program-catalog';
-import { canonicalProgramCode, cardExternalKey, looksLikeCardProduct, matchWalletCard, normalizeLast4, programSubAccountStrategy, reconcileAccountBalance, resolveCardEcosystem, sanitizePoints, slugCardName, validateCardIdentityCandidate, WalletCardCandidate } from '../domain/balance-reconciliation';
+import { canonicalProgramCode, cardExternalKey, looksLikeCardProduct, matchWalletCard, normalizeLast4, programSubAccountStrategy, cardBalanceStrategy, sharedCardBalance, reconcileAccountBalance, resolveCardEcosystem, sanitizePoints, slugCardName, validateCardIdentityCandidate, WalletCardCandidate } from '../domain/balance-reconciliation';
 
 const ACCOUNT_FIELDS = ['balance', 'pendingBalance', 'lifetimePoints', 'statusLevel', 'statusDeadline', 'expiresAt', 'lastActivityAt'] as const;
 type AccountField = (typeof ACCOUNT_FIELDS)[number];
@@ -209,6 +209,8 @@ export class LoyaltyIngestService {
     const existingSubCount = await this.prisma.subAccountBalance.count({ where: { loyaltyAccountId: account.id, active: true, subType: 'CARD' } });
     const strategy = programSubAccountStrategy(ctx.programCode);
     const hasSubAccountFlow = Boolean(ctx.cards?.length || (existingSubCount > 0 && strategy === 'ADDITIVE_CARDS'));
+    /** The email's or page's balance was not believed, so its expiry date may be about a few of the points only. */
+    let balanceDoubted = false;
     const parentObsBalance = observations.find((o) => o.entity === 'ACCOUNT' && o.field === 'balance' && typeof o.value === 'number')?.value as number | undefined;
 
     for (const o of observations) {
@@ -221,13 +223,25 @@ export class LoyaltyIngestService {
         }
         // When sub-account card balances govern an additive program (e.g. CHASE_UR), a standalone parent text reading
         // records reportedBalance and reconciles below instead of overwriting the summed balance directly.
-        if (field === 'balance' && hasSubAccountFlow) continue;
+        if (field === 'balance' && hasSubAccountFlow) {
+          const v = sanitizePoints(o.value);
+          if (v !== null && !ctx.cards?.length && observations.some((x) => x.field === 'expiresAt'))
+            balanceDoubted = (await this.prisma.subAccountBalance.findMany({ where: { loyaltyAccountId: account.id, active: true, subType: 'CARD' } })).some((s) => s.balance > v);
+          continue;
+        }
+        if (field === 'expiresAt' && balanceDoubted && !ctx.force) {
+          if (await log(o, 'ACCOUNT', account.id, field, 'KEPT', 'It came with a balance that does not fit this account, so the date may be for only some of the points.', (acct as Record<string, unknown>)[field])) count('KEPT');
+          continue;
+        }
         const incoming: Incoming = { value: o.value, sourceType: ctx.sourceType, reliability, observedAt: o.observedAt };
         const cur = this.currentState(acct as never, field);
         let decision = ctx.force ? { ...decideUpdate(field, null, incoming, ctx.now), action: 'ACCEPT' as const, reason: 'Member override.', verification: 'UNVERIFIED' as const } : decideUpdate(field, cur, incoming, ctx.now);
         if (!ctx.force && field === 'balance' && decision.action === 'ACCEPT' && typeof o.value === 'number') {
           const held = implausibleDrop({ before: cur ? Number(cur.value) : null, after: o.value, reliability, explainedPoints: await this.pointsOut(account.id, observations, ctx.now) });
-          if (held) decision = { ...decision, action: 'CONFLICT', reason: held };
+          if (held) {
+            decision = { ...decision, action: 'CONFLICT', reason: held };
+            balanceDoubted = true;
+          }
         }
         const outcome: ObservationOutcome = decision.action === 'ACCEPT' ? 'ACCEPTED' : decision.action === 'CONFIRM' ? 'CONFIRMED' : decision.action === 'KEEP' ? 'KEPT' : decision.action === 'CONFLICT' ? 'CONFLICT' : 'PENDING';
         const fresh = await log(o, 'ACCOUNT', account.id, field, outcome, decision.reason, cur?.value);
@@ -237,6 +251,7 @@ export class LoyaltyIngestService {
           const next = decision.next!;
           prov[field] = { sourceType: next.sourceType, reliability: next.reliability, observedAt: next.observedAt.toISOString(), verification: decision.verification };
           touched = true;
+          if (field === 'balance') await this.settleOlder(ctx, account.id, o.observedAt);
           if (outcome === 'ACCEPTED') {
             if (ctx.force) {
               await this.prisma.loyaltyObservation.updateMany?.({
@@ -300,6 +315,8 @@ export class LoyaltyIngestService {
           ? sanitizePoints(parentObsBalance)
           : undefined;
       await this.applySubAccounts(ctx, acct, reliability, reportedInput, log, count, result, data, prov);
+      const read = result.verification;
+      if (read?.cardsUpdated && read.status !== 'PARTIAL') await this.settleOlder(ctx, account.id, ctx.cards?.[0]?.observedAt ?? ctx.now);
       touched = true;
     }
 
@@ -321,6 +338,14 @@ export class LoyaltyIngestService {
     }
     await this.prisma.loyaltySyncRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), observations: result.observations, changes: result.applied, status: result.duplicates === result.observations ? 'OK' : result.conflicts + result.pending > 0 ? 'PARTIAL' : 'OK', detail: { applied: result.applied, confirmed: result.confirmed, kept: result.kept, conflicts: result.conflicts, pending: result.pending, duplicates: result.duplicates } as Prisma.InputJsonValue } });
     return result;
+  }
+
+  /** A balance read later answers the older ones that still wait for the member's OK: accepting those would bring back an old number. */
+  private async settleOlder(ctx: IngestContext, accountId: string, readAt: Date) {
+    await this.prisma.loyaltyObservation.updateMany?.({
+      where: { userId: ctx.userId, accountId, entity: 'ACCOUNT', field: 'balance', outcome: { in: ['CONFLICT', 'PENDING'] }, resolvedAt: null, observedAt: { lt: readAt } },
+      data: { outcome: 'KEPT', resolvedAt: ctx.now, reason: 'A newer reading replaced this one.' },
+    });
   }
 
   private async applyCertificate(
@@ -644,7 +669,7 @@ export class LoyaltyIngestService {
     const extraCards = allSubRows.filter((s) => s.active && s.subType === 'CARD' && s.status !== 'ARCHIVED' && !!s.walletCardId && !earningIds.has(s.walletCardId)).length;
     const safeReported = reportedInput !== undefined ? sanitizePoints(reportedInput) : account.reportedBalance;
     const rec = reconcileAccountBalance({
-      strategy: strategy === 'NONE' && allSubRows.some((s) => s.subType === 'CARD') ? 'ADDITIVE_CARDS' : strategy,
+      strategy: allSubRows.some((s) => s.subType === 'CARD') ? cardBalanceStrategy(ctx.programCode, catalog?.category) : strategy,
       currentBalance: account.balance,
       reportedBalance: safeReported,
       subAccounts: allSubRows,
@@ -739,7 +764,7 @@ export class LoyaltyIngestService {
       this.prisma.subAccountBalance.findMany({
         where: { userId, subType: 'CARD', active: true },
         include: {
-          loyaltyAccount: { select: { profileId: true } },
+          loyaltyAccount: { select: { profileId: true, program: { select: { code: true, kind: true } }, currency: { select: { code: true } } } },
           walletCard: { include: { card: { select: { name: true } }, profile: { select: { nickname: true, firstName: true, lastName: true } } } },
         },
       }),
@@ -824,7 +849,9 @@ export class LoyaltyIngestService {
         byAccount.set(s.loyaltyAccountId, [...(byAccount.get(s.loyaltyAccountId) ?? []), s]);
       }
       for (const [acctId, list] of byAccount.entries()) {
-        const cardSum = list.reduce((sum, x) => sum + Math.max(0, x.balance), 0);
+        const acct = list[0].loyaltyAccount;
+        const shared = cardBalanceStrategy(acct.program?.code ?? acct.currency?.code, acct.program?.kind) === 'SAME_BALANCE_ON_CARDS';
+        const cardSum = shared ? (sharedCardBalance(list) ?? 0) : list.reduce((sum, x) => sum + Math.max(0, x.balance), 0);
         if (cardSum <= 0) continue;
         const parent = this.prisma.loyaltyAccount.findFirst ? await this.prisma.loyaltyAccount.findFirst({ where: { id: acctId }, select: { balance: true, reportedBalance: true } }) : null;
         if (parent && parent.balance !== cardSum) {

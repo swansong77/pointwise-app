@@ -9,7 +9,7 @@ import { QuickBalance } from '@/components/quick-balance';
 import { sourcesText } from '@/lib/loyalty-catalog';
 import { BrandLogo } from '@/components/brand-logo';
 import { Button, EmptyState, ErrorText, Field, Input, Spinner } from '@/components/ui';
-import { accountText, type AccountsDashboardData, CARD_TOOLS, cardSubView, type ChangeLog, dollars, type DashRow, eventLine, expiryText, filterGroups, OUTCOME_LABEL, type RetryResult, signed, SOURCE_LABEL, statusView, STRIPE, TONE_CLASS, verificationView } from '@/lib/accounts-dashboard';
+import { cardBasis, cardsText, accountText, type AccountsDashboardData, CARD_TOOLS, cardSubView, type ChangeLog, dollars, type DashRow, eventLine, expiryText, filterGroups, OUTCOME_LABEL, type RetryResult, signed, SOURCE_LABEL, statusView, STRIPE, TONE_CLASS, verificationView } from '@/lib/accounts-dashboard';
 import { barHeights, type HistoryResponse } from '@/lib/loyalty';
 import { useApiMutation, useAuthedQuery } from '@/lib/queries';
 
@@ -143,7 +143,7 @@ export function AccountsDashboard() {
             className={clsx('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm', person === p.id ? 'border-brand-600 bg-brand-600 font-semibold text-white' : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50')}
           >
             <span className="max-w-[12rem] truncate">{p.id ? p.name : 'All'}</span>
-            <span className={clsx('tabular-nums text-xs', person === p.id ? 'text-brand-100' : 'text-slate-600')}>{p.count}</span>
+            <span className={clsx('tabular-nums text-xs', person === p.id ? 'text-white/80' : 'text-slate-600')}>{p.count}</span>
           </button>
         ))}
         <span className="ml-auto flex items-center gap-3 text-sm">
@@ -455,9 +455,9 @@ function AccountRow(props: {
               <Link href={`/loyalty/accounts/${r.id}/edit`} className="line-clamp-2 font-medium text-slate-900 hover:underline" title={r.programName}>
                 {r.programName}
               </Link>
-              {r.subAccounts.some((s) => s.kind === 'CARD') && (
-                <p className="text-[11px] text-slate-600">
-                  {r.subAccounts.filter((s) => s.kind === 'CARD').length} contributor{r.subAccounts.filter((s) => s.kind === 'CARD').length === 1 ? '' : 's'}
+              {hasCardSubs && (
+                <p className="text-[11px] text-slate-600" data-testid="row-cards">
+                  {cardsText(r)}
                 </p>
               )}
               <p className="font-mono text-xs text-slate-600 xl:hidden">{accountText(r)}</p>
@@ -628,10 +628,10 @@ function AccountRow(props: {
                 <span>
                   Verification:{' '}
                   <strong className={r.verificationStatus === 'MATCHED' ? 'text-emerald-800' : r.verificationStatus === 'MISMATCH' ? 'text-amber-800' : 'text-sky-800'}>
-                    {r.verificationStatus === 'MATCHED' && r.reportedBalance == null ? 'Sum of cards (no portal total to compare)' : r.verificationStatus === 'MATCHED' ? '✅ Matched' : r.verificationStatus === 'MISMATCH' ? '⚠ Difference Detected' : 'Partial coverage'}
+                    {r.verificationStatus === 'MATCHED' && r.reportedBalance == null ? (vv?.label ?? 'Matched') : r.verificationStatus === 'MATCHED' ? '✅ Matched' : r.verificationStatus === 'MISMATCH' ? '⚠ Difference Detected' : 'Partial coverage'}
                   </strong>
                 </span>
-                {r.calculatedBalance != null && <span className="tabular-nums">Card sum: <strong>{num(r.calculatedBalance)}</strong> {r.unit}</span>}
+                {r.calculatedBalance != null && <span className="tabular-nums">{cardBasis(r) === 'SUM' ? 'Card sum' : 'On the card'}: <strong>{num(r.calculatedBalance)}</strong> {r.unit}</span>}
                 {r.verificationStatus === 'PARTIAL' && r.calculatedBalance != null && r.calculatedBalance < r.balance && (
                   <span className="tabular-nums text-slate-600">Preserved total: <strong>{num(r.balance)}</strong> {r.unit}</span>
                 )}

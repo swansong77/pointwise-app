@@ -427,6 +427,20 @@ export function analyzeRewardsExtraction(ext: ParsedRewardsExtraction, fallbackP
 }
 
 /**
+ * What the page says around its rewards, for a capture that found nothing: only lines about rewards and lone numbers next to them,
+ * with every digit replaced by #. No balance, card number or name line is in it, so a member can send it when asking for help.
+ */
+export function maskedRewardLines(text: string, max = 14): string[] {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const about = (l: string | undefined) => !!l && l.length <= 60 && /\b(?:miles?|points?|pts|rewards?|balance|cash back)\b/i.test(l) && !/\b(?:hi|hello|welcome)\b/i.test(l);
+  const lone = (l: string) => /^[$\d,.\s]+$/.test(l);
+  return lines
+    .filter((l, i) => about(l) || (lone(l) && (about(lines[i - 1]) || about(lines[i + 1]))))
+    .slice(0, max)
+    .map((l) => l.replace(/\d/g, '#'));
+}
+
+/**
  * Self-contained DOM reader injected via `chrome.scripting.executeScript`.
  * Uses a layout-aware recursive walker across live DOM, open shadow roots, `<slot>` nodes, and closed accordions
  * (preventing detached-clone innerText concatenation like "42022,415"), without hardcoding card names.

@@ -26,7 +26,7 @@ const src_aw = (a: { program: { awValueCents: Prisma.Decimal | null } | null; cu
   const v = a.program?.awValueCents ?? a.currency?.awValueCents ?? null;
   return v == null ? null : Number(v);
 };
-import { alertText, ExpiryPrediction, lotsFromEvents, predictExpiration, preservationAdvice } from '../domain/loyalty-expiration';
+import { alertText, datedForAll, ExpiryPrediction, lotsFromEvents, predictExpiration, preservationAdvice } from '../domain/loyalty-expiration';
 import { growthSummary, monthlyHistory, trackingTotals } from '../domain/loyalty-tracking';
 import { certificateMetrics, type CertWorthRow } from '../domain/certificate-metrics';
 import { Cert, certificateEstimateCents, certificateOpportunities, certState, certValueCents, certWorth, isLive, checkFreeNight, Elite, eliteView, Member, membershipView, renewalCreditSuggestion, Stay } from '../domain/loyalty-assets';
@@ -126,6 +126,7 @@ export class LoyaltyService {
     const lots = lotsFromEvents(a.events, a.balance);
     // the expiration rules engine: Don't expire, then this account's own rule, then the program's
     const rule = effectivePolicy({ doNotExpire: a.doNotExpire, type: a.expiryPolicyType as PolicyType | null, months: a.expiryPolicyMonths }, { type: (src?.policyType ?? 'UNKNOWN') as PolicyType, months: src?.policyMonths ?? null, verified: src?.policyVerified ?? false, source: src?.policySource ?? null });
+    const expirySource = ((a.provenance ?? {}) as Record<string, { sourceType?: string }>).expiresAt?.sourceType ?? null;
     const prediction = predictExpiration({
       balance: a.balance,
       // "Don't expire" in the edit form: the member says these points do not expire
@@ -136,6 +137,7 @@ export class LoyaltyService {
       resetConditions: src?.resetConditions ?? [],
       lastActivityAt: a.lastActivityAt,
       expiresAtOverride: a.doNotExpire ? null : a.expiresAt,
+      expirySource,
       lots,
       centsPerPoint: cpp,
       now,
@@ -204,7 +206,8 @@ export class LoyaltyService {
       lifetimePoints: Math.max(0, a.lifetimePoints),
       statusLevel: a.statusLevel,
       statusDeadline: a.statusDeadline,
-      expiresAt: a.expiresAt,
+      // a date that is not about the whole balance is not offered for editing either: saving the form would make it the member's own
+      expiresAt: datedForAll(rule.type as PolicyType, expirySource) ? a.expiresAt : null,
       lastActivityAt: a.lastActivityAt,
       source: a.source,
       refreshedAt: a.refreshedAt,
@@ -484,7 +487,8 @@ export class LoyaltyService {
     return buildAccountsDashboard({
       accounts,
       members,
-      pending: pending.filter((p) => typeof p.value === 'number').map((p) => ({ observationId: p.id, accountId: p.accountId as string, value: p.value as number, source: p.sourceType, observedAt: p.observedAt })),
+      // a card read after that email or page answers it: offering the older number would bring it back
+      pending: pending.filter((p) => typeof p.value === 'number' && !accounts.some((a) => a.id === p.accountId && a.subAccountBalances.some((s) => s.capturedAt && s.capturedAt > p.observedAt))).map((p) => ({ observationId: p.id, accountId: p.accountId as string, value: p.value as number, source: p.sourceType, observedAt: p.observedAt })),
       changes,
       subAccounts: subs,
       sync: targets.filter((t) => t.key.startsWith('loyalty:')).map((t) => ({ accountId: t.key.slice('loyalty:'.length), targetId: t.id, status: t.status, channel: t.channel, actionKind: t.actionKind, actionText: t.actionText, actionUrl: t.actionUrl, lastError: t.lastError })),

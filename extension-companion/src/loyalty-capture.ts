@@ -4,6 +4,7 @@
 import { detectMemberName } from './household.js';
 import {
   analyzeRewardsExtraction,
+  maskedRewardLines,
   pageRewardsExtractionScript,
   parseRewardsExtraction,
   type CardBalanceCandidate,
@@ -15,6 +16,7 @@ import { hostMatches, sha256Hex } from './common/net.js';
 export { hostMatches, isPlainHttp, isPrivateHost, normalizeServer, sha256Hex, tokenLooksValid } from './common/net.js';
 export {
   analyzeRewardsExtraction,
+  maskedRewardLines,
   pageRewardsExtractionScript,
   parseRewardsExtraction,
   type CardBalanceCandidate,

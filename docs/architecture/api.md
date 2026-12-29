@@ -194,6 +194,7 @@
 | benefits | GET | /api/v1/benefits | Bearer | — | `profileId`, `walletCardId`, `status`, `expiringDays` | 200 |
 | benefits | GET | /api/v1/benefits/catalog | Bearer | — | `cardId` | 200 |
 | benefits | GET | /api/v1/benefits/categories | Bearer | — | — | 200 |
+| benefits | GET | /api/v1/benefits/year | Bearer | — | — | 200 |
 | benefits | GET | /api/v1/benefits/summary | Bearer | — | `profileId`, `walletCardId`, `status`, `expiringDays` | 200 |
 | benefits | PATCH | /api/v1/benefits/{id} | Bearer | UpdateBenefitDto | — | 200 |
 | benefits | POST | /api/v1/benefits | Bearer | CreateBenefitDto | — | 201 |
@@ -580,7 +581,7 @@
 | wallet | PUT | /api/v1/wallet/order | Bearer | ReorderDto | — | 204 |
 | wallet | PUT | /api/v1/wallet/valuations | Bearer | ValuationDto | — | 200 |
 
-538 operations (plus the MCP endpoint `ALL /mcp`, excluded from Swagger; see mcp-architecture.md)
+539 operations (plus the MCP endpoint `ALL /mcp`, excluded from Swagger; see mcp-architecture.md)
 
 ## 4. Detailed contracts (key endpoints)
 
@@ -666,6 +667,7 @@ radius 50–25,000 m. Returns locations sorted by distance with `bestCard` and t
 |---|---|
 | `GET /five24?profileId&horizonMonths` | `{ asOf, members: [{ profile, status: { count, label, underLimit, slotsAvailable, nextDropAt, nextSlotAt, contributing[], excluded[], unknown[] }, timeline: [{ date, count, label, event }] }] }` — see chase-524-engine.md |
 | `GET /portfolio?profileId` | `{ groups: { active, authorizedUser, closed, pending }, byHolder[], totals, counts }`; each card has fee, faceBenefit, realizedBenefit, missedBenefit, rewards, spend, net, effective, returnOnSpend, earnRate, breakEvenSpend (cents) |
+| `GET /benefits/year` | `{ year, today, rows[]{id,name,walletCard,segments[]{start,end,lastDay,amountCents,usedCents,state: USED/MISSED/OPEN/LATER},openCents,openUntil,usedCents,missedCents}, totals }`: the calendar year, soonest deadline first |
 | `GET /benefits/summary` | `{ totals, counts{UNUSED…}, available[], expiring[], completed[], missed[] }` of BenefitView |
 | `POST /benefits/:id/usage` `{ amountCents, usedOn?, note? }` | 201 BenefitView; 400 if over the period's remaining value or in the future; 403 not owner |
 | `POST /imports` (multipart `file`, ≤ 5 MB, .xlsx/.csv) | 201 ImportJob `{ status: PREVIEW|FAILED, summary, errors[], rows[] }`; 400 unsupported/corrupt; 413 too large |

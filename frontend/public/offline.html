@@ -7,24 +7,26 @@
     <title>PointWise · offline</title>
     <link rel="icon" href="/icons/icon-192.png" />
     <style>
-      :root { color-scheme: light; }
+      :root { --bg: #eef2ff; --panel: #fff; --line: #e2e8f0; --fg: #0f172a; --quiet: #475569; --rate: #3730a3; --note: #fff7ed; --note-line: #fed7aa; --note-fg: #7c2d12; color-scheme: light; }
+      :root[data-theme="dark"] { --bg: #0d1524; --panel: #162033; --line: #2f3f5a; --fg: #f3f6fa; --quiet: #b3c1d4; --rate: #b7c3fd; --note: #35241d; --note-line: #6d4227; --note-fg: #fed7aa; color-scheme: dark; }
+      @media (prefers-color-scheme: dark) { :root[data-theme="system"] { --bg: #0d1524; --panel: #162033; --line: #2f3f5a; --fg: #f3f6fa; --quiet: #b3c1d4; --rate: #b7c3fd; --note: #35241d; --note-line: #6d4227; --note-fg: #fed7aa; color-scheme: dark; } }
       * { box-sizing: border-box; }
-      body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #eef2ff; color: #0f172a; }
+      body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
       main { max-width: 40rem; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
       header { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; }
       header img { width: 36px; height: 36px; border-radius: 8px; }
       h1 { font-size: 20px; margin: 0; }
-      .note { background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
-      .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 4px 12px; }
+      .note { background: var(--note); border: 1px solid var(--note-line); color: var(--note-fg); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
+      .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; }
       h2 { font-size: 16px; margin: 14px 0 6px; }
       ul { list-style: none; margin: 0; padding: 0; }
-      li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+      li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
       li:last-child { border-bottom: 0; }
       li.sub { padding-left: 14px; }
       .cat { font-weight: 600; }
-      .card { color: #475569; font-size: 13px; }
-      .rate { font-weight: 600; white-space: nowrap; color: #3730a3; }
-      .muted { color: #475569; font-size: 13px; }
+      .card { color: var(--quiet); font-size: 13px; }
+      .rate { font-weight: 600; white-space: nowrap; color: var(--rate); }
+      .muted { color: var(--quiet); font-size: 13px; }
       button { margin-top: 16px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #4f46e5; color: #fff; font-size: 15px; font-weight: 600; }
     </style>
   </head>

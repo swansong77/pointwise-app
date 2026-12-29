@@ -198,13 +198,34 @@ export const dollars = (cents: number) => {
   return whole < 0 ? `-$${Math.abs(whole).toLocaleString('en-US')}` : `$${whole.toLocaleString('en-US')}`;
 };
 
+/** How the balance follows from the cards: read from the only card, the same account on every card, or their sum. */
+export function cardBasis(r: Pick<DashRow, 'calculatedBalance' | 'subAccounts'>): 'ONE' | 'SAME' | 'SUM' {
+  const read = (r.subAccounts ?? []).filter((s) => s.kind === 'CARD' && s.balance != null);
+  if (read.length < 2) return 'ONE';
+  return r.calculatedBalance !== read.reduce((n, s) => n + (s.balance ?? 0), 0) && read.some((s) => s.balance === r.calculatedBalance) ? 'SAME' : 'SUM';
+}
+
+/** The cards behind a balance, on the row itself: "Skyline Card ••1111", or "2 cards: ••1111, ••2222". */
+export function cardsText(r: Pick<DashRow, 'subAccounts'>): string | null {
+  const cards = (r.subAccounts ?? []).filter((s) => s.kind === 'CARD');
+  if (!cards.length) return null;
+  const digits = (s: (typeof cards)[number]) => (s.last4 ? `••${s.last4}` : '');
+  if (cards.length === 1) return [cards[0].cardNickname || cards[0].name, digits(cards[0])].filter(Boolean).join(' ');
+  const known = cards.map(digits).filter(Boolean);
+  return `${cards.length} cards${known.length ? `: ${known.slice(0, 3).join(', ')}${cards.length > 3 ? ` and ${cards.length - Math.min(3, known.length)} more` : ''}` : ''}`;
+}
+
 export function verificationView(r: Pick<DashRow, 'verificationStatus' | 'calculatedBalance' | 'reportedBalance' | 'reconciliationDelta' | 'subAccounts'>): { tone: Tone; label: string; detail: string | null } | null {
   const status = r.verificationStatus;
   if (!status || status === 'UNVERIFIED') return null;
   const cardSubs = r.subAccounts?.filter((s) => s.kind === 'CARD') ?? [];
   const captured = cardSubs.filter((s) => s.capturedAt || s.balance !== null).length;
   if (status === 'MATCHED' && r.reportedBalance == null && r.calculatedBalance != null && cardSubs.length)
-    return { tone: 'info', label: 'Sum of cards', detail: `${cardSubs.length} card${cardSubs.length === 1 ? '' : 's'}, no portal total to compare` };
+    return {
+      ONE: { tone: 'info' as const, label: 'Read from the card', detail: null },
+      SAME: { tone: 'info' as const, label: 'Same on each card', detail: 'one account, counted once' },
+      SUM: { tone: 'info' as const, label: 'Sum of cards', detail: `${cardSubs.length} cards, no portal total to compare` },
+    }[cardBasis(r)];
   if (status === 'MATCHED') {
     return { tone: 'good', label: 'Matched', detail: r.calculatedBalance != null && cardSubs.length ? `${cardSubs.length} card${cardSubs.length === 1 ? '' : 's'} verified` : null };
   }

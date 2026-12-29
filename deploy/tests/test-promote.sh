@@ -112,6 +112,12 @@ check "the server's own files are kept (offsite script, backups)" '[ -f "$SRV/de
 check "no staging folder is left" '! ls -d "$SRV"/.release-* >/dev/null 2>&1'
 check "the address was checked from here" '[[ "$OUT" == *"/login answers"* ]]'
 
+echo "A release with many commits"
+for i in $(seq 1 60); do echo "$i" > "$REPO/many.txt"; git -C "$REPO" add -A; git -C "$REPO" -c user.name=t -c user.email=t@t commit -qm "commit number $i, with a subject long enough to fill the pipe that lists what is shipped ........................................"; done
+C2="$(git -C "$REPO" rev-parse HEAD)"
+OUT="$(P "$C2" 2>&1)"; RC=$?
+check "it is shipped" '[ "$RC" = 0 ] && [ "$(cat "$SRV/many.txt")" = 60 ]'
+
 echo "Again"
 rm -f "$SRV/.deployed"
 OUT="$(P "$C2" 2>&1)"
@@ -148,6 +154,10 @@ else
   check "the home-network address answers on the https name" '[[ "$OUT" == *"Home network (127.0.0.1): https://$NAME/login answers"* ]]'
   check "plain http on the LAN address leads to the https name" '[[ "$OUT" == *"http://127.0.0.1 sends browsers to https://$NAME"* ]]'
   check "the sign-in cookie is checked (__Host-, Secure)" '[[ "$OUT" == *"Sign-in cookies are __Host- and Secure"* ]]'
+  printf '#!/bin/sh\nexit 133\n' > "$TMP/bin/tailscale"
+  echo v5 > "$REPO/version.txt"; git -C "$REPO" -c user.name=t -c user.email=t@t commit -qam fifth; C5="$(git -C "$REPO" rev-parse HEAD)"
+  OUT5="$(PW_TS_APP=/nonexistent CURL_CA_BUNDLE="$SRV2/deploy/certs/ts.crt" PW_LAN_IP=127.0.0.1 PW_PROMOTE_DEPLOY_CMD=true bash "$REPO/scripts/promote-to-prod.sh" --to tester@server --dir "$SRV2" --ref "$C5" --skip-checks --yes 2>&1)"; RC5=$?
+  check "without a working Tailscale the update still goes on, and says so" '[ "$RC5" = 0 ] && [[ "$OUT5" == *"The certificate was not renewed"* ]] && [ "$(cat "$SRV2/version.txt")" = v5 ]'
   check "an unreachable tailnet address is a warning, not a failure" '[[ "$OUT" == *"Tailscale (100.101.102.103)"* ]]'
 fi
 

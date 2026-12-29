@@ -36,8 +36,8 @@ logs: ## follow the API and sync service logs
 	docker compose logs -f --tail 100 backend loyaltysync benefitsync
 
 ## Apps on this computer (Path B; run make setup first)
-infra: ## start only Postgres, Redis and MailHog
-	docker compose up -d postgres redis mailhog
+infra: ## start only Postgres, Redis and Mailpit
+	docker compose up -d --remove-orphans postgres redis mailpit
 dev-api: ## API on :4000 with reload
 	cd backend && npm run start:dev
 dev-web: ## web app on :3000 with hot reload

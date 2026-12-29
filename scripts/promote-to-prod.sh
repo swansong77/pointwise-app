@@ -106,7 +106,7 @@ if [ -n "$OLD" ] && git cat-file -e "$OLD^{commit}" 2>/dev/null; then
   [ "$OLD" != "$COMMIT" ] || { ok "The server already runs $SHORT ($SUBJECT). Nothing to do."; exit 0; }
   git merge-base --is-ancestor "$OLD" "$COMMIT" || warn "$SHORT does not include the server's $(git rev-parse --short "$OLD"): this goes back or sideways."
   echo "   Now on the server: $(git rev-parse --short "$OLD")   Shipping: $SHORT ($SUBJECT)"
-  git log --oneline --no-decorate "$OLD..$COMMIT" | head -n 20 | sed 's/^/     /'
+  git log -n 20 --oneline --no-decorate "$OLD..$COMMIT" | sed 's/^/     /'
 else
   OLD=""
   warn "The server's current commit is unknown here; files removed from the repository since then are left in place."
@@ -135,7 +135,11 @@ if [ -n "$DELETED" ]; then
   printf '%s\n' "$DELETED" | rrun "while IFS= read -r f; do rm -f -- \"\$f\"; done" && ok "$(printf '%s\n' "$DELETED" | wc -l | tr -d ' ') file(s) removed from the repository were removed there too"
 fi
 ACCESS="$(rlib "env_get PW_ACCESS")"
-if [ "$ACCESS" = hybrid ]; then rrun "bash deploy/hybrid.sh --refresh --no-start" | sed 's/^/   /'; fi
+# the certificate that is there was checked in step 3, so a failed renewal must not leave new files beside old containers
+if [ "$ACCESS" = hybrid ]; then
+  rrun "bash deploy/hybrid.sh --refresh --no-start" 2>&1 | sed 's/^/   /' \
+    || warn "The certificate was not renewed (above). The update goes on with the present one; then run on the server: bash deploy/hybrid.sh --refresh"
+fi
 
 # ── 5. deploy ───────────────────────────────────────────────────────────────────
 say "5/6 Deploying on the server (backup, build, restart, health checks; rolls back by itself on failure)"

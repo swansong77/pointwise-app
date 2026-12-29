@@ -70,19 +70,19 @@ For each household:
 - **Elite status from the Cards extension** carries the extension's reliability.
 - **Capture time.** The extensions' credits and offers keep the time the page was read, up to a day back.
 
-## E-mail and household members
+## Email and household members
 
 Mail at your household-wide forwarding address, or at a mailbox not assigned to one member, can belong to anyone in the household. For a program more than one member holds, PointWise decides whose it is from what the message shows, strongest first:
 1. **the member number or card digits,** when they are exactly one member's;
-2. **the original recipient** (To, Delivered-To, X-Original-To, or a forwarded block's "To:" line), when it is exactly one member's e-mail address or **other address**. Add these on the Household page. Gmail dots and `+tags` are ignored;
+2. **the original recipient** (To, Delivered-To, X-Original-To, or a forwarded block's "To:" line), when it is exactly one member's email address or **other address**. Add these on the Household page. Gmail dots and `+tags` are ignored;
 3. **the greeting** ("Dear Riley", "Hi Riley,"), when it is exactly one member's first name.
 
-If none decides, the e-mail waits under **Whose e-mail?** in Automatic import. Only its parsed facts are kept, never the body. Choose the member and they are applied once.
+If none decides, the email waits under **Whose email?** in Automatic import. Only its parsed facts are kept, never the body. Choose the member and they are applied once.
 
 Also:
 - **A re-delivered message is recorded as a duplicate.**
 - **A bank's card transaction alert** (Amex, Chase…) never changes a points balance.
-- **Loyalty statements** read the member number (last 4 only). The e-mailed and uploaded copies of one file are the same evidence, so their lines are never logged twice.
+- **Loyalty statements** read the member number (last 4 only). The emailed and uploaded copies of one file are the same evidence, so their lines are never logged twice.
 
 ## The browser extensions
 
@@ -125,14 +125,14 @@ The server's member checks (member number, greeting, card digits) still apply, a
 | `POST /sync-status/refresh-stale` | same | dispatches every due automatic target (owner); returns what only the extensions can refresh |
 | `GET /sync-status/extension` | an extension token | the targets of that extension's kinds (labels, codes, due), never balances |
 | `POST /sync-status/extension/progress` | an extension token | one step of a guided refresh; refused for another member's target |
-| `POST /capture/items/:id/member` | signed in | applies a *Whose e-mail?* item to a member, once |
+| `POST /capture/items/:id/member` | signed in | applies a *Whose email?* item to a member, once |
 
 ## Trying it locally
 
 1. Run `make up` (or `make infra` and `make db-migrate`).
 2. Run the job once: `POST /api/v1/admin/jobs/sync-orchestrate/run` as an admin (or wait up to 15 minutes for the scheduler).
 3. Open **Loyalty → Sync & Imports**.
-4. Send an e-mail to a member's other address: post a `.eml` with `curl` to `/api/v1/inbound/email`, with `X-Inbound-Secret`. Use synthetic data only.
+4. Send an email to a member's other address: post a `.eml` with `curl` to `/api/v1/inbound/email`, with `X-Inbound-Secret`. Use synthetic data only.
 5. Rebuild both extensions (`bash extension/build.sh`, `bash extension-offers/build.sh`) and reload them. Add your PointWise address in each extension's Settings. Then open a supported site to see the badge, and press **Refresh stale accounts**.
 
 **Before promoting to your server (for example 192.168.1.20):**

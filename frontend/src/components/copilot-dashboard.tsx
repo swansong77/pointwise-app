@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { CallButton } from '@/components/call-button';
-import { Badge, Panel, Spinner } from '@/components/ui';
+import { Badge, Loading, Panel } from '@/components/ui';
 import { Alert, confidenceWord, DashItem, Dashboard } from '@/lib/copilot';
 import { money } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
@@ -33,7 +33,7 @@ function Items({ items, empty, testId }: { items: DashItem[]; empty: string; tes
           {i.calls.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-2">
               {i.calls.map((c) => (
-                <CallButton key={c.id} c={c} />
+                <CallButton key={c.id} c={c} beside />
               ))}
             </div>
           )}
@@ -47,9 +47,8 @@ function Items({ items, empty, testId }: { items: DashItem[]; empty: string; tes
 export function CopilotDashboard() {
   const q = useAuthedQuery<Dashboard>(['copilot', 'dashboard'], '/copilot/dashboard');
   const alerts = useAuthedQuery<Alert[]>(['copilot', 'alerts'], '/copilot/alerts');
-  if (q.isLoading) return <Spinner label="Loading your dashboard" />;
+  if (!q.data) return <Loading q={q} label="Loading your dashboard" />;
   const d = q.data;
-  if (!d) return null;
   return (
     <section aria-label="Copilot dashboard" className="space-y-4" data-testid="copilot-dashboard">
       <div className="rounded-xl border border-slate-200 bg-white p-4">

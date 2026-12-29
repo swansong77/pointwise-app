@@ -309,7 +309,7 @@ async function setup() {
     else startRunner();
   }
   console.log(bold('\nLast step'));
-  console.log('  Open PointWise → Settings → Integrations and connect each membership.');
+  console.log('  Open PointWise → Settings → Connections and connect each membership.');
   if (local.length) console.log('  The first time a program is read, a browser window opens here: sign in there yourself (verification codes too).');
   console.log(`  Check a recipe any time: ${bold('bash sync.sh test <PROVIDER>')}   Fix one: ${bold('bash sync.sh teach <PROVIDER>')}`);
 }

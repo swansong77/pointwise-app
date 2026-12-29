@@ -1,3 +1,4 @@
+import { counted, withUnit } from '../domain/words';
 import { accountDue } from '../domain/sync-schedule';
 import { AUTOLOGIN_SCOPE } from './loyalty-credentials.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
@@ -240,20 +241,20 @@ export class LoyaltyAutomationService {
     const unused = certs.filter((c) => c.category === 'FREE_NIGHT' && (c.view.effectiveStatus === 'AVAILABLE' || c.view.effectiveStatus === 'RESERVED'));
     const atRiskStatus = statuses.filter((s) => s.current && (s.view.risk === 'HIGH' || s.view.risk === 'MEDIUM'));
     const redeemFirst = [
-      ...dated.slice(0, 3).map((i) => ({ kind: 'POINTS', label: `${i.balance.toLocaleString('en-US')} ${i.program} ${i.unit}`, member: i.member, daysLeft: i.prediction.daysLeft, valueCents: i.valueCents })),
+      ...dated.slice(0, 3).map((i) => ({ kind: 'POINTS', label: `${i.balance.toLocaleString('en-US')} ${withUnit(i.program, i.unit)}`, member: i.member, daysLeft: i.prediction.daysLeft, valueCents: i.valueCents })),
       ...certs.filter((c) => (c.view.effectiveStatus === 'AVAILABLE' || c.view.effectiveStatus === 'RESERVED') && c.view.daysLeft != null).sort((a, b) => (a.view.daysLeft ?? 0) - (b.view.daysLeft ?? 0)).slice(0, 3).map((c) => ({ kind: c.category, label: c.name, member: c.member, daysLeft: c.view.daysLeft, valueCents: c.potentialValueCents })),
     ].sort((a, b) => (a.daysLeft ?? 9e9) - (b.daysLeft ?? 9e9)).slice(0, 5);
     const stale = fresh.accounts.filter((a) => a.freshness === 'STALE' || a.freshness === 'NEVER');
     const mostAtRisk = [...exp.items].filter((i) => i.prediction.atRiskPoints > 0 && i.prediction.level !== 'NONE').sort((a, b) => b.prediction.atRiskPoints * b.valueCents - a.prediction.atRiskPoints * a.valueCents).slice(0, 3);
     const qa = [
-      { question: 'What loyalty assets are expiring next?', answer: dated.length ? `${dated[0].program}: ${dated[0].prediction.atRiskPoints.toLocaleString('en-US')} ${dated[0].unit} in ${dated[0].prediction.daysLeft} day(s) (confidence ${dated[0].prediction.confidence}%).` : 'Nothing with a known expiry date.', items: dated.slice(0, 5).map((i) => i.message ?? i.program) },
-      { question: 'What free night certificates remain unused?', answer: unused.length ? `${unused.length} unused: ${unused.slice(0, 3).map((c) => `${c.name}${c.view.daysLeft != null ? ` (${c.view.daysLeft} days)` : ''}`).join(', ')}.` : 'None.', items: unused.map((c) => c.name) },
+      { question: 'What loyalty assets are expiring next?', answer: dated.length ? `${dated[0].program}: ${dated[0].prediction.atRiskPoints.toLocaleString('en-US')} ${dated[0].unit} in ${counted(dated[0].prediction.daysLeft, 'day')} (confidence ${dated[0].prediction.confidence}%).` : 'Nothing with a known expiry date.', items: dated.slice(0, 5).map((i) => i.message ?? i.program) },
+      { question: 'What free night certificates remain unused?', answer: unused.length ? `${unused.length} unused: ${unused.slice(0, 3).map((c) => `${c.name}${c.view.daysLeft != null ? ` (${counted(c.view.daysLeft, 'day')})` : ''}`).join(', ')}.` : 'None.', items: unused.map((c) => c.name) },
       { question: 'What is my total loyalty portfolio value?', answer: `${usd(valuation.currentCents)} now, ${usd(valuation.potentialCents)} potential; ${usd(valuation.atRiskCents)} at risk, ${usd(valuation.expiredCents)} expired, ${usd(valuation.recoveredCents)} recovered.`, items: [] as string[] },
       { question: 'What elite statuses are at risk?', answer: atRiskStatus.length ? atRiskStatus.map((s) => s.view.headline).join('; ') + '.' : 'None.', items: atRiskStatus.map((s) => s.view.headline) },
-      { question: 'What rewards should I redeem first?', answer: redeemFirst.length ? redeemFirst.map((r) => `${r.label} (${r.member}${r.daysLeft != null ? `, ${r.daysLeft} days` : ''})`).join('; ') + '.' : 'Nothing is urgent.', items: redeemFirst.map((r) => r.label) },
+      { question: 'What rewards should I redeem first?', answer: redeemFirst.length ? redeemFirst.map((r) => `${r.label} (${r.member}${r.daysLeft != null ? `, ${counted(r.daysLeft, 'day')}` : ''})`).join('; ') + '.' : 'Nothing is urgent.', items: redeemFirst.map((r) => r.label) },
       { question: 'What accounts have not refreshed recently?', answer: stale.length ? `${stale.length}: ${stale.slice(0, 4).map((a) => `${a.program} (${a.member})`).join(', ')}.` : 'All accounts are current.', items: stale.map((a) => `${a.program} (${a.member})`) },
-      { question: 'What balances changed recently?', answer: changes.changes.filter((c) => c.what === 'balance').length ? `${changes.changes.filter((c) => c.what === 'balance').length} balance update(s) in the last ${changes.days} days.` : 'No balance changes recorded.', items: changes.changes.slice(0, 5).map((c) => `${c.program}: ${c.what}`) },
-      { question: 'What points are most at risk?', answer: mostAtRisk.length ? mostAtRisk.map((i) => `${i.balance.toLocaleString('en-US')} ${i.program} ${i.unit} (${i.prediction.level.toLowerCase()})`).join('; ') + '.' : 'None.', items: mostAtRisk.map((i) => i.program) },
+      { question: 'What balances changed recently?', answer: changes.changes.filter((c) => c.what === 'balance').length ? `${counted(changes.changes.filter((c) => c.what === 'balance').length, 'balance update')} in the last ${changes.days} days.` : 'No balance changes recorded.', items: changes.changes.slice(0, 5).map((c) => `${c.program}: ${c.what}`) },
+      { question: 'What points are most at risk?', answer: mostAtRisk.length ? mostAtRisk.map((i) => `${i.balance.toLocaleString('en-US')} ${withUnit(i.program, i.unit)} (${i.prediction.level.toLowerCase()})`).join('; ') + '.' : 'None.', items: mostAtRisk.map((i) => i.program) },
     ];
     return { generatedAt: now, questions: qa };
   }

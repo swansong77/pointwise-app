@@ -1,3 +1,4 @@
+import { annualFee } from '../domain/calculator';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import { WalletService } from '../wallet/wallet.service';
@@ -178,7 +179,7 @@ export class OfferInventoryService {
         ? this.prisma.benefit.findMany({ where: { cardId: wc.cardId, isActive: true }, select: { id: true, name: true } })
         : Promise.resolve([]),
     ]);
-    const annualFeeCents = wc.annualFeeOverrideCents ?? wc.card.annualFeeCents;
+    const annualFeeCents = annualFee(wc);
     const trackedNames = new Set(benefits.map((b) => b.name));
     const availableCatalogCount = catalogTemplates.filter((t) => !trackedNames.has(t.name)).length;
     const benefitIntelligence = evaluateCardBenefits({

@@ -295,7 +295,7 @@ If the old machine still runs, do not restore by hand: `bash deploy/migrate.sh` 
 
 ## Keeping an eye on it
 
-**Is it up?** Use a free uptime checker (UptimeRobot, Healthchecks.io, or a script on another machine) to request `https://your-address/login` every few minutes and e-mail you on failure.
+**Is it up?** Use a free uptime checker (UptimeRobot, Healthchecks.io, or a script on another machine) to request `https://your-address/login` every few minutes and email you on failure.
 
 **Is the deploy timer healthy?** Check `systemctl status pointwise-deploy.service` and `journalctl -u pointwise-deploy.service -n 20`. A line `fail` or `warn` there or in `deploy.log` needs a look.
 

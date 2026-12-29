@@ -113,12 +113,12 @@ export default function BenefitAuditPage() {
                   {i.verificationStatus === 'NONE' ? 'No usage' : i.verificationStatus === 'VERIFIED' ? 'Verified' : 'Unverified'}
                 </Badge>
                 <span className="ml-auto text-slate-600">
-                  {money(i.usedCents)} / {money(i.allocatedCents)} ({i.utilizationPct}%)
+                  {i.allocatedCents > 0 ? `${money(i.usedCents)} / ${money(i.allocatedCents)} (${i.utilizationPct}%)` : 'No dollar value'}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-500">
                 {i.detected} detected · {i.matched} matched · {i.missed} unmatched credits on this card · {i.manualOverrides} manual override
-                {i.manualOverrides === 1 ? '' : 's'} · period ends {shortDate(i.periodEnd)}
+                {i.manualOverrides === 1 ? '' : 's'} · use by {shortDate(new Date(new Date(i.periodEnd).getTime() - 86_400_000))}
               </p>
               {i.detections.length > 0 && (
                 <button className="mt-1 text-xs text-brand-700 hover:underline" onClick={() => setOpen(open === i.benefitId ? null : i.benefitId)}>

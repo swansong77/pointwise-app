@@ -4,7 +4,7 @@ import { barHeights, CERT_LABEL, daysLabel, effortLabel, EVENT_KINDS, FORECAST_T
 describe('loyalty helpers', () => {
   it('words a number of days', () => {
     expect(daysLabel(null)).toBe('no date');
-    expect(daysLabel(-3)).toBe('3 day(s) ago');
+    expect(daysLabel(-3)).toBe('3 days ago');
     expect(daysLabel(0)).toBe('today');
     expect(daysLabel(1)).toBe('tomorrow');
     expect(daysLabel(45)).toBe('45 days');

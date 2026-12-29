@@ -3,6 +3,7 @@
  * each item says what to do, why, how sure we are, what it is worth, what was assumed and what could go wrong. Nothing here calls a
  * model or changes anything; a model may later reword the plan, and every action comes from the server allow-list.
  */
+import { niceDay } from './dates';
 import type { SearchAnswer, StepResult } from './answer-compose';
 import { Lens, LENS_LABEL, Mode, MODE_SPEC } from './copilot-modes';
 import { CallAction, reminderFor } from './search-actions';
@@ -122,7 +123,7 @@ const str = (x: unknown): string => (typeof x === 'string' ? x : '');
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const day = (x: unknown): string => {
   const d = typeof x === 'string' || x instanceof Date ? new Date(x) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+  return d && !Number.isNaN(d.getTime()) ? niceDay(d) : '';
 };
 const daysUntil = (x: unknown, now: Date): number | null => {
   const d = typeof x === 'string' || x instanceof Date ? new Date(x) : null;
@@ -353,7 +354,7 @@ const credits: Reader = (data, now) =>
         horizon: horizonFor(d),
         priority: score(cents, d),
         title: `Use ${usd(cents)} of ${name}`,
-        recommendation: `Use it by ${str(b.lastDay) || 'the last day of the period'} and record it in PointWise.`,
+        recommendation: `Use it by ${str(b.lastDay) ? niceDay(str(b.lastDay)) : 'the last day of the period'} and record it in PointWise.`,
         reason: `${usd(cents)} of this credit goes unused if the period ends.`,
         evidence: [`Benefits: ${str(b.status) || 'available'}, ${plural(d!, 'day')} left`],
         expectedValueCents: cents,

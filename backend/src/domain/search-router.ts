@@ -3,6 +3,7 @@
  * conversation remembers for a follow-up ("It will cost $1,200", "What if my spouse pays?"). The steps name assistant tools that already
  * exist; they run server-side and their results never go to a model.
  */
+import { niceDay } from './dates';
 import { Entities, Intent, Ref, Understanding } from './query-understanding';
 
 export const ROUTER_VERSION = 'search-router/1';
@@ -208,7 +209,7 @@ export function routeFor(u: Understanding): Route {
         if (hasDates) {
           const from = e.window!.from;
           const to = e.window!.single || !e.window!.to ? new Date(from.getTime() + (e.nights ?? 7) * 86_400_000) : e.nights ? new Date(from.getTime() + e.nights * 86_400_000) : new Date(from.getTime() + 7 * 86_400_000);
-          if (!e.window!.single && !e.nights) assumptions.push(`Assumed a 7-day trip starting ${iso(from)}; give exact dates for an exact answer.`);
+          if (!e.window!.single && !e.nights) assumptions.push(`Assumed a 7-day trip starting ${niceDay(from)}; give exact dates for an exact answer.`);
           if (e.window!.single && !e.nights) assumptions.push('Assumed a 7-day trip.');
           if (!e.cabin) assumptions.push('Assumed economy; say "business class" or "first class" to change it.');
           steps.push({ tool: 'plan_award_trip', label: 'Award options', input: { destination: e.destination, dateFrom: iso(from), dateTo: iso(to), cabin: e.cabin ?? 'ECONOMY', ...(e.points != null ? { pointsNeeded: e.points } : {}) } });

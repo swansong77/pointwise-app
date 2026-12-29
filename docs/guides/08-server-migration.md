@@ -21,7 +21,7 @@ Then save the new server's `.env` in a password manager (step 6 below).
 | Members, wallets, cards, spending, transactions, benefits, history, preferences | yes | the full PointWise backup, decrypted on the way out and re-encrypted with the new server's key |
 | LoyaltySync and BenefitSync (connections, saved sign-ins, runners, run history) | yes | every table, row counts checked; moved to the new server's keys so the connections keep working |
 | Settings you set in `.env` (bank, Stripe/LemonSqueezy billing, and AI provider keys, OAuth apps, feature switches, SMTP) | yes | only values the production stack reads (`docker-compose.prod.yml`); the plan lists each one |
-| Values that point at the old machine (`localhost`, MailHog, Ollama on your Mac, `dev-…` keys) | no | listed in the plan as "left behind"; set a server equivalent in `.env` later if you need it |
+| Values that point at the old machine (`localhost`, Mailpit, Ollama on your Mac, `dev-…` keys) | no | listed in the plan as "left behind"; set a server equivalent in `.env` later if you need it |
 | Development defaults (relaxed rate limits, mock billing, open sign-up) | no | the server uses production defaults |
 | Secrets (database password, sign-in keys, encryption keys, service keys, backup passphrase) | no, new ones | members sign in again once. `--keep-secrets` reuses the old ones instead (see below) |
 | Passkeys | no | a passkey is bound to the old address. Members add them again in Settings |
@@ -110,7 +110,7 @@ The one-time key travels only over SSH standard input, never on a command line o
 
 ### 4. Check it in the browser
 
-Open the address the script printed and sign in with your usual email and password. Everyone signs in again once unless you used `--keep-secrets`. Look at a wallet, the dashboard and Settings → Integrations. Saved loyalty and issuer connections should be there and still connected.
+Open the address the script printed and sign in with your usual email and password. Everyone signs in again once unless you used `--keep-secrets`. Look at a wallet, the dashboard and Settings → Connections. Saved loyalty and issuer connections should be there and still connected.
 
 ### 5. Reconnect the clients
 

@@ -1,3 +1,5 @@
+import { counted } from './words';
+import { niceDay } from './dates';
 import { round } from './recommendation.engine';
 
 /**
@@ -119,7 +121,7 @@ export function adviseBalances(balances: Balance[], currencies: Currency[], part
       if (!best) advice = `${currency.name} has no transfer partners — redeem at ${currency.centsPerPoint}¢ per point.`;
       else if (best.upliftVsCash <= 1) advice = `Transfers don't beat ${currency.centsPerPoint}¢ per point — redeem directly.`;
       else
-        advice = `Best use: ${best.program.name} at ${best.centsPerPoint}¢ per point (${best.upliftVsCash}× the direct value)${best.bonusPercent ? `, including a ${best.bonusPercent} % transfer bonus${best.bonusEndsAt ? ` until ${best.bonusEndsAt.toISOString().slice(0, 10)}` : ''}` : ''}. Transfer only when you have an award to book — transfers can't be undone.`;
+        advice = `Best use: ${best.program.name} at ${best.centsPerPoint}¢ per point (${best.upliftVsCash}× the direct value)${best.bonusPercent ? `, including a ${best.bonusPercent} % transfer bonus${best.bonusEndsAt ? ` until ${niceDay(best.bonusEndsAt)}` : ''}` : ''}. Transfer only when you have an award to book — transfers can't be undone.`;
       return { profileId: b.profileId, member: b.member, currency, points: b.points, cashValueCents, best, bestValueCents, advice };
     })
     .sort((a, b) => b.bestValueCents - a.bestValueCents);
@@ -220,7 +222,7 @@ export function planAward(input: PlanInput, balances: Balance[], currencies: Cur
   const totalCostCents = steps.reduce((s, x) => s + x.costCents, 0);
   const maxTransferDays = steps.reduce((m, x) => Math.max(m, x.transferDays), 0);
   if (steps.some((s) => s.kind === 'TRANSFER')) warnings.push('Transfers are one-way: confirm award availability before moving points.');
-  if (maxTransferDays > 0) warnings.push(`The slowest transfer takes up to ${maxTransferDays} day(s) — the award may disappear meanwhile.`);
+  if (maxTransferDays > 0) warnings.push(`The slowest transfer takes up to ${counted(maxTransferDays, 'day')} — the award may disappear meanwhile.`);
   if (shortfall > 0) warnings.push(`Short by ${shortfall.toLocaleString('en-US')} ${program.name} points.`);
   const awardValueCents = Math.round(input.pointsNeeded * program.centsPerPoint);
   const summary = shortfall

@@ -88,7 +88,7 @@ test.describe('AI Mode', () => {
     const firstProvider = page.locator('[data-testid^="copilot-provider-"]').first();
     await expect(consent).not.toBeChecked();
     await expect(firstProvider).toBeDisabled();
-    await expect(panel).toContainText('never sees names, e-mail addresses, card numbers');
+    await expect(panel).toContainText('never sees names, email addresses, card numbers');
     await expect(page.getByTestId('copilot-disclosures')).toContainText('Nothing yet');
     await consent.click();
     await expect(consent).toBeChecked();

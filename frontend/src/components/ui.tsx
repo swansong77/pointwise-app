@@ -73,7 +73,7 @@ export function Panel({ title, action, children, className, ...rest }: { title?:
   return (
     <section {...rest} className={clsx('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)}>
       {(title || action) && (
-        <header className="mb-4 flex items-center justify-between gap-3">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && <h2 className="text-base font-semibold text-slate-900">{typeof title === 'string' ? titleCase(title) : title}</h2>}
           {action}
         </header>
@@ -124,6 +124,19 @@ export function ErrorText({ error }: { error: unknown }) {
     <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
       {error instanceof Error ? error.message : String(error)}
     </p>
+  );
+}
+
+/** While a page's data loads: the spinner. When it can't be loaded: what went wrong, and a way to try again. */
+export function Loading({ q, label }: { q: { isError: boolean; error: unknown; refetch: () => unknown; isFetching?: boolean }; label?: string }) {
+  if (!q.isError) return <Spinner label={label} />;
+  return (
+    <div role="alert" data-testid="load-error" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <span className="min-w-0 flex-1">This couldn’t be loaded. {q.error instanceof Error ? q.error.message : ''}</span>
+      <Button variant="secondary" loading={q.isFetching} onClick={() => void q.refetch()}>
+        Try again
+      </Button>
+    </div>
   );
 }
 

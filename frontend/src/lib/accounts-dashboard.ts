@@ -27,7 +27,7 @@ export interface RetryResult {
   message: string;
 }
 
-/** How the account gets its balance (the edit form's live source and e-mail toggle). */
+/** How the account gets its balance (the edit form's live source and email toggle). */
 export interface RowSources {
   live: 'EXTENSION' | 'SERVER_VAULT' | 'NONE';
   email: boolean;
@@ -273,7 +273,7 @@ export interface ChangeLog {
   observations: Array<{ id: string; field: string; value: unknown; sourceType: string; method: string; outcome: string; observedAt: string; resolvedAt: string | null }>;
 }
 
-export const SOURCE_LABEL: Record<string, string> = { MANUAL: 'You', EMAIL: 'E-mail', EXTENSION: 'Extension', STATEMENT: 'Statement', IMPORT: 'Import', SYNC: 'PointWise Sync', LOYALTYSYNC: 'PointWise Sync' };
+export const SOURCE_LABEL: Record<string, string> = { MANUAL: 'You', EMAIL: 'Email', EXTENSION: 'Extension', STATEMENT: 'Statement', IMPORT: 'Import', SYNC: 'PointWise Sync', LOYALTYSYNC: 'PointWise Sync' };
 export const OUTCOME_LABEL: Record<string, string> = { ACCEPTED: 'applied', CONFIRMED: 'confirmed', KEPT: 'kept (lower confidence)', CONFLICT: 'needs your OK', PENDING: 'needs your OK', REJECTED: 'rejected' };
 
 /** One line per balance event, newest first: "Jan 5 · Earn · +500 → 10,500". */

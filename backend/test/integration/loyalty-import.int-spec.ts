@@ -506,7 +506,7 @@ describe('TC-LTI-V5: v5 tracker (children, e-mail in Account Number, Owner "Chil
       [5, 'Max', '2222'],
       [6, 'Lee', null],
     ]);
-    expect(lp[0].message).toBe('new account · Hilton Honors · the e-mail in Account Number is not kept');
+    expect(lp[0].message).toBe('new account · Hilton Honors · the email in Account Number is not kept');
     expect(rows.find((r) => r.kind === 'CERTIFICATE' && r.rowNumber === 6)).toMatchObject({ result: 'SKIPPED', message: 'quantity 0: none held yet, so nothing to track' });
     expect(rows.find((r) => r.kind === 'CREDIT' && r.rowNumber === 3)).toMatchObject({ result: 'ERROR', message: '"Child" could be Jo, Max or Lee: write the person\'s name as the owner' });
     jobId = job.id;

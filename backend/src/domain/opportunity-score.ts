@@ -3,6 +3,7 @@
  * returns its contribution and a reason, and the result stores the weights it used (ADR-011). Confidence is
  * capped by the offer's source reliability and grows with how much spending data backs the score.
  */
+import { counted } from './words';
 import { confidenceCap, OfferSourceKind, VerificationKind } from './offer-import';
 import { MerchantBehavior } from './spend-behavior';
 
@@ -67,7 +68,7 @@ export function scoreOpportunity(i: OppInput, weights = OPP_WEIGHTS): OppResult 
   const f: Array<[OppFactor, number, string]> = [];
 
   const urgency = i.daysLeft == null ? 0.1 : i.daysLeft <= 3 ? 1 : i.daysLeft <= 7 ? 0.85 : i.daysLeft <= 14 ? 0.65 : i.daysLeft <= 30 ? 0.4 : 0.15;
-  f.push(['urgency', urgency, i.daysLeft == null ? 'no expiry date' : `${i.daysLeft} day(s) left`]);
+  f.push(['urgency', urgency, i.daysLeft == null ? 'no expiry date' : `${counted(i.daysLeft, 'day')} left`]);
 
   // spend the user would plausibly make at the merchant while the offer runs
   const monthsLeft = i.daysLeft == null ? 1 : Math.max(i.daysLeft / 30.4375, 0);
@@ -78,16 +79,16 @@ export function scoreOpportunity(i: OppInput, weights = OPP_WEIGHTS): OppResult 
   const reward = i.percent != null ? Math.min(Math.round((basis * i.percent) / 100), i.maxRewardCents ?? (i.valueCents || Infinity)) : i.valueCents;
   const expectedValueCents = Math.round(reward * redemption);
   f.push(['expectedSavings', clamp(expectedValueCents / 5000), `${usd(reward)} offer × ${Math.round(redemption * 100)}% likely = ${usd(expectedValueCents)} expected`]);
-  f.push(['spendFrequency', clamp((b?.perMonth ?? 0) / 2), b ? `${b.perMonth} purchase(s)/month at this merchant` : 'no purchases here in the last 12 months']);
+  f.push(['spendFrequency', clamp((b?.perMonth ?? 0) / 2), b ? `${counted(b.perMonth, 'purchase')}/month at this merchant` : 'no purchases here in the last 12 months']);
   f.push(['merchantUsage', b ? clamp(b.totalCents / 30_000) : 0, b ? `${usd(b.totalCents)} spent here in 12 months` : 'never used this merchant']);
   f.push(['categoryPreference', clamp(i.categoryShare * 4), `${Math.round(i.categoryShare * 100)}% of spend is in this category`]);
   const needsActivation = i.enrollmentRequired && !i.alreadyActivated;
   const steps = (needsActivation ? 1 : 0) + (i.minSpendCents ? 1 : 0) + (i.percent != null && i.maxRewardCents ? 0.5 : 0);
   const stepNames = [needsActivation && 'activate', i.minSpendCents && 'meet minimum spend'].filter(Boolean).join(', ') || 'cap applies';
-  f.push(['simplicity', clamp(1 - steps / 2.5), steps === 0 ? 'no steps needed' : `${steps} step(s): ${stepNames}`]);
+  f.push(['simplicity', clamp(1 - steps / 2.5), steps === 0 ? 'no steps needed' : `${counted(steps, 'step')}: ${stepNames}`]);
   f.push(['redemptionProbability', redemption, b ? `typical ${usd(typical)} per purchase` : 'no spending history to predict from']);
   f.push(['historicalUtilization', i.utilization ?? 0.5, i.utilization == null ? 'no history of redeeming offers (neutral)' : `${Math.round(i.utilization * 100)}% of past offers redeemed`]);
-  f.push(['householdRelevance', b ? clamp(b.members / Math.max(i.householdMembers, 1)) : 0, b ? `${b.members} of ${i.householdMembers} household member(s) shop here` : 'no household spend here']);
+  f.push(['householdRelevance', b ? clamp(b.members / Math.max(i.householdMembers, 1)) : 0, b ? `${b.members} of ${counted(i.householdMembers, 'household member')} shop here` : 'no household spend here']);
 
   const factors: FactorResult[] = f.map(([factor, value, reason]) => ({ factor, weight: weights[factor], value: Math.round(value * 100) / 100, points: Math.round(weights[factor] * value * 10) / 10, reason }));
   const total = Object.values(weights).reduce((s, w) => s + w, 0);

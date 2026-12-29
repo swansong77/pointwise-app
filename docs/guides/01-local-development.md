@@ -97,7 +97,7 @@ Other things running on your computer while the stack is up:
 |---|---|
 | http://localhost:3000 | the web app |
 | http://localhost:4000/api/docs | the API reference (Swagger) |
-| http://localhost:8025 | MailHog: every e-mail the app sends lands here, none leave your computer (try Forgot password) |
+| http://localhost:8025 | Mailpit: every email the app sends lands here, none leave your computer (try Forgot password) |
 | http://localhost:5050 | pgAdmin, to look into the database |
 
 Stop with `docker compose down`. Add `-v` to also delete the database and start from scratch.
@@ -120,14 +120,14 @@ make dev-web           # terminal 2: web app on http://localhost:3000
 - Writes `.env`, `backend/.env` and `frontend/.env.local`, copying the shared secrets from `.env` into the other two so they match. It never overwrites a file you have. A new `.env` gets random secrets unless a local database already exists, which would still use the development defaults.
 - Runs `npm ci` in each package whose lockfile changed, and `prisma generate`.
 - Downloads Playwright's Chromium once, for PointWise Sync and the sync services' browser tests. Leave that out with `--skip-browsers`.
-- Starts Postgres, Redis and MailHog, and creates `pointwise_test`.
+- Starts Postgres, Redis and Mailpit, and creates `pointwise_test`.
 - Migrates and builds the API, and seeds sample data when the database has no members yet.
 
 The manual steps below do the same thing, one at a time.
 
 ```bash
-docker compose up -d postgres redis mailhog
-docker compose ps postgres redis mailhog      # all healthy
+docker compose up -d postgres redis mailpit
+docker compose ps postgres redis mailpit      # all healthy
 ```
 
 If you started the whole stack in step 2, stop the apps first so they do not take the ports: `docker compose stop frontend backend worker scheduler notification-service`.
@@ -152,7 +152,7 @@ Scheduled and queued work (offer scans, digests, briefings) runs in separate pro
 ```bash
 npm run start:worker           # runs queued jobs                   (make dev-worker)
 npm run start:scheduler        # registers the cron schedule        (make dev-scheduler)
-npm run start:notification     # delivers e-mail and push messages  (make dev-notification)
+npm run start:notification     # delivers email and push messages  (make dev-notification)
 ```
 
 They run the compiled code, so run `npm run build` again after changing a job.
@@ -225,14 +225,14 @@ Or run the backend tests entirely inside Docker, without installing Node: `docke
 
 Test files sit next to what they test: `backend/test/unit`, `backend/test/integration`, `frontend/src/**/*.test.tsx`, `playwright/tests`, `cypress/cypress/e2e`.
 
-## Webhooks, e-mail and sessions, locally
+## Webhooks, email and sessions, locally
 
 Nothing here needs a real mail server, bank or account.
 
 | What | How to try it |
 |---|---|
-| **Outgoing e-mail** (reminders, password reset, digests) | Everything the app sends lands in MailHog at http://localhost:8025. Try **Forgot password** on the sign-in page |
-| **Alert e-mails** (forwarded card alerts become transactions, [auto-capture.md](../architecture/features/auto-capture.md)) | 1. Uncomment the three `INBOUND_*` example lines in `.env` (Docker) or `backend/.env` (Path B).<br>2. Restart the API (`bash start.sh --no-build`, or stop and start `make dev-api`).<br>3. Run `make send-test-alert` (or `bash scripts/send-test-alert.sh --amount 23.45 --merchant "UBER *TRIP" --last4 4321`).<br>It signs in as the demo member, finds the member's forwarding address and posts a made-up Chase alert, as an inbound mail provider would. `PROCESSED` means it became a transaction on the card with those digits; `NEEDS_CARD` means it waits under **Which card?** on the Import page. `--file message.eml` posts your own message. The automated version is `backend/test/integration/capture.int-spec.ts` |
+| **Outgoing email** (reminders, password reset, digests) | Everything the app sends lands in Mailpit at http://localhost:8025. Try **Forgot password** on the sign-in page |
+| **Alert emails** (forwarded card alerts become transactions, [auto-capture.md](../architecture/features/auto-capture.md)) | 1. Uncomment the three `INBOUND_*` example lines in `.env` (Docker) or `backend/.env` (Path B).<br>2. Restart the API (`bash start.sh --no-build`, or stop and start `make dev-api`).<br>3. Run `make send-test-alert` (or `bash scripts/send-test-alert.sh --amount 23.45 --merchant "UBER *TRIP" --last4 4321`).<br>It signs in as the demo member, finds the member's forwarding address and posts a made-up Chase alert, as an inbound mail provider would. `PROCESSED` means it became a transaction on the card with those digits; `NEEDS_CARD` means it waits under **Which card?** on the Import page. `--file message.eml` posts your own message. The automated version is `backend/test/integration/capture.int-spec.ts` |
 | **Sync service events** (LoyaltySync and BenefitSync to PointWise, signed webhooks) | Run them in Docker (`bash start.sh`): the services post to `http://backend:4000/api/v1/integrations/<service>/webhook`. Connect the demo providers (below) and watch them arrive with `docker compose logs -f backend loyaltysync`. Their signature checks are tested in `backend/test/unit/loyalty/loyaltysync-events.spec.ts` and `backend/test/unit/offers/benefitsync-events.spec.ts` |
 | **Plaid webhooks** | They need a public HTTPS address (`PLAID_WEBHOOK_URL`). Locally, the daily `sync-bank-connections` job does the same work; run it now as an administrator with `POST /api/v1/admin/jobs/sync-bank-connections/run` (Swagger) |
 | **Session persistence** (a sign-in kept between reads) | Headless, in the services: `cd loyaltysync && npm run test:integration` signs in to the mock site in Chromium, then reads again without signing in. In your own browser: each program account has its own profile under `~/.pointwise-sync/profiles/<service>/<provider>`. `bash sync.sh test <PROVIDER>` twice shows the second read reusing the sign-in. Set `POINTWISE_SYNC_HOME=/tmp/pw-sync` to try it without touching your real profiles |
@@ -249,7 +249,7 @@ Nothing here needs a real mail server, bank or account.
    At first start it creates its own `loyaltysync` database and registers PointWise as a tenant. The key and secret come from `.env`, or from the development defaults in `docker-compose.yml`.
 2. To turn it off for PointWise, set `LOYALTYSYNC_URL=` (empty) in `.env`. To leave out the mock program, set `LS_MOCK_PROVIDER_URL=` (or use `bash start.sh --no-demo-providers`).
 3. To use your own secrets, see the LoyaltySync block in `.env.example`, or run `bash start.sh --fresh-secrets`. Keys look like `lsk_<prefix>_<secret>`.
-4. Open **Settings → Integrations**, choose **Mock Airline (demo) — Account pages**, and pick an account. On LoyaltySync's page, sign in with `demo` / `demo-pass`. Two other test users exist: `mfa` / `mfa-pass` asks for code `123456`, and `captcha` shows a CAPTCHA, which LoyaltySync stops on.
+4. Open **Settings → Connections**, choose **Mock Airline (demo) — Account pages**, and pick an account. On LoyaltySync's page, sign in with `demo` / `demo-pass`. Two other test users exist: `mfa` / `mfa-pass` asks for code `123456`, and `captcha` shows a CAPTCHA, which LoyaltySync stops on.
 5. Mailbox sync needs free OAuth clients: `LS_GOOGLE_CLIENT_ID`/`_SECRET` or `LS_MICROSOFT_CLIENT_ID`/`_SECRET`, with the redirect URI `<LS_PUBLIC_URL>/oauth/callback`.
 6. Operator API: send `Authorization: Bearer $LS_ADMIN_KEY` to `/v1/admin/providers/health` (also served as an `.html` page), `/v1/admin/audit` and `PUT /v1/admin/providers/:provider/:tier` (terms review, frequency, caps).
 7. Run its tests from `loyaltysync/`. The integration tests use a `loyaltysync_test` database on the local Postgres:
@@ -266,7 +266,7 @@ Nothing here needs a real mail server, bank or account.
 
 1. It runs as `benefitsync` on port 4200 and `benefitsync-worker`, with the fictional `benefitsync-mock` issuer on 4299.
 2. To turn it off for PointWise, set `BENEFITSYNC_URL=` (empty). To leave out the mock issuer, set `BS_MOCK_ISSUER_URL=`.
-3. In **Settings → Integrations**, choose **Mock Bank (demo)**. On BenefitSync's page, tick "also add offers I approve" if you want that, and sign in with `demo` / `demo-pass`. Its offers appear in Offers → Automation. Approving one sends it to BenefitSync, which adds it on its next run.
+3. In **Settings → Connections**, choose **Mock Bank (demo)**. On BenefitSync's page, tick "also add offers I approve" if you want that, and sign in with `demo` / `demo-pass`. Its offers appear in Offers → Automation. Approving one sends it to BenefitSync, which adds it on its next run.
 4. Both services share [sync-platform](../architecture/sync-platform.md). After editing it, run `cd sync-platform && npm run sync:all`. `npm run check:all` must pass.
 5. Tests, from `benefitsync/`, use a `benefitsync_test` database:
 
@@ -288,13 +288,13 @@ bash sync.sh teach HH_HONORS    # point at the values on the page when a starter
 
 1. Airlines, hotels and banks run in **your own browser** on this Mac, through PointWise Sync (`sync-runner/`). You sign in there yourself, and no password is stored, unless you tick **Let PointWise Sync fill in my sign-in** on the Connect page (see below). Cash-back portals and the demo sites run **headless** in the service.
 2. Every starter recipe is **off** until you turn it on, and is **unverified** until you test it. Chase's terms forbid automation: it warns you more strongly.
-3. Then connect each membership in **Settings → Integrations**. The first read opens a Chrome window: sign in there (verification codes too).
+3. Then connect each membership in **Settings → Connections**. The first read opens a Chrome window: sign in there (verification codes too).
 4. `bash sync.sh agent install` starts PointWise Sync at login. `bash sync.sh status` shows what is on.
 5. Tests: `cd sync-runner && npm test` runs teach mode, sign-in, the job loop and `sync.sh` in real Chrome.
 
 ### Filling in your sign-in in your own browser
 
-For a program that runs in your browser, the Connect page (Settings → Integrations → *Continue to LoyaltySync* or *BenefitSync*) has **Let PointWise Sync fill in my sign-in, so scheduled reads work without me**. Tick it and enter your username and password:
+For a program that runs in your browser, the Connect page (Settings → Connections → *Continue to LoyaltySync* or *BenefitSync*) has **Let PointWise Sync fill in my sign-in, so scheduled reads work without me**. Tick it and enter your username and password:
 
 - The password is encrypted in that service's vault, as for a headless program. PointWise never sees it.
 - When PointWise Sync claims a read (or an offer to add) for that connection, the service sends the credential with that one job, and only to a paired PointWise Sync over HTTPS or on the same computer. Over plain `http://` across a network it is refused, and the refusal is logged. Every release is in the service's audit log (`SECRET_READ`, `RELEASED_TO_RUNNER`).
@@ -316,7 +316,7 @@ A program is still either headless or in your browser (`bash sync.sh engine <P> 
 | the web app shows network errors | the API is not running on 4000. Check `curl localhost:4000/health`. |
 | `Type '…' is not assignable` after pulling new code | `npx prisma generate` in `backend/` (the data model changed) |
 | the data model changed and the API refuses to start | `npx prisma migrate deploy` |
-| emails do not arrive | they go to MailHog at http://localhost:8025, never to real inboxes |
+| emails do not arrive | they go to Mailpit at http://localhost:8025, never to real inboxes |
 | you want a clean slate | Docker stack: `bash start.sh --reset`, then `bash start.sh`. Only the API's database (Path B): `make db-reset YES=1` |
 | not sure what is wrong | `make doctor` lists what is missing, mismatched or not running |
 | Google/Apple sign-in fails with 403 "Invalid internal secret" (Path B) | `INTERNAL_API_SECRET` differs between `backend/.env` and `frontend/.env.local`. Make them the same and restart both |
@@ -325,13 +325,13 @@ A program is still either headless or in your browser (`bash sync.sh engine <P> 
 | `start.sh` or `make setup` says port 5432 or 6379 is taken | a Postgres or Redis installed on the Mac is running: `brew services stop postgresql@16 redis` (or the name `brew services list` shows), then try again |
 | odd errors after switching Node versions | `nvm use` (reads `.nvmrc`), then `bash scripts/setup.sh` reinstalls the packages that need it |
 | `start.sh` says a port is taken (4100, 4200, 4199, 4299 too) | another program listens there; `lsof -nP -iTCP:<port> -sTCP:LISTEN` shows which |
-| Settings → Integrations says a sync service is not set up | `bash start.sh --status`; check `docker compose logs loyaltysync benefitsync` |
+| Settings → Connections says a sync service is not set up | `bash start.sh --status`; check `docker compose logs loyaltysync benefitsync` |
 
 ## Rules for this project
 
 These apply to code and to anything you commit:
 
-- **No real personal data in the repository.** Never commit statements, workbooks, database dumps, logs or real card numbers, e-mail addresses or names. `.gitignore` covers the usual places; look at `git status` before every commit.
+- **No real personal data in the repository.** Never commit statements, workbooks, database dumps, logs or real card numbers, email addresses or names. `.gitignore` covers the usual places; look at `git status` before every commit.
 - **Free solutions only.** Do not add a paid API, aggregator or hosting dependency. A paid option may be written down in `docs/`, never wired in.
 - **No automation against bank or card-issuer sites.** No logins, scraping or bots. Assisted activation, where the member does the clicking, is the pattern.
 - **Card data stays local.** Raw card data never goes to an AI provider. Only the opt-in, pseudonymized view described in `docs/architecture/decisions.md` (ADR-004a) may.

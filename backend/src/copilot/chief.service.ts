@@ -1,3 +1,5 @@
+import { greetingAt } from '../domain/words';
+import { BenefitAuditService } from '../benefit-audit/benefit-audit.module';
 import { ValueCreatedService } from '../analytics/value-created.service';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
@@ -11,6 +13,7 @@ import { recoveryOf, Recovery, RecoverySignals } from '../domain/cos-recovery';
 import { byScore, CENTER_LABEL, CENTER_ORDER, CenterHorizon, ExecItem, toExecItem } from '../domain/cos-score';
 import { annualOutlook, scoreCards, ScoreSignals } from '../domain/cos-scores';
 import { LoyaltyAutomationService } from '../loyalty/loyalty-automation.service';
+import { creditsFor } from '../loyalty/loyalty.module';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { OfferDashboardsService } from '../offers/offer-dashboards.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -57,6 +60,7 @@ export class ChiefService {
     private readonly goals: GoalsService,
     private readonly life: LifeEventsService,
     private readonly valueCreated: ValueCreatedService,
+    private readonly benefits: BenefitAuditService,
   ) {}
 
   /** every item the Chief of Staff would put in front of the member, highest priority first */
@@ -161,7 +165,7 @@ export class ChiefService {
     const summary: ExecSummary = summarize(items, newHigh);
     return {
       generatedAt: now.toISOString(),
-      greeting: name ? `Good morning ${name}.` : 'Good morning.',
+      greeting: name ? `${greetingAt(now)} ${name}.` : `${greetingAt(now)}.`,
       summary,
       confidence: plan.confidence,
       top: items.slice(0, 10),
@@ -194,7 +198,7 @@ export class ChiefService {
    * and an estimate of the year. Every number comes from an engine that already exists.
    */
   async commandCenter(userId: string, now = new Date()) {
-    const [{ items, plan }, val, health, savings, summary, totals, goals, members, certs, sig, vc] = await Promise.all([
+    const [{ items, plan }, val, health, savings, summary, totals, goals, members, certs, sig, vc, unused] = await Promise.all([
       this.items(userId, now),
       this.loyalty.valuation(userId, [], now),
       this.loyaltyAuto.health(userId, [], now).catch(() => null),
@@ -206,13 +210,14 @@ export class ChiefService {
       this.loyalty.certificates(userId, undefined, now),
       this.recoverySignals(userId, now),
       this.valueCreated.score(userId, now).catch(() => null),
+      creditsFor(this.benefits, userId, now),
     ]);
     const kind = (k: string) => items.filter((i) => i.facts.kind === k);
     const offers = [...kind('OFFER_ACTIVATE'), ...kind('OFFER_EXPIRING')];
     const trip = goals.find((g) => g.kind === 'TRIP' && g.progress.pct != null);
     const behind = goals.filter((g) => g.progress.state === 'AT_RISK' || g.progress.state === 'BEHIND').length;
     const scoreSig: ScoreSignals = {
-      loyalty: { healthScore: health ? health.household.score : null, atRiskCents: val.atRiskCents, totalCents: val.currentCents, expiredCents: val.expiredCents },
+      loyalty: { healthScore: health?.household.accounts ? health.household.score : null, atRiskCents: val.atRiskCents, totalCents: val.currentCents, expiredCents: val.expiredCents },
       portfolio: { cards: summary.cards, feesCents: summary.feesCents, valueCents: summary.valueCents, toReview: summary.toReview },
       offers: { availableCount: offers.length, availableCents: offers.reduce((s, i) => s + Math.max(0, i.expectedValueCents ?? 0), 0), expiringUnactivated: kind('OFFER_ACTIVATE').filter((i) => (i.daysLeft ?? 99) <= 14).length, missedCents: sig.expiredOffers.reduce((s, o) => s + o.cents, 0), hitRate: savings.plans.hitRate, savedCents: savings.totals.savedCents },
       travel: {
@@ -246,7 +251,7 @@ export class ChiefService {
         benefitsCents: totals.realizedBenefitCents,
         certificatesCents: val.byCategory.certificates,
         // card benefit credits and credits held with a loyalty program
-        travelCreditsCents: val.byCategory.credits + val.byCategory.programCredits,
+        travelCreditsCents: unused.reduce((s, c) => s + c.remainingCents, 0) + val.byCategory.programCredits,
         offersAvailableCents: scoreSig.offers.availableCents,
         expiringAssetsCents: items.reduce((s, i) => s + i.impact.atRiskCents, 0),
         recentSavingsCents: thisMonth,

@@ -27,7 +27,7 @@ test.describe('Chief of Staff', () => {
     await uiLogin(page, u.email);
     await page.getByRole('link', { name: 'Chief of Staff', exact: true }).click();
     await expect(page.getByTestId('chief-page')).toBeVisible();
-    await expect(page.getByTestId('chief-greeting')).toContainText('Good morning');
+    await expect(page.getByTestId('chief-greeting')).toContainText(/Good (morning|afternoon|evening)/);
     for (const t of ['tile-risk', 'tile-points', 'tile-certs', 'tile-offers']) await expect(page.getByTestId(t)).toBeVisible();
     const top = page.getByTestId('chief-top-list').getByTestId('exec-item');
     await expect(top.first()).toBeVisible();

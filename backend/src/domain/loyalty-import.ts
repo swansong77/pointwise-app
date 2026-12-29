@@ -81,7 +81,7 @@ export interface ParsedProgram extends RowRef {
   type: ProgramType;
   programName: string;
   accountLast4: string | null;
-  /** Account Number held a sign-in e-mail, which is not kept (said on the row, not reported as a problem) */
+  /** Account Number held a sign-in email, which is not kept (said on the row, not reported as a problem) */
   emailInAccount?: boolean;
   statusLevel: string | null;
   balance: number;
@@ -156,7 +156,7 @@ export interface ParsedCashback extends RowRef {
   pendingCents: number;
   lifetimeCents: number | null;
   expiresAt: Date | null;
-  /** from a Loyalty_Programs row whose Account Number was a sign-in e-mail */
+  /** from a Loyalty_Programs row whose Account Number was a sign-in email */
   emailInAccount?: boolean;
 }
 
@@ -481,11 +481,11 @@ export function parseProgress(v: Cell): { progress: number; required: number; me
   return null;
 }
 
-/** A sign-in e-mail typed where the account number goes: not an account number, and never kept. */
+/** A sign-in email typed where the account number goes: not an account number, and never kept. */
 export const isEmailLike = (v: Cell) => typeof v === 'string' && /\S@\S+\.\S/.test(v);
 
 /**
- * Keep only the last 4 characters of an account number, as written ("987654321z" → "321z"). A sign-in e-mail in the
+ * Keep only the last 4 characters of an account number, as written ("987654321z" → "321z"). A sign-in email in the
  * account number column is not an account number: nothing is kept.
  */
 export function accountLast4(v: Cell): string | null {

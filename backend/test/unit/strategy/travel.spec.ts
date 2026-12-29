@@ -50,7 +50,7 @@ describe('transfer partners', () => {
     const a = adviseBalances(balances, CURRENCIES, [...PARTNERS, partner('cash', 'stay', { ratioTo: 1 })], PROGRAMS, NOW);
     expect(a).toHaveLength(3);
     expect(a[0]).toMatchObject({ member: 'Jordan', cashValueCents: 1000_00, bestValueCents: 1352_00 });
-    expect(a[0].advice).toMatch(/^Best use: aero miles at 1.69¢ per point \(1.35× the direct value\), including a 30 % transfer bonus until 2026-12-31\./);
+    expect(a[0].advice).toMatch(/^Best use: aero miles at 1.69¢ per point \(1.35× the direct value\), including a 30 % transfer bonus until Dec 31, 2026\./);
     expect(a.find((x) => x.currency.id === 'cash')?.advice).toMatch(/don't beat 1¢ per point/);
     expect(adviseBalances([{ profileId: 'j', member: 'J', currencyId: 'cash', programId: null, points: 5 }], CURRENCIES, [], PROGRAMS, NOW)[0].advice).toMatch(/no transfer partners/);
     expect(adviseBalances([{ profileId: 'j', member: 'J', currencyId: 'ct', programId: null, points: 1 }], CURRENCIES, [partner('ct', 'sky', { bonusPercent: 10 })], PROGRAMS, NOW)[0].advice).toMatch(/10 % transfer bonus\. Transfer only/);
@@ -77,7 +77,7 @@ describe('award planner', () => {
     ]);
     expect(p).toMatchObject({ covered: 58_000, shortfall: 0, totalCostCents: 12_000 * 1.4 + 30_000 * 1.25 + 16_000 * 1.5, maxTransferDays: 2, awardValueCents: 80_500 });
     expect(p.costCentsPerProgramPoint).toBeCloseTo(1.35, 2);
-    expect(p.warnings).toEqual(['Transfers are one-way: confirm award availability before moving points.', 'The slowest transfer takes up to 2 day(s) — the award may disappear meanwhile.']);
+    expect(p.warnings).toEqual(['Transfers are one-way: confirm award availability before moving points.', 'The slowest transfer takes up to 2 days — the award may disappear meanwhile.']);
     expect(p.summary).toBe('Covered: use 12,000 SKY from Jordan, then transfer 30,000 CT from Jordan, then transfer 16,000 NW from Jordan.');
   });
 

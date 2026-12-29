@@ -193,7 +193,7 @@ function CreditReportPanel() {
                     Use this date
                   </Button>
                 )}
-                <Button variant="ghost" onClick={() => remove.mutate(a.id)} aria-label={`Remove ${a.creditorName}`}>
+                <Button variant="ghost" onClick={() => window.confirm(`Remove ${a.creditorName} from 5/24?`) && remove.mutate(a.id)} aria-label={`Remove ${a.creditorName}`}>
                   ✕
                 </Button>
               </span>

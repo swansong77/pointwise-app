@@ -65,7 +65,7 @@ describe('TC-VIEW: the redacted view', () => {
 
   it('the leak check catches what slipped through', () => {
     expect(leaks({ x: 'Hello Zephyr' }, H)).toContain('member name');
-    expect(leaks({ x: 'mail me at a@b.test' }, H)).toContain('e-mail address');
+    expect(leaks({ x: 'mail me at a@b.test' }, H)).toContain('email address');
     expect(leaks({ x: '4111 1111 1111 1111' }, H)).toContain('card-number-like digits');
     expect(leaks({ x: 'ends 4417' }, H)).toContain('private value');
     expect(leaks({ x: 'Annabelle' }, { members: [{ nickname: 'Ann' }] })).toEqual([]);

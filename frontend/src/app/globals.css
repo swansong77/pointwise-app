@@ -10,6 +10,18 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
 
+/* A grid item may be narrower than its content. By default a long word or a one-line title makes the whole column, and on a phone the
+   whole page, wider than the screen. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+  /* a browser's own file picker has a fixed width that is wider than a zoomed page */
+  input[type='file'] {
+    max-width: 100%;
+  }
+}
+
 /* An iPhone zooms the page in when a text field under 16px gets focus. On touch screens and narrow windows every field uses 16px;
    desktop keeps the smaller size. (!important: the components set text-sm, a class, which would otherwise win.) */
 @media (pointer: coarse), (max-width: 639px) {
@@ -17,5 +29,20 @@ body {
   select,
   textarea {
     font-size: 16px !important;
+  }
+  /* a button that is only a word is still big enough to tap (WCAG 2.5.8) */
+  button {
+    min-width: 24px;
+    min-height: 24px;
+  }
+}
+
+/* "Reduce motion" on the device: colours and positions change at once. The loading spinner keeps turning; it is the message. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -3,6 +3,7 @@
  * instead of a dead end: which page it looked like, what it saw, and where to go. Pure; never repeats page text
  * beyond one masked line.
  */
+import { counted } from './words';
 import type { TrackerDiagnostics, TrackerItem } from './benefit-tracker';
 import type { OfferDiagnostics } from './offer-page';
 
@@ -47,7 +48,7 @@ export function offersHint(d: OfferDiagnostics, found: number, c: HintContext = 
   if (found) return null;
   if (d.textLength < SHORT) return `Only a little text was on the page (${d.textLength} characters). Wait for the offers to load (scroll to the end of the list), then capture again.`;
   if (d.creditsPage) return `This looks like the benefits or credits page, not offers.${seen(d.sections)} ${where(c, 'offers')}, then capture again.${tabNote(c)}`;
-  if (d.crossSells) return `Only ${d.crossSells} banner(s) for the bank's own products were found, no merchant offers.${seen(d.sections)} ${where(c, 'offers')} and open "View all", then capture again.${tabNote(c)}`;
+  if (d.crossSells) return `Only ${counted(d.crossSells, 'banner')} for the bank's own products were found, no merchant offers.${seen(d.sections)} ${where(c, 'offers')} and open "View all", then capture again.${tabNote(c)}`;
   if (d.unread.length) return `Offer terms were found without a merchant name (for example "${d.unread[0]}").${seen(d.sections)} Open the full offers list, then capture again.`;
   return `No offers were found on this page.${seen(d.sections)} ${where(c, 'offers')}, then capture again.${tabNote(c)}`;
 }

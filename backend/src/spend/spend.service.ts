@@ -1487,8 +1487,8 @@ const dayStart = (s: string) => {
 export function dayRange(from?: string, to?: string): { gte?: Date; lt?: Date } | undefined {
   const a = from ? dayStart(from) : undefined;
   const b = to ? dayStart(to) : undefined;
-  if (a === null) throw new BadRequestException("from is not a real date");
-  if (b === null) throw new BadRequestException("to is not a real date");
+  if (a === null) throw new BadRequestException("The start date is not a real date.");
+  if (b === null) throw new BadRequestException("The end date is not a real date.");
   if (a && b && a > b) throw new BadRequestException("The first day is after the last day");
   if (!a && !b) return undefined;
   return { ...(a && { gte: a }), ...(b && { lt: new Date(b.getTime() + 86_400_000) }) };

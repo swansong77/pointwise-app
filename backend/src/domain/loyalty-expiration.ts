@@ -1,3 +1,5 @@
+import { counted, withUnit } from './words';
+import { niceDay } from './dates';
 /**
  * Point expiration (pure): predicts when a loyalty balance expires from the program's policy and the account's
  * history, scores the risk, picks the alert threshold, and recommends ways to keep points alive. Policies are
@@ -133,7 +135,7 @@ export function predictExpiration(i: ExpiryInput): ExpiryPrediction {
     return { expiresAt, daysLeft, atRiskPoints: atRisk, riskScore: score, level: levelFor(score, daysLeft), confidence, reason, source, tranches, threshold: alertThreshold(daysLeft) };
   };
 
-  if (i.expiresAtOverride) return finish(i.expiresAtOverride, i.balance, 90, `Expiry date entered from the program: ${i.expiresAtOverride.toISOString().slice(0, 10)}.`, 'entered by member');
+  if (i.expiresAtOverride) return finish(i.expiresAtOverride, i.balance, 90, `Expiry date entered from the program: ${niceDay(i.expiresAtOverride)}.`, 'entered by member');
 
   const src = i.policySource ?? 'program policy';
   const sure = i.policyVerified;
@@ -145,7 +147,7 @@ export function predictExpiration(i: ExpiryInput): ExpiryPrediction {
     case 'ACTIVITY': {
       if (!i.policyMonths) return none('Activity policy without a period; confirm the rule with the program.', 20, src, 'LOW', 20);
       if (!i.lastActivityAt) return none('Last qualifying activity is not recorded, so the expiry date cannot be predicted. Add it to get an alert.', 20, src, 'LOW', 25);
-      return finish(addMonths(i.lastActivityAt, i.policyMonths), i.balance, sure ? 80 : 50, `Points expire ${i.policyMonths} months after the last qualifying activity (${i.lastActivityAt.toISOString().slice(0, 10)}).`, src);
+      return finish(addMonths(i.lastActivityAt, i.policyMonths), i.balance, sure ? 80 : 50, `Points expire ${i.policyMonths} months after the last qualifying activity (${niceDay(i.lastActivityAt)}).`, src);
     }
     case 'FIXED': {
       const months = i.policyMonths;
@@ -169,8 +171,8 @@ export function predictExpiration(i: ExpiryInput): ExpiryPrediction {
 export function alertText(program: string, unit: string, p: ExpiryPrediction): string {
   const pts = p.atRiskPoints.toLocaleString('en-US');
   if (p.level === 'EXPIRED') return `${pts} ${unit} in ${program} may already have expired.`;
-  if (p.daysLeft != null && p.daysLeft <= 14) return `${pts} ${unit} at risk of expiration in ${program}: ${p.daysLeft} day(s) left.`;
-  if (p.daysLeft != null) return `${program} ${unit} expire in ${p.daysLeft} days (${pts} at risk).`;
+  if (p.daysLeft != null && p.daysLeft <= 14) return `${pts} ${unit} at risk of expiration in ${program}: ${counted(p.daysLeft, 'day')} left.`;
+  if (p.daysLeft != null) return `${withUnit(program, unit)} expire in ${counted(p.daysLeft, 'day')} (${pts} at risk).`;
   return `${pts} ${unit} at risk of expiration in ${program}.`;
 }
 

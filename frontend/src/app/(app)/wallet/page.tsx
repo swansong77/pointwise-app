@@ -130,8 +130,11 @@ function WalletCardRow({ wc, members }: { wc: WalletCard; members: Member[] }) {
   const [nickname, setNickname] = useState(wc.nickname ?? '');
   const [status, setStatus] = useState<CardStatus>(wc.status);
   const [newOwner, setNewOwner] = useState(ownerId);
+  // an authorized-user card costs the fee for an extra user, which the catalog may not know
+  const listedFee = wc.cardholder === 'AUTHORIZED_USER' ? (wc.card.authorizedUserFeeCents ?? 0) : wc.card.annualFeeCents;
+  const [fee, setFee] = useState(wc.annualFeeOverrideCents != null ? String(wc.annualFeeOverrideCents / 100) : '');
   const categories = useCategories();
-  const update = useApiMutation<Record<string, unknown>>((body) => ({ path: `/wallet/cards/${wc.id}`, method: 'PATCH', body }), [qk.wallet, qk.dashboard, ['household']]);
+  const update = useApiMutation<Record<string, unknown>>((body) => ({ path: `/wallet/cards/${wc.id}`, method: 'PATCH', body }), [qk.wallet, qk.dashboard, ['household'], ['portfolio']]);
   const remove = useApiMutation<void>(() => ({ path: `/wallet/cards/${wc.id}`, method: 'DELETE' }), [qk.wallet, qk.dashboard]);
   const rotating = wc.card.rewards.filter((r) => r.isRotating);
 
@@ -144,7 +147,7 @@ function WalletCardRow({ wc, members }: { wc: WalletCard; members: Member[] }) {
             {wc.nickname || wc.card.name} {wc.lastFour && <span className="text-xs text-slate-500">•••• {wc.lastFour}</span>}
           </p>
           <p className="text-xs text-slate-500">
-            {wc.card.issuer.name} · {wc.card.currency.name} @ {wc.card.currency.centsPerPoint}¢ · approved {shortDate(wc.approvedAt)}
+            {wc.card.issuer.name} · {wc.card.currency.name} @ {wc.card.currency.centsPerPoint}¢ · opened {shortDate(wc.approvedAt)}
           </p>
           {owner && (
             <p className="mt-0.5 text-xs text-slate-600" data-testid="card-owner">
@@ -158,7 +161,7 @@ function WalletCardRow({ wc, members }: { wc: WalletCard; members: Member[] }) {
             </p>
           )}
         </div>
-        <Badge tone={STATUS_TONE[wc.status]}>{wc.status.toLowerCase()}</Badge>
+        <Badge tone={STATUS_TONE[wc.status]}>{wc.status === 'APPROVED' ? 'open' : wc.status.toLowerCase()}</Badge>
         <Link
           href={`/wallet/${wc.id}`}
           className="rounded-lg px-3 py-2 text-sm font-medium text-brand-700 hover:bg-slate-100"
@@ -177,7 +180,7 @@ function WalletCardRow({ wc, members }: { wc: WalletCard; members: Member[] }) {
             <li key={b.id} data-testid="reward-badge" data-conditional={b.conditional || undefined}>
               <Badge tone={r.isRotating ? (wc.selectedCategoryIds.includes(r.categoryId ?? '') ? 'green' : 'slate') : b.conditional ? 'slate' : 'brand'}>
                 {b.text}
-                {b.conditional ? ' (portal or linked account)' : r.isRotating ? ' (activate)' : ''}
+                {b.conditional ? ' (portal or linked account)' : r.isRotating && !/activat/i.test(b.text) ? ' (activate)' : ''}
               </Badge>
             </li>
           );
@@ -202,16 +205,19 @@ function WalletCardRow({ wc, members }: { wc: WalletCard; members: Member[] }) {
             <Select id={`status-${wc.id}`} value={status} onChange={(e) => setStatus(e.target.value as CardStatus)}>
               {(['APPROVED', 'APPLIED', 'DENIED', 'CLOSED'] as const).map((s) => (
                 <option key={s} value={s}>
-                  {s.toLowerCase()}
+                  {s === 'APPROVED' ? 'open' : s.toLowerCase()}
                 </option>
               ))}
             </Select>
+          </Field>
+          <Field label="Annual fee you pay ($)" htmlFor={`fee-${wc.id}`} hint={`Leave empty to use ${money(listedFee)}.`}>
+            <Input id={`fee-${wc.id}`} type="number" min="0" max="10000" step="0.01" inputMode="decimal" value={fee} placeholder={String(listedFee / 100)} onChange={(e) => setFee(e.target.value)} />
           </Field>
           <div className="flex items-end gap-2">
             <Button
               loading={update.isPending}
               onClick={() =>
-                update.mutate({ nickname: nickname || null, status, ...(newOwner !== ownerId ? { profileId: newOwner || null } : {}) }, { onSuccess: () => setEditing(false) })
+                update.mutate({ nickname: nickname || null, status, annualFeeOverrideCents: fee.trim() === '' ? null : Math.round(Number(fee) * 100), ...(newOwner !== ownerId ? { profileId: newOwner || null } : {}) }, { onSuccess: () => setEditing(false) })
               }
             >
               Save

@@ -3,10 +3,10 @@
 #   docker compose --profile test run --rm backend-tests # unit + integration tests
 #   docker compose --profile e2e run --rm e2e            # Playwright E2E against the running stack
 #   docker compose --profile cypress run --rm cypress    # Cypress E2E against the running stack
-# Services: frontend · backend · worker · scheduler · notification-service · postgres · redis · mailhog · pgadmin
+# Services: frontend · backend · worker · scheduler · notification-service · postgres · redis · mailpit · pgadmin
 #           loyaltysync (+worker, mock provider) · benefitsync (+worker, mock issuer)   — start everything: bash start.sh
 #
-# Ports: frontend 3000 · api 4000 (docs /api/docs) · mailhog 8025 · pgadmin 5050 · postgres 5432 · redis 6379
+# Ports: frontend 3000 · api 4000 (docs /api/docs) · mailpit 8025 · pgadmin 5050 · postgres 5432 · redis 6379
 #        loyaltysync 4100 · benefitsync 4200 · mock loyalty program 4199 · mock card issuer 4299
 name: pointwise
 
@@ -22,7 +22,7 @@ x-backend-env: &backend-env
   JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-me-0123456789abcdef}
   INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-internal-secret-change-me}
   CORS_ORIGINS: http://localhost:3000
-  SMTP_HOST: mailhog
+  SMTP_HOST: mailpit
   SMTP_PORT: "1025"
   MAIL_FROM: "PointWise <no-reply@pointwise.local>"
   APP_URL: http://localhost:3000
@@ -222,7 +222,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
-      mailhog: { condition: service_started }
+      mailpit: { condition: service_started }
     volumes:
       - pointwise-backups:/var/backups/pointwise
 
@@ -351,16 +351,13 @@ services:
       timeout: 3s
       retries: 20
 
-  mailhog:
-    image: mailhog/mailhog:v1.0.1
-    platform: linux/amd64
+  mailpit:
+    # catches every e-mail the app sends and shows it at http://localhost:8025; nothing leaves this computer
+    image: axllent/mailpit:v1.35.1
     ports: ["1025:1025", "8025:8025"]
 
   pgadmin:
-    image: dpage/pgadmin4:8.12
-    # The arm64 variant of 8.12 fails with "exec format error" on Docker Desktop 4.54 (Apple Silicon);
-    # the amd64 variant runs under emulation.
-    platform: linux/amd64
+    image: dpage/pgadmin4:9.20
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@pointwise.dev}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pointwise}
@@ -418,7 +415,7 @@ services:
     environment:
       BASE_URL: http://localhost:3000
       API_URL: http://backend:4000
-      MAILHOG_URL: http://mailhog:8025
+      MAILPIT_URL: http://mailpit:8025
       INBOUND_EMAIL_SECRET: ${INBOUND_EMAIL_SECRET:-}
     volumes:
       - ./playwright/test-results:/e2e/test-results

@@ -359,7 +359,7 @@ export function searchCatalog<T extends SearchRow>(rows: T[], q: string, limit =
   return scored.sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.r);
 }
 
-/** Masks a sign-in for display: all but the last 4 characters hidden (an e-mail keeps its domain's first letter). */
+/** Masks a sign-in for display: all but the last 4 characters hidden (an email keeps its domain's first letter). */
 export function maskLogin(login: string): string {
   const s = login.trim();
   const at = s.indexOf('@');

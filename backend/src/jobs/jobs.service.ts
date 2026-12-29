@@ -1,3 +1,4 @@
+import { counted, inDays } from "../domain/words";
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { runRotatingJob } from "./rotating.job";
 import { PageFetcher } from "../catalog-refresh/fetcher";
@@ -8,7 +9,7 @@ import { MailService } from "./mail.service";
 import { bonusProgress, upcomingRenewals } from "../domain/insights";
 import { daysLeft, isExpiringSoon, matchesAlert } from "../domain/offers";
 import { dueThreshold } from "../domain/benefits";
-import { isoDay } from "../domain/dates";
+import { isoDay, niceDay } from "../domain/dates";
 import { benefitView, userBenefitInclude } from "../portfolio/benefits";
 import { PortfolioService } from "../portfolio/portfolio";
 import { ConnectionsService } from "../portfolio/connections";
@@ -348,7 +349,7 @@ export class JobsService {
         },
         _sum: { points: true },
       });
-      const until = p.bonusEndsAt ? ` until ${day(p.bonusEndsAt)}` : "";
+      const until = p.bonusEndsAt ? ` until ${niceDay(p.bonusEndsAt)}` : "";
       for (const h of holders) {
         const pts = (h._sum.points ?? 0).toLocaleString("en-US");
         const before = await this.prisma.notification.count({
@@ -396,7 +397,7 @@ export class JobsService {
           p.userId,
           "OFFER_EXPIRING",
           `Offer expiring in ${d} day${d === 1 ? "" : "s"}`,
-          `"${uo.offer.title}" on ${uo.walletCard.nickname || uo.walletCard.card.name} ends ${ends}.`,
+          `"${uo.offer.title}" on ${uo.walletCard.nickname || uo.walletCard.card.name} ends ${niceDay(uo.offer.endsAt as Date)}.`,
           "/offers",
           `expiring:${uo.id}:${ends}`,
           { profileId: uo.walletCard.profileId },
@@ -431,8 +432,8 @@ export class JobsService {
         await this.notifications.notify(
           w.userId,
           "CARD_RENEWAL",
-          `${r.name} renews in ${r.daysUntil} days`,
-          `Annual fee of ${fmt(r.annualFeeCents)} posts around ${day(r.renewsAt)}. Decide whether to keep, downgrade, or cancel.`,
+          `${r.name} renews ${inDays(r.daysUntil)}`,
+          `Annual fee of ${fmt(r.annualFeeCents)} posts around ${niceDay(r.renewsAt)}. Decide whether to keep, downgrade, or cancel.`,
           "/wallet",
           `renewal:${r.walletCardId}:${day(r.renewsAt)}`,
           { profileId: w.profileOf.get(r.walletCardId) },
@@ -451,7 +452,7 @@ export class JobsService {
           w.userId,
           "BONUS_DEADLINE",
           `Welcome bonus at risk: ${b.name}`,
-          `You've spent ${fmt(b.spentCents)} of ${fmt(b.requiredSpendCents)} with ${b.daysLeft} days left.`,
+          `You've spent ${fmt(b.spentCents)} of ${fmt(b.requiredSpendCents)} with ${counted(b.daysLeft, 'day')} left.`,
           "/wallet",
           `bonus:${b.walletCardId}:${day(b.deadline)}`,
           { profileId: w.profileOf.get(b.walletCardId) },
@@ -579,8 +580,8 @@ export class JobsService {
       if (t == null) continue;
       const d = v.currentPeriod.daysLeft;
       const title =
-        d <= 1 ? `${b.name} expires today` : `${b.name} expires in ${d} days`;
-      const body = `$${(v.currentPeriod.remainingCents / 100).toFixed(2)} left on ${v.walletCard.name} — use it by ${isoDay(v.currentPeriod.lastDay)}.`;
+        `${b.name} expires ${inDays(d - 1)}`;
+      const body = `$${(v.currentPeriod.remainingCents / 100).toFixed(2)} left on ${v.walletCard.name} — use it by ${niceDay(v.currentPeriod.lastDay)}.`;
       const channels: Array<"IN_APP" | "EMAIL" | "PUSH"> = ownerMuted ? [] : ["IN_APP"];
       if (!ownerMuted && (p?.benefitEmail ?? true)) channels.push("EMAIL");
       if (!ownerMuted && (p?.benefitPush ?? false)) channels.push("PUSH");
@@ -636,7 +637,7 @@ export class JobsService {
 
   /**
    * The member whose card this is gets their own copy, following THEIR switches: in-app unless they turned benefit alerts off, a push if they
-   * turned that on. (Their e-mail is the daily digest, which they control separately.) It is keyed per member, so it never repeats.
+   * turned that on. (Their email is the daily digest, which they control separately.) It is keyed per member, so it never repeats.
    */
   private async benefitToMember(profileId: string | null, benefitId: string, periodEnd: string, threshold: number, title: string, body: string) {
     if (!profileId) return;

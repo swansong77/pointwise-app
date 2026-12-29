@@ -74,7 +74,7 @@ function Backups() {
                     <Button variant="secondary" className="px-2 py-1 text-xs" disabled={!pass} loading={check.isPending && target === f.name} onClick={() => { setTarget(f.name); setVerify(null); check.mutate(f.name, { onSuccess: setVerify }); }} data-testid="bk-verify">Verify</Button>
                     <Button variant="secondary" className="px-2 py-1 text-xs" onClick={() => void download(f.name)}>Download</Button>
                     <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => { setTarget(f.name); setVerify(null); setTyped(''); }} data-testid="bk-restore-open">Restore…</Button>
-                    <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => remove.mutate(f.name)}>Delete</Button>
+                    <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => window.confirm(`Delete the backup ${f.name}? It can’t be brought back.`) && remove.mutate(f.name)}>Delete</Button>
                   </span>
                 </div>
                 {target === f.name && verify && (

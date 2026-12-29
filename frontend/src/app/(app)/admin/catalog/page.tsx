@@ -4,7 +4,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { useState } from 'react';
 import { BarList, StatTiles, Tabs } from '@/components/charts';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, Select, Spinner } from '@/components/ui';
-import { money, shortDate } from '@/lib/format';
+import { money, shortDate, counted } from '@/lib/format';
 import { useApiMutation, useAuthedQuery, useCardSearch } from '@/lib/queries';
 import { EVIDENCE_FROM, formatFieldValue, ResearchFact, ResearchReward, verificationTone } from '@/lib/catalog';
 
@@ -631,7 +631,7 @@ function Sources() {
         )}
         {refresh.data && (
           <p className="mt-2 text-sm" role="status">
-            {refresh.data.status}: {refresh.data.proposals} change(s) proposed
+            {refresh.data.status}: {counted(refresh.data.proposals, 'change')} proposed
             {refresh.data.error ? ` — ${refresh.data.error}` : ''}
           </p>
         )}

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { StatTiles, Tabs } from '@/components/charts';
 import { WalletCardArt } from '@/components/card-bits';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, ProgressBar, Select, Spinner } from '@/components/ui';
-import { money, shortDate } from '@/lib/format';
+import { daysLeftLabel, money, shortDate } from '@/lib/format';
 import { parseAmount, periodLabel, STATUS_LABEL, statusTone } from '@/lib/portfolio';
 import type { BenefitPeriod, BenefitSummary, BenefitView } from '@/lib/portfolio-types';
 import type { WalletCard } from '@/lib/types';
@@ -54,7 +54,7 @@ export default function BenefitsPage() {
         }
       >
         {list.length === 0 ? (
-          <EmptyState title={bucket === 'expiring' ? 'Nothing expiring in the next 30 days' : 'Nothing here'} />
+          <EmptyState title={bucket === 'expiring' ? 'Nothing expiring in the next 30 days' : 'Nothing here'}>{bucket === 'available' && 'A card’s credits appear here when you add the card to your wallet.'}</EmptyState>
         ) : (
           <ul className="divide-y divide-slate-100">
             {list.map((b) => (
@@ -80,7 +80,7 @@ function BenefitRow({ b, showMissed }: { b: BenefitView; showMissed: boolean }) 
     <li className="py-4" data-testid="benefit-row">
       <div className="flex flex-wrap items-start gap-3">
         <WalletCardArt walletCardId={b.walletCard.id} name={b.walletCard.name} color={b.walletCard.color} size="md" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-52">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-slate-900">{b.name}</p>
             <Badge tone={statusTone(p.status)}>{STATUS_LABEL[p.status]}</Badge>
@@ -98,8 +98,7 @@ function BenefitRow({ b, showMissed }: { b: BenefitView; showMissed: boolean }) 
             <div className="mt-2 max-w-md">
               <ProgressBar value={p.percentUsed} tone={p.status === 'EXPIRING_SOON' ? 'amber' : 'brand'} label={`${b.name} used`} />
               <p className="mt-1 text-xs text-slate-500">
-                {money(p.usedCents)} of {money(p.allocatedCents)} used · {money(p.remainingCents)} left · use by {shortDate(p.lastDay)} ({p.daysLeft} day
-                {p.daysLeft === 1 ? '' : 's'})
+                {money(p.usedCents)} of {money(p.allocatedCents)} used · {money(p.remainingCents)} left · use by {shortDate(p.lastDay)} ({daysLeftLabel(p.daysLeft - 1)})
               </p>
             </div>
           )}
@@ -107,7 +106,7 @@ function BenefitRow({ b, showMissed }: { b: BenefitView; showMissed: boolean }) 
           {hasValue && b.kind === 'CREDIT' && <AutoTracking b={b} />}
         </div>
         {hasValue && p.remainingCents > 0 && (
-          <Button variant="secondary" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <Button variant="secondary" className="ml-auto" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
             Log use
           </Button>
         )}

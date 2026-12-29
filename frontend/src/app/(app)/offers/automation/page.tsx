@@ -9,7 +9,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { ExtensionsLink } from '@/components/extension-setup';
 import { WalletCardArt } from '@/components/card-bits';
 import { Tabs } from '@/components/charts';
-import { money, shortDate } from '@/lib/format';
+import { money, shortDate, counted } from '@/lib/format';
 import {
   actionable,
   centsText,
@@ -95,7 +95,7 @@ function InboxList({ tab }: { tab: InboxTab }) {
               <span className="font-medium">{o.merchant}</span>
               <span className="text-slate-600">{money(o.valueCents)}</span>
               <Badge tone={DECISION_LABEL[o.decision].tone}>{DECISION_LABEL[o.decision].label}</Badge>
-              {o.daysLeft != null && <Badge tone={o.daysLeft <= 7 ? 'red' : 'slate'}>{o.daysLeft} day(s) left</Badge>}
+              {o.daysLeft != null && <Badge tone={o.daysLeft <= 7 ? 'red' : 'slate'}>{counted(o.daysLeft, 'day')} left</Badge>}
               {o.sameOfferOnCards > 1 && <Badge tone="amber">Same offer on {o.sameOfferOnCards} cards</Badge>}
               <span className="ml-auto flex items-center gap-2 text-xs text-slate-600">
                 {o.walletCardId && <WalletCardArt walletCardId={o.walletCardId} name={o.card ?? o.holder} size="sm" />}
@@ -187,7 +187,7 @@ function SavingsDashboard() {
   const s = q.data;
   const tiles: Array<[string, string, string]> = [
     ['Realized Savings', money(s.realizedCents), 'Statement credits matched to an offer'],
-    ['Enrolled and Waiting', money(s.enrolledPotentialCents), `${s.enrolledCount} offer(s) you are enrolled in`],
+    ['Enrolled and Waiting', money(s.enrolledPotentialCents), `${counted(s.enrolledCount, 'offer')} you are enrolled in`],
     ['Not Yet Added', money(s.notYetAddedCents), 'Recommended or approved, not added'],
     ['Missed', money(s.missedCents), 'Recommended offers that ended unused'],
     ['Added Automatically', String(s.autoEnrolledCount), 'By your rules'],
@@ -363,7 +363,7 @@ function AccountForm({ onDone }: { onDone: () => void }) {
       </Field>
       <p className="sm:col-span-2 text-sm text-slate-600" data-testid="benefitsync-note">
         PointWise never signs in to your bank. To have an issuer&apos;s offers read (and the ones you approve added) automatically, connect the issuer through BenefitSync in{' '}
-        <Link className="text-brand-700 underline" href="/settings/integrations">Settings → Integrations</Link>.
+        <Link className="text-brand-700 underline" href="/settings/connections">Settings → Connections</Link>.
       </p>
       {demo && (
         <div className="sm:col-span-2 rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-800" data-testid="risk-note">

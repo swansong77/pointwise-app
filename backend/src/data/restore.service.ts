@@ -1,3 +1,4 @@
+import { counted } from '../domain/words';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomBytes } from 'crypto';
@@ -143,7 +144,7 @@ export class RestoreService {
         for (const m of header.models) {
           const count = await (tx as unknown as Record<string, { count(): Promise<number> }>)[delegateName(m)].count();
           const want = check.manifest!.models[m].count;
-          if (count !== want) throw new BadRequestException(`The restore was rolled back: ${m} has ${count} row(s) after the restore, the backup has ${want}`);
+          if (count !== want) throw new BadRequestException(`The restore was rolled back: ${m} has ${counted(count, 'row')} after the restore, the backup has ${want}`);
         }
         if (!opts.keepMaintenance) await tx.systemSetting.deleteMany({ where: { key: 'maintenance' } });
       },

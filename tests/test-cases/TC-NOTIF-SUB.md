@@ -8,7 +8,7 @@
 | TC-NOTIF-SUB-04 | POS | Renewal notification | Fee card renewing in ≤30d | Run scan-renewals | CARD_RENEWAL created | P1 | Major | ✅ services.spec |
 | TC-NOTIF-SUB-05 | POS | Bonus at risk | Deadline ≤30d, <75% | Run scan-bonus-deadlines | BONUS_DEADLINE created | P1 | Major | ✅ services.spec |
 | TC-NOTIF-SUB-06 | POS | Offer alert match | Pro alert 'coffee' | New catalog coffee offer; run match job | OFFER_ALERT created | P1 | Major | ✅ services.spec |
-| TC-NOTIF-SUB-07 | POS | Email digest | Unread notifications | Run email-digest | One email per user in MailHog; emailedAt stamped | P1 | Major | ✅ services.spec |
+| TC-NOTIF-SUB-07 | POS | Email digest | Unread notifications | Run email-digest | One email per user in Mailpit; emailedAt stamped | P1 | Major | ✅ services.spec |
 | TC-NOTIF-SUB-08 | EDGE | Digest SMTP failure | SMTP down | Run digest | emailedAt not stamped; retried next run | P2 | Major | ✅ services.spec |
 | TC-NOTIF-SUB-09 | POS | Mark one read | Unread | Mark read | Badge decrements | P1 | Minor | ✅ INT |
 | TC-NOTIF-SUB-10 | POS | Mark all read | Unread | Mark all read | Badge disappears | P1 | Minor | ✅ PW-NOT-01, CY-NOT-01 |

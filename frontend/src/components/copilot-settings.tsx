@@ -109,7 +109,7 @@ export function CopilotSettingsSection() {
       <div className="mt-6 rounded-lg border border-slate-200 p-3" data-testid="copilot-briefing-settings">
         <h3 className="text-sm font-semibold text-slate-900">Briefings and alerts</h3>
         <p className="mt-1 text-sm text-slate-700">
-          With AI Mode on, Copilot writes reviews from your own data and tells you in your notifications (and in your e-mail digest, if you use it). They are built on this server;
+          With AI Mode on, Copilot writes reviews from your own data and tells you in your notifications (and in your email digest, if you use it). They are built on this server;
           a model only words them if you allowed it below.
         </p>
         <div className="mt-2 grid gap-1 sm:grid-cols-2">
@@ -133,7 +133,7 @@ export function CopilotSettingsSection() {
         <h3 className="text-sm font-semibold text-slate-900">Share a redacted summary with cloud models</h3>
         <p className="mt-1 text-sm text-slate-700">
           Off by default. PointWise builds every plan itself. With this on, a cloud model you allow below may reword the plan, seeing only a summary: members appear as “Member A
-          (spouse)”, amounts and balances are rounded, and dates are day counts. It never sees names, e-mail addresses, card numbers or last four digits, account logins, statement
+          (spouse)”, amounts and balances are rounded, and dates are day counts. It never sees names, email addresses, card numbers or last four digits, account logins, statement
           lines, addresses, birth years or notes. Models on your own machine do not need this.
         </p>
         <label className="mt-3 flex items-center gap-3 text-sm">

@@ -191,9 +191,9 @@ cat <<EOF
 
   Web app            http://localhost:3000
   API reference      http://localhost:4000/api/docs
-  LoyaltySync        http://localhost:4100/health      (consent pages open from Settings → Integrations)
+  LoyaltySync        http://localhost:4100/health      (consent pages open from Settings → Connections)
   BenefitSync        http://localhost:4200/health
-  Test e-mail        http://localhost:8025             (MailHog: every message the app sends)
+  Test e-mail        http://localhost:8025             (Mailpit: every message the app sends)
   Database admin     http://localhost:5050             (pgAdmin)
 
   Sample accounts    demo@pointwise.local / Demo12345!      admin@pointwise.local / Admin12345!
@@ -202,7 +202,7 @@ if [ "$DEMO_ON" = "1" ]; then
 cat <<EOF
 
   Try the sync services (fictional providers, nothing real is contacted):
-    1. Sign in as the demo member, open Settings → Integrations.
+    1. Sign in as the demo member, open Settings → Connections.
     2. LoyaltySync: choose "Mock Airline (demo) — Account pages", pick a loyalty account, Continue.
        On LoyaltySync's page sign in with  demo / demo-pass   (mfa / mfa-pass asks for code 123456; captcha shows a CAPTCHA)
     3. BenefitSync: choose "Mock Bank (demo)", Continue, tick "also add offers I approve", sign in with  demo / demo-pass.
@@ -212,7 +212,7 @@ fi
 cat <<EOF
 
   Your real accounts   bash sync.sh setup     pick your programs, turn each on (you see its terms), pair this Mac
-                       then connect each membership in Settings → Integrations   (docs/architecture/sync-recipes-and-runner.md)
+                       then connect each membership in Settings → Connections   (docs/architecture/sync-recipes-and-runner.md)
 EOF
 cat <<EOF
 

@@ -18,6 +18,7 @@ export function toDomainCard(c: CardWithRewards): DomainCard {
     color: c.color,
     type: c.type,
     annualFeeCents: c.annualFeeCents,
+    authorizedUserFeeCents: c.authorizedUserFeeCents,
     bonusSpendCents: c.bonusSpendCents,
     bonusMonths: c.bonusMonths,
     bonusPoints: c.bonusPoints,

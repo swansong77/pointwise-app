@@ -89,7 +89,7 @@ export function AccountsDashboard() {
   const refreshRow = (r: DashRow) => {
     if (busy.has(r.id)) return;
     setNotes(({ [r.id]: _drop, ...rest }) => rest);
-    // typed in by hand only (no live source, e-mails off, no PointWise Sync): nothing to check, so type it
+    // typed in by hand only (no live source, emails off, no PointWise Sync): nothing to check, so type it
     if (byHandOnly(r)) {
       setTyping(r.id);
       return;
@@ -374,9 +374,9 @@ function MenuItem({ href, onClick, testid, children }: { href?: string; onClick?
   );
 }
 
-const SOURCE_NAME: Record<string, string> = { SYNC_SERVICE: 'PointWise Sync', MAILBOX: 'E-mail', EXTENSION: 'Extension' };
+const SOURCE_NAME: Record<string, string> = { SYNC_SERVICE: 'PointWise Sync', MAILBOX: 'Email', EXTENSION: 'Extension' };
 
-/** No live source, e-mails off and no PointWise Sync link: only the member's typing updates it. */
+/** No live source, emails off and no PointWise Sync link: only the member's typing updates it. */
 const byHandOnly = (r: DashRow) => !!r.sources && r.sources.live === 'NONE' && !r.sources.email && r.sync?.channel !== 'SYNC_SERVICE';
 
 const iconBtn = 'inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-40';
@@ -661,7 +661,7 @@ function AccountRow(props: {
   );
 }
 
-/** Add New Person: first and last name, e-mail, and an optional invitation to their own sign-in. */
+/** Add New Person: first and last name, email, and an optional invitation to their own sign-in. */
 export function AddPersonDialog({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ firstName: '', lastName: '', email: '', invite: false });
   const [done, setDone] = useState<string | null>(null);
@@ -698,7 +698,7 @@ export function AddPersonDialog({ onClose }: { onClose: () => void }) {
                 {
                   onSuccess: (p) => {
                     if (!f.invite) return setDone(`${p.nickname} was added.`);
-                    invite.mutate(p.id, { onSuccess: (r) => setDone(r.emailed ? `${p.nickname} was added and an invitation was e-mailed.` : `${p.nickname} was added. Send them this invitation link: ${r.url ?? ''}`) });
+                    invite.mutate(p.id, { onSuccess: (r) => setDone(r.emailed ? `${p.nickname} was added and an invitation was emailed.` : `${p.nickname} was added. Send them this invitation link: ${r.url ?? ''}`) });
                   },
                 },
               );
@@ -712,7 +712,7 @@ export function AddPersonDialog({ onClose }: { onClose: () => void }) {
                 <Input id="person-last" value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} maxLength={40} autoComplete="off" />
               </Field>
             </div>
-            <Field label="E-mail (optional)" htmlFor="person-email" hint="Matches their forwarded program e-mails to them.">
+            <Field label="Email (optional)" htmlFor="person-email" hint="Matches their forwarded program emails to them.">
               <Input id="person-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="off" />
             </Field>
             <label className="flex items-center gap-2 text-sm">

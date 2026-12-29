@@ -142,7 +142,7 @@ describe('BenefitSync panel', () => {
     await screen.findByTestId('benefitsync-opened');
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/benefitsync/links'))!.body).toEqual({ provider: 'MOCK_ISSUER_WEB', tier: 'AGENT', profileId: 'p2' });
     fireEvent.click(screen.getByRole('button', { name: 'Send my wallet cards' }));
-    await waitFor(() => expect(screen.getByTestId('benefitsync-cards')).toHaveTextContent('2 card(s) sent'));
+    await waitFor(() => expect(screen.getByTestId('benefitsync-cards')).toHaveTextContent('2 cards sent'));
   });
 });
 

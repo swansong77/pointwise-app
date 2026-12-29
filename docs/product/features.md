@@ -10,7 +10,7 @@
 
 | Feature | Status | Notes |
 |---|---|---|
-| Wallet with catalog search | Available | 251 US cards from 39 issuers. Most entries haven't been re-checked with the issuer: treat fees and rates as a starting point |
+| Wallet with catalog search | Available | 252 US cards from 39 issuers. Most entries haven't been re-checked with the issuer: treat fees and rates as a starting point |
 | Best card by category and store | Available | counts caps, rotating categories and your own point values |
 | 5/24 count and next open slot | Available | per person, with authorized-user and business-card rules |
 | Next-card comparison | Available | first-year and long-term value. Approval odds are rough estimates |

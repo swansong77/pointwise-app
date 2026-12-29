@@ -70,7 +70,7 @@ describe("TC-PLAN2: value the household already holds", () => {
   it("spend on a card with a welcome bonus to earn counts toward it, in proportion", () => {
     const [p] = planPurchase(input({ cards: [card("A", 2)], amountCents: 100_000, bonuses: [{ walletCardId: "A", requiredCents: 400_000, remainingCents: 400_000, bonusValueCents: 80_000, deadline: d("2026-12-10") }] }));
     expect(p.breakdown.bonusProgressCents).toBe(20_000); // a quarter of the required spend, a quarter of the bonus
-    expect(p.warnings.join(" ")).toMatch(/spend window ends 2026-12-10/);
+    expect(p.warnings.join(" ")).toMatch(/spend window ends Dec 10, 2026/);
     expect(p.confidence).toBeLessThanOrEqual(70);
   });
   it("a points transfer is reported apart and never lifts the expected return", () => {
@@ -135,7 +135,7 @@ describe("TC-EXPIRY: what lapses and the best day to buy", () => {
     const out = expiryImpact(items, null, NOW);
     expect(out.map((x) => x.label)).toEqual(["Hilton offer", "Travel credit"]);
     expect(out[0]).toMatchObject({ potentialLossCents: 10_000, lapsesBeforePlanned: false, daysLeft: 20 });
-    expect(out[0].message).toBe("Purchase before 2026-12-15: Hilton offer expires. Potential loss $100.00.");
+    expect(out[0].message).toBe("Purchase before Dec 15, 2026: Hilton offer expires. Potential loss $100.00.");
     const later = expiryImpact(items, d("2027-01-10"), NOW);
     expect(later.find((x) => x.label === "Hilton offer")).toMatchObject({ lapsesBeforePlanned: true });
     expect(later.find((x) => x.label === "Hilton offer")!.message).toMatch(/before your planned date/);
@@ -151,7 +151,7 @@ describe("TC-EXPIRY: what lapses and the best day to buy", () => {
     expect(t.valueCents).toBe(45_000);
     expect(t.plannedValueCents).toBe(40_000);
     expect(t.gainCents).toBe(5_000);
-    expect(bestTimeToBuy(items, d("2026-12-16"), NOW)!.reason).toMatch(/Buying on 2026-12-20/);
+    expect(bestTimeToBuy(items, d("2026-12-16"), NOW)!.reason).toMatch(/Buying on Dec 20, 2026/);
   });
   it("keeps the planned day when it is already the best, and returns nothing without dated value", () => {
     const t = bestTimeToBuy([{ kind: "OFFER", label: "Hilton offer", startsAt: null, endsAt: d("2026-12-15"), valueCents: 10_000 }], null, NOW)!;

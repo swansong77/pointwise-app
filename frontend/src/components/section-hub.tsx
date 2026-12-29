@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge, PageHeader, Panel, Spinner } from '@/components/ui';
+import { Badge, Loading, PageHeader, Panel, Spinner } from '@/components/ui';
 import { SECTIONS } from '@/lib/nav';
 
 export interface HubStat {
@@ -28,6 +28,7 @@ export function SectionHub({
   title,
   subtitle,
   loading,
+  failed,
   stats,
   alerts,
   recommended,
@@ -39,6 +40,8 @@ export function SectionHub({
   title: string;
   subtitle: string;
   loading?: boolean;
+  /** a request of this page that failed */
+  failed?: { isError: boolean; error: unknown; refetch: () => unknown; isFetching?: boolean };
   stats?: HubStat[];
   alerts?: ReactNode;
   recommended?: ReactNode;
@@ -52,6 +55,7 @@ export function SectionHub({
     <div className="space-y-6" data-testid={`hub-${section}`}>
       <PageHeader title={title} subtitle={subtitle} />
       {loading && <Spinner label={`Loading ${title}`} />}
+      {failed && <Loading q={failed} />}
       {stats && stats.length > 0 && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="hub-stats">
           {stats.map((x) => {

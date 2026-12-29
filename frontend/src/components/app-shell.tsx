@@ -1,20 +1,40 @@
 'use client';
 
+import { LoadProblem } from '@/components/load-problem';
 import { LivePromptBanner } from '@/components/live-prompts';
 import { Logo } from '@/components/logo';
 import clsx from 'clsx';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { CommandBar } from '@/components/command-bar';
-import { MEMBER_HOUSEHOLD_NAV, MEMBER_NAV, visibleSections } from '@/lib/nav';
+import { MEMBER_HOUSEHOLD_NAV, MEMBER_NAV, pageTitle, visibleSections } from '@/lib/nav';
 import { BottomBar, MoreSheet, SectionSidebar, SectionTabs } from '@/components/section-nav';
 import { ASK_EVENT, isOpenShortcut } from '@/lib/search';
 import { useUnreadCount } from '@/lib/queries';
 import { initials } from '@/lib/format';
 import { clearOfflineData } from '@/lib/offline';
 import { setIconBadge } from '@/lib/install';
+
+/** Names the browser tab after the page, so several open tabs, the history and a screen reader tell them apart. */
+function TabTitle() {
+  const pathname = usePathname();
+  const search = useSearchParams()?.toString() ?? '';
+  useEffect(() => {
+    const title = pageTitle(pathname, search);
+    document.title = title;
+    // Next.js writes the layout's own title after a navigation: keep the page's
+    const el = document.querySelector('title');
+    if (!el) return;
+    const keep = new MutationObserver(() => {
+      if (document.title === 'PointWise') document.title = title;
+    });
+    keep.observe(el, { childList: true, characterData: true, subtree: true });
+    return () => keep.disconnect();
+  }, [pathname, search]);
+  return null;
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -75,6 +95,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <Suspense fallback={null}>
+        <TabTitle />
+      </Suspense>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         Skip to content
       </a>
@@ -172,6 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </nav>
         <main id="main" className={clsx('min-w-0 flex-1', !member && 'pb-20 md:pb-0')}>
+          <LoadProblem />
           {!member && (
             <Suspense fallback={null}>
               <SectionTabs isAdmin={isAdmin} />

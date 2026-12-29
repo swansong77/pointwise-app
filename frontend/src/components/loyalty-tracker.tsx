@@ -1,5 +1,6 @@
 'use client';
 
+import { monthLabel } from '@/lib/offer-dashboards';
 import clsx from 'clsx';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -7,7 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, Panel, Select, Spinner } from '@/components/ui';
 import { API_BASE, json, useApi } from '@/lib/api';
-import { money, shortDate } from '@/lib/format';
+import { money, shortDate, months, counted } from '@/lib/format';
 import { CERT_LABEL, CertificateView, CertOpportunity, KIND_LABEL, Member, Registry } from '@/lib/loyalty';
 import {
   BAND_CLASS,
@@ -358,7 +359,7 @@ export function CertificateList({ category, title }: { category: string; title: 
                       {c.restrictions ? ` · ${c.restrictions}` : ''}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {worth.basis === 'NONE' ? (
                       <span className="text-xs text-slate-500">no value yet</span>
                     ) : (
@@ -466,7 +467,7 @@ export function ProgramDirectory() {
   const f = filter.toLowerCase();
   const rows = [...q.data.currencies.map((c) => ({ ...c, kind: 'BANK' })), ...q.data.programs].filter((p) => !f || p.name.toLowerCase().includes(f) || (KIND_LABEL[p.kind] ?? p.kind).toLowerCase().includes(f));
   const policy = (p: { policy: { type: string; months: number | null; verified: boolean } }) =>
-    p.policy.type === 'NEVER' ? 'Never expires' : p.policy.type === 'ACTIVITY' ? `Expires after ${p.policy.months ?? '?'} months without activity` : p.policy.type === 'FIXED' ? `Expires ${p.policy.months ?? '?'} months after earning` : p.policy.type === 'WHILE_CARD_OPEN' ? 'Kept while a card is open' : 'Expiry policy unknown';
+    p.policy.type === 'NEVER' ? 'Never expires' : p.policy.type === 'ACTIVITY' ? `Expires after ${months(p.policy.months)} without activity` : p.policy.type === 'FIXED' ? `Expires ${months(p.policy.months)} after earning` : p.policy.type === 'WHILE_CARD_OPEN' ? 'Kept while a card is open' : 'Expiry policy unknown';
   return (
     <Panel title="Program directory" data-testid="program-directory">
       <Field label="Find a program" htmlFor="dir-filter">
@@ -621,7 +622,7 @@ export function ValueCreatedView() {
           <tbody>
             {v.byMonth.map((m) => (
               <tr key={m.month}>
-                <td className="py-0.5">{m.month}</td>
+                <td className="py-0.5">{monthLabel(m.month)}</td>
                 <td className="py-0.5 tabular-nums">{money(m.cents)}</td>
                 <td className="py-0.5">
                   <div className="h-2 rounded bg-brand-500" style={{ width: `${Math.round((m.cents / max) * 100)}%` }} aria-hidden />
@@ -799,7 +800,7 @@ export function LoyaltyTrackerImport() {
           ) : (
             <p className="rounded-lg bg-green-50 p-3 text-sm text-green-900" data-testid="loyalty-result" role="status">
               Imported: {result.accountsCreated} new and {result.accountsUpdated} updated accounts,{memberships ? ` ${memberships} memberships${result.accountsMovedToMemberships ? ` (${result.accountsMovedToMemberships} moved from Loyalty programs)` : ''},` : ''} {result.certificatesCreated} certificates, {(result.creditsCreated ?? 0) + (result.creditsUpdated ?? 0)} credits, {result.statusesCreated + result.statusesUpdated} statuses, {result.cashbackUpdated} cash-back balances{result.tripsCreated ? `, ${result.tripsCreated} trip${result.tripsCreated === 1 ? '' : 's'}` : ''}
-              {result.membersCreated ? `, ${result.membersCreated} new member${result.membersCreated === 1 ? '' : 's'}` : ''}.{result.failed.length ? ` ${result.failed.length} row(s) could not be applied.` : ''}{' '}
+              {result.membersCreated ? `, ${result.membersCreated} new member${result.membersCreated === 1 ? '' : 's'}` : ''}.{result.failed.length ? ` ${counted(result.failed.length, 'row')} could not be applied.` : ''}{' '}
               <Link href="/loyalty" className="underline">
                 See your loyalty assets
               </Link>

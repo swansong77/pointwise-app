@@ -5,6 +5,7 @@
  *
  * All thresholds live in OFFER_CONFIG so they are visible, versioned and tested rather than scattered.
  */
+import { inDays } from './words';
 import { median, OfferPoint } from './card-extract';
 
 export const OFFER_ENGINE_VERSION = 'offer-intel/1';
@@ -226,7 +227,7 @@ export function offerAdvice(i: AdviceInput): Advice[] {
       priority: 2,
     });
   } else if (i.daysToExpiry != null && i.daysToExpiry <= OFFER_CONFIG.soonDays) {
-    out.push({ code: 'EXPIRES_SOON', text: `This offer expires in ${i.daysToExpiry} days.`, tone: 'neutral', priority: 4 });
+    out.push({ code: 'EXPIRES_SOON', text: `This offer expires ${inDays(i.daysToExpiry)}.`, tone: 'neutral', priority: 4 });
   }
   switch (i.verdict) {
     case 'BEST_EVER':

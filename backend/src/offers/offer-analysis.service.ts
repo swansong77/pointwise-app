@@ -1,3 +1,4 @@
+import { annualFee } from '../domain/calculator';
 import { CashbackService } from '../cashback/cashback.service';
 import { cashbackSteps, monitorUrl, plannerRates } from '../domain/cashback';
 import { Injectable, NotFoundException } from '@nestjs/common';
@@ -6,7 +7,7 @@ import { PrismaService } from '../common/prisma.service';
 import { RecommendationsService } from '../recommendations/recommendations.service';
 import { WalletService } from '../wallet/wallet.service';
 import { BenefitsService } from '../portfolio/benefits';
-import { addMonths } from '../domain/dates';
+import { addMonths, niceDay } from '../domain/dates';
 import { hintForItem, isProtectedDurablesPurchase, merchantExclusionFor, parseShoppingInput } from '../domain/item-category';
 import { resolveMerchant } from '../domain/merchant-resolve';
 import { offerValueCents } from '../domain/offer-engine';
@@ -196,17 +197,17 @@ export class OfferAnalysisService {
       const r = rankedBy.get(wc.id);
       if (!r) continue;
       const k = wc.card;
-      if (!wc.bonusEarned && k.bonusSpendCents && k.bonusPoints && wc.approvedAt && k.bonusMonths) {
+      if (!wc.bonusEarned && wc.cardholder !== 'AUTHORIZED_USER' && k.bonusSpendCents && k.bonusPoints && wc.approvedAt && k.bonusMonths) {
         const deadline = addMonths(wc.approvedAt, k.bonusMonths);
         const remaining = k.bonusSpendCents - wc.bonusSpendCents;
         if (deadline.getTime() >= at.getTime() && remaining > 0) bonuses.push({ walletCardId: wc.id, requiredCents: k.bonusSpendCents, remainingCents: remaining, bonusValueCents: Math.round(k.bonusPoints * r.centsPerPoint), deadline });
       }
-      const fee = wc.annualFeeOverrideCents ?? k.annualFeeCents;
+      const fee = annualFee(wc);
       if (fee > 0 && wc.approvedAt) {
         const next = new Date(Date.UTC(at.getUTCFullYear(), wc.approvedAt.getUTCMonth(), wc.approvedAt.getUTCDate()));
         if (next.getTime() < at.getTime()) next.setUTCFullYear(next.getUTCFullYear() + 1);
         const days = Math.round((next.getTime() - at.getTime()) / DAY);
-        if (days >= 0 && days <= 30) notes.push({ walletCardId: wc.id, message: `${r.name}'s annual fee of $${(fee / 100).toFixed(0)} posts around ${next.toISOString().slice(0, 10)}; decide whether to keep the card before using it for a large purchase.` });
+        if (days >= 0 && days <= 30) notes.push({ walletCardId: wc.id, message: `${r.name}'s annual fee of $${(fee / 100).toFixed(0)} posts around ${niceDay(next)}; decide whether to keep the card before using it for a large purchase.` });
       }
     }
     const pointCards = wcs.filter((c) => !c.card.currency.isCash);

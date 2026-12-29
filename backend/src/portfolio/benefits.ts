@@ -552,7 +552,7 @@ export class BenefitsService {
     const b = await this.owned(userId, id);
     const usedOn = dto.usedOn ? new Date(dto.usedOn) : now;
     if (usedOn.getTime() > now.getTime() + 86_400_000)
-      throw new BadRequestException("usedOn cannot be in the future");
+      throw new BadRequestException("The date of use cannot be in the future.");
     const window = periodContaining(b, b.walletCard.approvedAt, usedOn);
     const already = b.usages
       .filter((u) => u.periodStart.getTime() === window.start.getTime())

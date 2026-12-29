@@ -7,6 +7,7 @@
  * purchase-plan/3 adds Shopping Mode v3: protection/extended-warranty scoring on durable goods,
  * explicit bestLoyaltyProgram output, and Visa/category exclusion awareness.
  */
+import { niceDay } from './dates';
 import { buildStack, StackComponent, StackResult } from './offer-stack';
 import { confidenceCap } from './offer-import';
 import { eligibilityState, OfferTerms, offerValueCents } from './offer-engine';
@@ -246,8 +247,8 @@ function makePlan(kind: Plan['kind'], legs: Array<{ c: Candidate; amount: number
       if (cents <= 0) continue;
       room -= cents;
       comps.push({ kind: 'BENEFIT_CREDIT', label: cr.title, cents, confidence: cr.confidence, evidence: `benefit credit "${cr.title}" on ${who}` });
-      evidence.push(`benefit credit: ${who} — ${cr.title}, ${usd(cr.remainingCents)} unused${cr.expiresOn ? `, period ends ${cr.expiresOn.toISOString().slice(0, 10)}` : ''}`);
-      justification.push(`Your unused "${cr.title}" on ${who} covers ${usd(cents)}${cr.expiresOn ? ` (use it by ${cr.expiresOn.toISOString().slice(0, 10)})` : ''}.`);
+      evidence.push(`benefit credit: ${who} — ${cr.title}, ${usd(cr.remainingCents)} unused${cr.expiresOn ? `, period ends ${niceDay(cr.expiresOn)}` : ''}`);
+      justification.push(`Your unused "${cr.title}" on ${who} covers ${usd(cents)}${cr.expiresOn ? ` (use it by ${niceDay(cr.expiresOn)})` : ''}.`);
     }
     // a welcome bonus still to earn: the spend counts toward it
     for (const b of (input.bonuses ?? []).filter((x) => x.walletCardId === l.c.card.walletCardId)) {
@@ -255,9 +256,9 @@ function makePlan(kind: Plan['kind'], legs: Array<{ c: Candidate; amount: number
       const cents = b.requiredCents > 0 ? Math.round((b.bonusValueCents * applied) / b.requiredCents) : 0;
       if (applied <= 0 || cents <= 0) continue;
       comps.push({ kind: 'BONUS_PROGRESS', label: `welcome bonus progress on ${l.c.card.cardName}`, cents, confidence: 70, evidence: `bonus needs ${usd(b.requiredCents)}, ${usd(b.remainingCents)} still to spend` });
-      evidence.push(`welcome bonus: ${who} — ${usd(b.remainingCents)} of ${usd(b.requiredCents)} still to spend${b.deadline ? ` by ${b.deadline.toISOString().slice(0, 10)}` : ''}`);
+      evidence.push(`welcome bonus: ${who} — ${usd(b.remainingCents)} of ${usd(b.requiredCents)} still to spend${b.deadline ? ` by ${niceDay(b.deadline)}` : ''}`);
       justification.push(`This ${usd(applied)} counts toward ${who}'s welcome bonus (${usd(Math.max(0, b.remainingCents - applied))} left after it), worth about ${usd(cents)} of the bonus.`);
-      if (b.deadline && (b.deadline.getTime() - input.now.getTime()) / 86_400_000 <= 30) warnings.push(`${who}'s welcome bonus spend window ends ${b.deadline.toISOString().slice(0, 10)}.`);
+      if (b.deadline && (b.deadline.getTime() - input.now.getTime()) / 86_400_000 <= 30) warnings.push(`${who}'s welcome bonus spend window ends ${niceDay(b.deadline)}.`);
     }
     // points transferred to the best partner are worth more than their plain value: shown apart from the expected return
     const t = (input.transfers ?? []).find((x) => x.walletCardId === l.c.card.walletCardId);
@@ -281,7 +282,7 @@ function makePlan(kind: Plan['kind'], legs: Array<{ c: Candidate; amount: number
     const cents = Math.min(cert.valueCents, biggest);
     if (cents > 0) {
       comps.push({ kind: 'CERTIFICATE', label: cert.name, cents, confidence: cert.confidence, evidence: `certificate "${cert.name}"${cert.member ? ` held by ${cert.member}` : ''}` });
-      evidence.push(`certificate: ${cert.name}${cert.member ? ` (${cert.member})` : ''}, worth about ${usd(cert.valueCents)}${cert.expiresAt ? `, expires ${cert.expiresAt.toISOString().slice(0, 10)}` : ''}`);
+      evidence.push(`certificate: ${cert.name}${cert.member ? ` (${cert.member})` : ''}, worth about ${usd(cert.valueCents)}${cert.expiresAt ? `, expires ${niceDay(cert.expiresAt)}` : ''}`);
       justification.push(`${cert.member ? `${cert.member}'s` : 'Your'} certificate "${cert.name}" is worth about ${usd(cents)} here.`);
       actions.push(`Redeem "${cert.name}" for this purchase before paying.`);
     }

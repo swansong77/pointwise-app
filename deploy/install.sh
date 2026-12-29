@@ -196,7 +196,7 @@ if [ "$NEW_ENV" = "1" ]; then
 fi
 echo
 echo "Next: open the address above and follow docs/guides/02-self-host-install.md, part 5 (first sign-in)."
-echo "LoyaltySync and BenefitSync are on: members connect loyalty programs and card issuers in Settings → Integrations"
+echo "LoyaltySync and BenefitSync are on: members connect loyalty programs and card issuers in Settings → Connections"
 echo "(they sign in on the services' own pages at $(env_get PW_PUBLIC_URL)/loyaltysync/ and /benefitsync/; PointWise never sees a password)."
 if [ "$(env_get PW_ACCESS)" = "hybrid" ]; then
   echo "Home network: point $(env_get PW_TAILSCALE_HOST) at $(lan_ip) in your router or Pi-hole DNS (docs/guides/09-home-server.md)."

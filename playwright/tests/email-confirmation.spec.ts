@@ -1,22 +1,17 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { ADMIN, apiRegister, uiLogin, uniqueEmail } from './helpers';
 
-/** Security phase 2 (M-2): the confirmation email reaches MailHog, its link confirms the address, and the administrator's override. */
-const MAILHOG = process.env.MAILHOG_URL ?? 'http://mailhog:8025';
+/** Security phase 2 (M-2): the confirmation email reaches Mailpit, its link confirms the address, and the administrator's override. */
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 
-/** The confirmation link from the newest message to `to`, decoding quoted-printable or base64 bodies. */
+/** The confirmation link from the newest message to `to`. */
 async function confirmationLink(request: APIRequestContext, to: string): Promise<string> {
   for (let i = 0; i < 20; i++) {
-    const res = await request.get(`${MAILHOG}/api/v2/search?kind=to&query=${encodeURIComponent(to)}`);
-    const items = ((await res.json()) as { items: Array<{ Content: { Body: string; Headers: Record<string, string[]> } }> }).items;
-    if (items.length) {
-      const c = items[0].Content;
-      const enc = (c.Headers['Content-Transfer-Encoding']?.[0] ?? '').toLowerCase();
-      const text =
-        enc === 'base64'
-          ? Buffer.from(c.Body, 'base64').toString('utf8')
-          : c.Body.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-      const m = /\/verify-email\?token=[\w-]+/.exec(text);
+    const res = await request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`);
+    const { messages } = (await res.json()) as { messages: Array<{ ID: string }> };
+    if (messages.length) {
+      const mail = (await (await request.get(`${MAILPIT}/api/v1/message/${messages[0].ID}`)).json()) as { Text: string; HTML: string };
+      const m = /\/verify-email\?token=[\w-]+/.exec(`${mail.Text}\n${mail.HTML}`);
       if (m) return m[0];
     }
     await new Promise((r) => setTimeout(r, 500));

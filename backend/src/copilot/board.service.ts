@@ -105,7 +105,7 @@ export class BoardService {
     }));
     const bySlug = new Map(ctx.cards.map((c) => [c.id, c]));
     const picks: GovPick[] = householdNextCards(ctx.cards, ctx.applicants, ctx.household, ctx.spend.lines, ctx.opt, 2).members.flatMap((m) =>
-      m.top.map((s) => ({ member: m.member, profileId: m.profileId, card: s.name, slug: s.slug, firstYearCents: s.firstYearValueCents, longTermCents: s.longTermValueCents, usesSlot: s.five24.countsToward && s.five24.slotCostCents > 0, elevated: !!bySlug.get(s.cardId)?.offerElevated, business: false })),
+      m.top.map((s) => ({ member: m.member, profileId: m.profileId, card: s.name, slug: s.slug, score: s.score, firstYearCents: s.firstYearValueCents, longTermCents: s.longTermValueCents, usesSlot: s.five24.countsToward && s.five24.slotCostCents > 0, elevated: !!bySlug.get(s.cardId)?.offerElevated, business: false })),
     );
     // business cards are ranked for members who run a business; they usually do not use a 5/24 slot
     const businessCards = ctx.cards.filter((c) => c.type === 'BUSINESS');
@@ -113,7 +113,7 @@ export class BoardService {
       const a = ctx.applicants.find((x) => x.profileId === b.id);
       if (!a || !businessCards.length) continue;
       const top = rankCandidates(businessCards, a, ctx.household, ctx.spend.lines, ctx.opt).find((s) => s.eligible);
-      if (top) picks.push({ member: a.nickname, profileId: a.profileId, card: top.name, slug: top.slug, firstYearCents: top.firstYearValueCents, longTermCents: top.longTermValueCents, usesSlot: top.five24.countsToward && top.five24.slotCostCents > 0, elevated: !!bySlug.get(top.cardId)?.offerElevated, business: true });
+      if (top) picks.push({ member: a.nickname, profileId: a.profileId, card: top.name, slug: top.slug, score: top.score, firstYearCents: top.firstYearValueCents, longTermCents: top.longTermValueCents, usesSlot: top.five24.countsToward && top.five24.slotCostCents > 0, elevated: !!bySlug.get(top.cardId)?.offerElevated, business: true });
     }
     return governance(members, picks, now);
   }

@@ -38,7 +38,7 @@ describe('offer automation helpers', () => {
   it('knows when a sync is finished and what can be added', () => {
     expect(syncFinished(undefined)).toBe(true);
     expect(syncFinished({ runs: [], done: false })).toBe(false);
-    expect(progressLine({ processed: 2, found: 14, added: 3, errors: 1, warnings: 0 }, 3)).toBe('2 of 3 account(s) processed · 14 offer(s) found · 3 added · 1 error(s) · 0 warning(s)');
+    expect(progressLine({ processed: 2, found: 14, added: 3, errors: 1, warnings: 0 }, 3)).toBe('2 of 3 accounts processed · 14 offers found · 3 added · 1 error · 0 warnings');
     expect(actionable({ status: 'AVAILABLE', decision: 'RECOMMENDED' })).toBe(true);
     expect(actionable({ status: 'AVAILABLE', decision: 'IGNORED' })).toBe(false);
     expect(actionable({ status: 'ENROLLED', decision: 'ENROLLED' })).toBe(false);

@@ -3,6 +3,7 @@
  * benefits, 5/24 and the household. Nothing here changes anything; the numbers come from the engines the planner already uses and every
  * outcome lists what it assumed and what could go wrong. "Cancel", "apply" and "transfer" are only ever analysed, never done.
  */
+import { niceDay } from './dates';
 import type { Understanding } from './query-understanding';
 
 export const WHATIF_VERSION = 'what-if/1';
@@ -193,7 +194,7 @@ export function waitOutcome(args: { days: number; now: Date; members: WaitMember
     version: WHATIF_VERSION,
     scenario: 'WAIT',
     title: `What if you wait ${span}?`,
-    summary: `Waiting ${span} (until ${day(later)}): ${parts.join('; ')}.`,
+    summary: `Waiting ${span} (until ${niceDay(later)}): ${parts.join('; ')}.`,
     verdict,
     recommendation: lostCents > 0 ? `Use what expires first (${lost[0].label}), then wait if you are holding a slot for a better card.` : slotsOpened ? 'Waiting costs nothing you would otherwise use, so it is a reasonable choice.' : 'Waiting changes little; decide on the card itself.',
     deltas,

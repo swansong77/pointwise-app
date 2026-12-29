@@ -174,7 +174,7 @@ describe('backup format', () => {
     const short = new DigestBook();
     short.add('A', rowLine('A', { id: 1 }));
     short.ensure('B');
-    expect(manifestProblems(short.result(), manifest, ['A', 'B'])[0]).toMatch(/says 2 row\(s\), the file has 1/);
+    expect(manifestProblems(short.result(), manifest, ['A', 'B'])[0]).toMatch(/says 2 rows, the file has 1/);
     expect(manifestProblems({}, manifest, ['A', 'B', 'C']).join('|')).toMatch(/C is missing from the manifest/);
     expect(manifestProblems(digests, { ...manifest, totalRows: 5 }, ['A', 'B']).join('|')).toMatch(/manifest total/);
     expect(manifestProblems(digests, manifest, ['A']).join('|')).toMatch(/B is in the manifest but not in the header/);

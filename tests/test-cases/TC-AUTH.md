@@ -20,7 +20,7 @@
 | TC-AUTH-16 | NEG | Tampered JWT | — | Bearer 'garbage' | 401 | P0 | Critical | ✅ INT |
 | TC-AUTH-17 | SEC | Open redirect via callbackUrl | Registered user | /login?callbackUrl=https://evil.example | After login lands on /dashboard | P0 | Critical | ✅ PW-AUTH-06, vitest |
 | TC-AUTH-18 | POS | callbackUrl honoured for internal path | Registered | Visit /offers anonymously, login | Lands on /offers | P1 | Minor | ✅ PW-AUTH-06 |
-| TC-AUTH-19 | POS | Forgot password (existing) | Registered | Submit email on /forgot-password | Same confirmation; email in MailHog with 1-hour link | P1 | Major | 🟡 eligible |
+| TC-AUTH-19 | POS | Forgot password (existing) | Registered | Submit email on /forgot-password | Same confirmation; email in Mailpit with 1-hour link | P1 | Major | 🟡 eligible |
 | TC-AUTH-20 | NEG | Forgot password (unknown) | — | Submit unknown email | Identical confirmation (202) | P1 | Major | ✅ PW-AUTH-07, INT |
 | TC-AUTH-21 | NEG | Reset with invalid/expired token | — | POST reset-password bad token | 401 | P1 | Major | ✅ INT, auth.service.spec |
 | TC-AUTH-22 | POS | Reset password revokes sessions | Valid token | Reset; use old refresh token | Old sessions 401 | P1 | Critical | ✅ auth.service.spec |

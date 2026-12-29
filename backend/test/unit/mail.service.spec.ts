@@ -12,9 +12,9 @@ describe('TC-MAIL: how the server reaches its mail provider', () => {
     create.mockReturnValue({ sendMail: jest.fn().mockResolvedValue({}) });
   });
 
-  it('local development talks to MailHog: no login, no TLS', () => {
-    new MailService(cfg({ SMTP_HOST: 'mailhog', SMTP_PORT: '1025', NODE_ENV: 'development' }));
-    expect(create).toHaveBeenCalledWith({ host: 'mailhog', port: 1025, secure: false, ignoreTLS: true });
+  it('local development talks to Mailpit: no login, no TLS', () => {
+    new MailService(cfg({ SMTP_HOST: 'mailpit', SMTP_PORT: '1025', NODE_ENV: 'development' }));
+    expect(create).toHaveBeenCalledWith({ host: 'mailpit', port: 1025, secure: false, ignoreTLS: true });
   });
 
   it('a real provider on 587: login, and the connection upgrades with STARTTLS (TLS is not ignored in production)', () => {

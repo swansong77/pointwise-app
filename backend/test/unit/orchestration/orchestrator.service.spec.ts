@@ -31,14 +31,14 @@ function build(models: Array<{ kind: string; name?: string }>, opts: { consent?:
   services.offers = offers as never;
   const loyalty = {
     valuation: jest.fn().mockResolvedValue({ currentCents: 500_000, potentialCents: 520_000, atRiskCents: 40_000, expiredCents: 8_000, recoveredCents: 30_000 }),
-    expirations: jest.fn().mockResolvedValue({ items: [{ program: "American Airlines", message: "120,000 miles at risk of expiration in American Airlines: 7 day(s) left.", prediction: { confidence: 50 } }] }),
+    expirations: jest.fn().mockResolvedValue({ items: [{ program: "American Airlines", message: "120,000 miles at risk of expiration in American Airlines: 7 days left.", prediction: { confidence: 50 } }] }),
     certificateIntelligence: jest.fn().mockResolvedValue([{ message: "You have a IHG Free Night expiring in 45 days. Potential value: $300.", urgency: "MEDIUM" }]),
     statuses: jest.fn().mockResolvedValue([{ current: true, member: "Me", view: { risk: "HIGH", headline: "Marriott Platinum: 76% there, needs 12 nights" } }]),
-    memberships: jest.fn().mockResolvedValue([{ member: "Me", view: { state: "EXPIRING", headline: "Global Entry expires in 46 day(s)." }, creditSuggestion: "Use the credit on Amex Platinum for renewal." }]),
+    memberships: jest.fn().mockResolvedValue([{ member: "Me", view: { state: "EXPIRING", headline: "Global Entry expires in 46 days." }, creditSuggestion: "Use the credit on Amex Platinum for renewal." }]),
     evaluateTrip: jest.fn().mockResolvedValue({ pointsEstimated: true, estimateNote: "Estimated.", options: [{ programName: "United MileagePlus", pointsNeeded: 170_000, shortfall: 0, reasons: ["Your balances fully cover this award."], warnings: [] }], certificates: [{ usable: true, name: "IHG Free Night", member: "Me", note: "Valid for the stay." }] }),
   };
   const loyaltyAuto = {
-    audit: jest.fn().mockResolvedValue({ questions: [{ question: "What loyalty assets are expiring next?", answer: "Test Air: 25,000 miles in 12 day(s) (confidence 80%)." }, { question: "What accounts have not refreshed recently?", answer: "1: Test Stay (Me)." }] }),
+    audit: jest.fn().mockResolvedValue({ questions: [{ question: "What loyalty assets are expiring next?", answer: "Test Air: 25,000 miles in 12 days (confidence 80%)." }, { question: "What accounts have not refreshed recently?", answer: "1: Test Stay (Me)." }] }),
     health: jest.fn().mockResolvedValue({ household: { score: 72, label: "NEEDS_ATTENTION", reasons: ["Test Stay is the weakest account (40)"] } }),
   };
   const chat = jest.fn().mockResolvedValue({ response: { text: "Narrated text" } });
@@ -160,7 +160,7 @@ describe("TC-ORC: offer workflows", () => {
     expect(offers.plan).toHaveBeenCalledWith("u1", { merchantText: "Hilton", amountCents: 120_000 }, expect.any(Date));
     expect(r.answer).toMatch(/Best: Card A \(Me\) for \$1200\.00 .* expected return \$124\.00/);
     expect(r.answer).toMatch(/Do first: Activate "Hilton \$100 back"/);
-    expect(r.answer).toMatch(/Evidence: 1 item\(s\)/);
+    expect(r.answer).toMatch(/Evidence: 1 item/);
   });
   it("purchase-plan without a merchant and amount fails cleanly", async () => {
     const { svc } = build([]);
@@ -174,8 +174,8 @@ describe("TC-ORC: offer workflows", () => {
     expect(r.status).toBe("COMPLETED");
     expect(r.steps.map((s) => s.id)).toEqual(["opportunities", "missed", "audit"]);
     expect(r.steps.map((s) => s.agent)).toEqual(["offer-discovery", "merchant-intelligence", "offer-audit"]);
-    expect(r.answer).toMatch(/Hilton: score 82\/100, \$60\.00 expected, 4 day\(s\) left \(confidence 75%\)/);
-    expect(r.answer).toMatch(/Missed in the last year: \$100\.00 across 1 offer\(s\); the biggest was Hilton \(not activated\)/);
+    expect(r.answer).toMatch(/Hilton: score 82\/100, \$60\.00 expected, 4 days left \(confidence 75%\)/);
+    expect(r.answer).toMatch(/Missed in the last year: \$100\.00 across 1 offer; the biggest was Hilton \(not activated\)/);
     expect(r.answer).toMatch(/Audit trail, last 30 days: 2 recommended/);
   });
   it("lists the four workflows", () => {
@@ -194,7 +194,7 @@ describe("TC-ORC: loyalty workflows", () => {
     expect(r.answer).toMatch(/120,000 miles at risk of expiration in American Airlines.*confidence 50%/);
     expect(r.answer).toMatch(/IHG Free Night expiring in 45 days/);
     expect(r.answer).toMatch(/Marriott Platinum: 76% there, needs 12 nights/);
-    expect(r.answer).toMatch(/Global Entry expires in 46 day\(s\)\. Use the credit on Amex Platinum/);
+    expect(r.answer).toMatch(/Global Entry expires in 46 days\. Use the credit on Amex Platinum/);
     expect(r.answer).toMatch(/confirm with the program/);
   });
   it("award-trip evaluates once, names the best program, notes the estimate and usable certificates", async () => {
@@ -231,7 +231,7 @@ describe("TC-ORC: loyalty audit workflow", () => {
     expect(r.steps.map((s) => [s.id, s.agent, s.engine])).toEqual([["audit", "loyalty-audit", "loyalty-audit/1"], ["health", "refresh-health", "loyalty-health/1"]]);
     expect(loyaltyAuto.audit).toHaveBeenCalledWith("u1", [], expect.any(Date));
     expect(r.answer).toMatch(/^Loyalty health: 72\/100 \(needs attention\)\. Test Stay is the weakest account \(40\)\./);
-    expect(r.answer).toMatch(/What loyalty assets are expiring next\? Test Air: 25,000 miles in 12 day\(s\)/);
+    expect(r.answer).toMatch(/What loyalty assets are expiring next\? Test Air: 25,000 miles in 12 days/);
     expect(r.answer).toMatch(/What accounts have not refreshed recently\? 1: Test Stay \(Me\)\./);
     expect(r.answer).toMatch(/confirm with the program/);
   });

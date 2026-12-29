@@ -48,7 +48,7 @@ test('the owner invites a member, who joins through the link and sees only their
   await expect(m.getByRole('heading', { name: 'Welcome, Riley' })).toBeVisible();
   await axe(m);
   const email = uniqueEmail('riley');
-  await m.getByLabel('Your e-mail').fill(email);
+  await m.getByLabel('Your email').fill(email);
   await m.getByLabel('Choose a password').fill('short');
   await m.getByRole('button', { name: 'Create my sign-in' }).click();
   await expect(m.getByText(/at least 10 characters/i).first()).toBeVisible();

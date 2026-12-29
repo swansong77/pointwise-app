@@ -4,6 +4,7 @@
  * briefings so the same page can show it, but it needs no AI and calls no model. It never suggests applying, transferring, booking or
  * cancelling anything.
  */
+import { niceDay } from './dates';
 import { BRIEF_VERSION, BriefLine, BriefSection, Briefing, periodKey } from './copilot-brief';
 
 export const MEMBER_BRIEF_KINDS = ['DAILY', 'WEEKLY'] as const;
@@ -12,7 +13,7 @@ export type MemberBriefKind = (typeof MEMBER_BRIEF_KINDS)[number];
 export interface MemberBriefInput {
   /** the member's first name, used in the headline only */
   name: string;
-  benefits: Array<{ name: string; card: string; remainingCents: number; daysLeft: number }>;
+  benefits: Array<{ name: string; card: string; remainingCents: number; daysLeft: number; lastDay: Date }>;
   offers: Array<{ title: string; card: string; daysLeft: number; valueCents: number | null }>;
   loyalty: Array<{ name: string; balance: number; expiresInDays: number | null }>;
   certificates: Array<{ name: string; daysLeft: number }>;
@@ -44,7 +45,7 @@ export function memberBrief(kind: MemberBriefKind, i: MemberBriefInput, now: Dat
 
   for (const b of i.benefits.filter((x) => x.remainingCents > 0).sort((a, c) => a.daysLeft - c.daysLeft)) {
     const text = `${b.name}: ${usd(b.remainingCents)} left on ${b.card}`;
-    push(b.daysLeft, { text, detail: `Use it ${inDays(b.daysLeft)}.`, tone: 'urgent', valueCents: b.remainingCents, href: '/my' }, { text, detail: `Resets ${inDays(b.daysLeft)}.`, tone: 'warn', valueCents: b.remainingCents, href: '/my' });
+    push(b.daysLeft, { text, detail: `Use it by ${niceDay(b.lastDay)}.`, tone: 'urgent', valueCents: b.remainingCents, href: '/my' }, { text, detail: `Resets ${inDays(b.daysLeft)}.`, tone: 'warn', valueCents: b.remainingCents, href: '/my' });
   }
   for (const o of i.offers.sort((a, c) => a.daysLeft - c.daysLeft)) {
     const text = `${o.title} on ${o.card}`;

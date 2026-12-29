@@ -11,7 +11,7 @@ describe('TC-MBRIEF-DOM: a member briefing', () => {
     expect(memberBrief('DAILY', EMPTY, NOW)).toBeNull();
     expect(memberBrief('WEEKLY', EMPTY, NOW)).toBeNull();
     // far-off items are not worth a daily
-    expect(memberBrief('DAILY', { ...EMPTY, benefits: [{ name: 'Travel credit', card: 'Gold', remainingCents: 5000, daysLeft: 90 }] }, NOW)).toBeNull();
+    expect(memberBrief('DAILY', { ...EMPTY, benefits: [{ name: 'Travel credit', card: 'Gold', remainingCents: 5000, daysLeft: 90, lastDay: new Date(NOW.getTime() + 89 * 86_400_000) }] }, NOW)).toBeNull();
   });
 
   it('puts what is due now first, then what is coming, then fees and bonuses', () => {
@@ -20,9 +20,9 @@ describe('TC-MBRIEF-DOM: a member briefing', () => {
       {
         ...EMPTY,
         benefits: [
-          { name: 'Dining credit', card: 'Gold', remainingCents: 2500, daysLeft: 2 },
-          { name: 'Travel credit', card: 'Gold', remainingCents: 30000, daysLeft: 10 },
-          { name: 'Used up', card: 'Gold', remainingCents: 0, daysLeft: 1 },
+          { name: 'Dining credit', card: 'Gold', remainingCents: 2500, daysLeft: 2, lastDay: new Date(NOW.getTime() + 1 * 86_400_000) },
+          { name: 'Travel credit', card: 'Gold', remainingCents: 30000, daysLeft: 10, lastDay: new Date(NOW.getTime() + 9 * 86_400_000) },
+          { name: 'Used up', card: 'Gold', remainingCents: 0, daysLeft: 1, lastDay: new Date(NOW.getTime() + 0 * 86_400_000) },
         ],
         offers: [{ title: 'Hilton $100', card: 'Gold', daysLeft: 1, valueCents: 10000 }],
         renewals: [{ name: 'Gold Card', daysUntil: 5, feeCents: 25000 }],
@@ -33,6 +33,7 @@ describe('TC-MBRIEF-DOM: a member briefing', () => {
     expect(b.kind).toBe('DAILY');
     expect(b.periodKey).toBe('2026-12-07');
     expect(lines(b, 'today').map((l) => l.text)).toEqual(['Hilton $100 on Gold', 'Dining credit: $25 left on Gold']);
+    expect(lines(b, 'today')[1].detail).toBe('Use it by Dec 8, 2026.');
     expect(lines(b, 'today').every((l) => l.tone === 'urgent')).toBe(true);
     expect(lines(b, 'soon').map((l) => l.text)).toEqual(['Travel credit: $300 left on Gold']);
     expect(lines(b, 'money').map((l) => l.text)).toEqual(['Gold Card renews in 5 days', 'Welcome bonus at risk: Gold Card']);

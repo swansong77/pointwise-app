@@ -34,7 +34,7 @@ export class MemberDto {
   @ApiPropertyOptional({ enum: CardholderRelationship, default: 'OTHER' }) @IsOptional() @IsEnum(CardholderRelationship)
   relationship?: CardholderRelationship;
   @ApiPropertyOptional() @IsOptional() @IsEmail() email?: string;
-  @ApiPropertyOptional({ type: [String], description: "Other addresses this member's mail arrives at (up to 5), so a forwarded loyalty e-mail can be matched to them" })
+  @ApiPropertyOptional({ type: [String], description: "Other addresses this member's mail arrives at (up to 5), so a forwarded loyalty email can be matched to them" })
   @IsOptional() @IsArray() @ArrayMaxSize(5) @IsEmail({}, { each: true }) emailAliases?: string[];
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1900) @Max(2100) birthYear?: number;
   @ApiPropertyOptional({ enum: CreditBand, nullable: true, description: 'Self-reported credit score band (optional; used only by the next-card scorer, never sent to an AI provider)' })
@@ -227,7 +227,7 @@ export class HouseholdsService {
   }
 
   /**
-   * A one-time link the owner shares (and, when the member has an address on file and mail is configured, e-mails).
+   * A one-time link the owner shares (and, when the member has an address on file and mail is configured, emails).
    * The token is returned once; only its hash is stored. A new invite replaces any open one.
    */
   async invite(userId: string, id: string) {

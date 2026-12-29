@@ -1,3 +1,4 @@
+import { counted } from '../domain/words';
 import { capturedAt } from '../domain/captured-at';
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { OfferEventType, Prisma } from '@prisma/client';
@@ -486,7 +487,7 @@ export class OfferAutomationService {
     if (!account) return null;
     const r = await this.ingestSnapshot(userId, { accountId: account.id, text }, 'EMAIL');
     if (!r.accepted) return null;
-    return `offer email read: ${r.found} offer(s), ${r.added} new`;
+    return `offer email read: ${counted(r.found, 'offer')}, ${r.added} new`;
   }
 
   /** Resolves an existing offer account by explicit accountId or by issuer name/aliases + optional household member. */

@@ -60,7 +60,7 @@ export class NotificationsService {
    * Idempotent create: (userId, dedupeKey) is unique so scheduled jobs can re-run safely.
    *
    * With Quiet Mode on, a notification that is not critical (see `notification-severity.ts`) is stored as held: it is not counted as
-   * unread, not e-mailed, and the executive briefing reports it. Critical ones, reminders and the briefings themselves go out at once.
+   * unread, not emailed, and the executive briefing reports it. Critical ones, reminders and the briefings themselves go out at once.
    */
   async notify(userId: string, type: NotificationType, title: string, body: string, link?: string, dedupeKey?: string, opts: { profileId?: string | null } = {}) {
     if (!opts.profileId) return this.store(userId, type, title, body, link, dedupeKey);

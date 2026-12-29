@@ -25,14 +25,14 @@ describe('TC-TRAVEL: flights', () => {
     const r = route('Flight to Hawaii next month');
     const step = r.steps.find((s) => s.tool === 'plan_award_trip')!;
     expect(step.input).toEqual({ destination: 'Hawaii', dateFrom: '2026-12-01', dateTo: '2026-12-08', cabin: 'ECONOMY' });
-    expect(r.assumptions).toEqual(['Assumed a 7-day trip starting 2026-12-01; give exact dates for an exact answer.', 'Assumed economy; say "business class" or "first class" to change it.']);
+    expect(r.assumptions).toEqual(['Assumed a 7-day trip starting Dec 1, 2026; give exact dates for an exact answer.', 'Assumed economy; say "business class" or "first class" to change it.']);
     expect(r.steps.map((s) => s.tool)).toEqual(['plan_award_trip', 'best_card_for', 'get_loyalty_summary', 'get_transfer_bonuses']);
     expect(r.title).toBe('Flight to Hawaii');
   });
   it('a named cabin is not assumed, and a month rolls to next year when it has passed', () => {
     const r = route('Business class to Seoul in January');
     expect(r.steps[0]).toMatchObject({ tool: 'plan_award_trip', input: { destination: 'Seoul', dateFrom: '2027-01-01', dateTo: '2027-01-08', cabin: 'BUSINESS' } });
-    expect(r.assumptions).toEqual(['Assumed a 7-day trip starting 2027-01-01; give exact dates for an exact answer.']);
+    expect(r.assumptions).toEqual(['Assumed a 7-day trip starting Jan 1, 2027; give exact dates for an exact answer.']);
   });
   it('a day and a number of nights give an exact trip with nothing assumed about its length', () => {
     const r = route('Fly business class to Tokyo December 15 for 10 nights');

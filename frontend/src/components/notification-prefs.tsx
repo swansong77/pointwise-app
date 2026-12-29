@@ -67,7 +67,7 @@ export function NotificationPrefs({ member = false }: { member?: boolean }) {
         </Field>
       </div>
       <p className="mt-3 text-xs text-slate-500">
-        Benefit alerts arrive before each credit resets: monthly credits 7 and 1 days ahead; quarterly 30/7/1; twice-yearly 60/30/7/1; yearly 90/60/30/7/1.
+        Benefit alerts arrive before each credit resets: monthly credits a week and a day ahead, and longer ones earlier too: quarterly from 30 days, twice-yearly from 60, yearly from 90.
       </p>
       <PushToggle enabled={prefs.data.benefitPush} onChange={(v) => save.mutate({ benefitPush: v })} />
       <ErrorText error={save.error} />

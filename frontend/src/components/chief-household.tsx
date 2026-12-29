@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Badge, Panel, Spinner } from '@/components/ui';
+import { Badge, Loading, Panel } from '@/components/ui';
 import { BAND_LABEL, BAND_TONE, HouseholdChiefData } from '@/lib/chief';
 import { money } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
@@ -31,9 +31,8 @@ function Actions({ items, empty }: { items: Action[]; empty: string }) {
 /** What each person in the household should do, who could be added as an authorized user, and which card is best for what you spend most on. */
 export function ChiefHousehold() {
   const q = useAuthedQuery<HouseholdChiefData>(['chief', 'household'], '/chief/household');
-  if (q.isLoading) return <Spinner label="Looking at the household" />;
+  if (!q.data) return <Loading q={q} label="Looking at the household" />;
   const h = q.data;
-  if (!h) return null;
   return (
     <Panel title="Household chief" data-testid="chief-household">
       <div id="household" />

@@ -28,7 +28,7 @@ When the same secret appears in two files, the values must match. `bash scripts/
 | `TZ` | no | `America/New_York` | Clock of every app service: logs, the default hour for scheduled syncs, dates the server renders. Use an IANA name, not an abbreviation such as `EDT`. The database and the job schedule stay on UTC |
 | `NODE_ENV` | no | `production` in Docker, `development` in `backend/.env` | Node.js mode |
 | `PORT` | no | `4000` | The API's port |
-| `APP_URL` | yes | `http://localhost:3000` | The web address used in e-mail links. Also the passkey origin |
+| `APP_URL` | yes | `http://localhost:3000` | The web address used in email links. Also the passkey origin |
 | `CORS_ORIGINS` | yes | `http://localhost:3000` | Browser origins allowed to call the API directly |
 | `API_INTERNAL_URL` | yes (web) | `http://localhost:4000`; in Docker `http://backend:4000` | Where the web app's server forwards `/api/v1/*` |
 | `NEXT_PUBLIC_API_URL` | no | `http://localhost:4000` (a build argument) | Baked into the web image at build time |
@@ -96,28 +96,28 @@ Run `bash start.sh --fresh-secrets` or `bash scripts/setup.sh` on a fresh machin
 | `BACKUP_INCLUDE_EPHEMERAL` | no | `false` | Also back up sessions and other short-lived rows |
 | `PW_PASSPHRASE` | CLI only | none | Passphrase for `pointwise-admin.js backup/restore` (`deploy/backup.sh`, `deploy/restore.sh`) |
 
-## Sign-in, e-mail and notifications
+## Sign-in, email and notifications
 
 | Variable | Required? | Default / example | Purpose |
 |---|---|---|---|
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | empty | "Sign in with Google" on the web app (NextAuth). A free OAuth client |
 | `APPLE_ID`, `APPLE_SECRET` | no | empty | "Sign in with Apple" |
-| `SMTP_HOST`, `SMTP_PORT` | yes (mail) | `mailhog`, `1025` in Docker; `localhost`, `1025` in `backend/.env` | Outgoing mail. In development everything goes to MailHog (http://localhost:8025) |
+| `SMTP_HOST`, `SMTP_PORT` | yes (mail) | `mailpit`, `1025` in Docker; `localhost`, `1025` in `backend/.env` | Outgoing mail. In development everything goes to Mailpit (http://localhost:8025) |
 | `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE` | no | empty, `false` | SMTP login; `SMTP_SECURE=true` for port 465 |
 | `MAIL_FROM` | no | `PointWise <no-reply@pointwise.local>` | Sender address |
 | `MAIL_DISABLED` | no | off (dev); `true` on a new server until SMTP is set | `true` sends no mail |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | no | empty | Web push. Generate them with `npx web-push generate-vapid-keys`; without them push is off |
 | `VAPID_SUBJECT` | no | `mailto:alerts@pointwise.local` | Push contact (`mailto:` or `https:`). An empty value uses the default |
 
-## Bank connections and alert e-mails (automatic capture)
+## Bank connections and alert emails (automatic capture)
 
 | Variable | Required? | Default / example | Purpose |
 |---|---|---|---|
 | `BANK_PROVIDER` | no | `none` | `plaid` turns on bank connections |
 | `PLAID_ENV`, `PLAID_CLIENT_ID`, `PLAID_SECRET` | with Plaid | `sandbox` | Plaid keys (sandbox keys are free) |
 | `PLAID_WEBHOOK_URL` | no | empty | Public HTTPS address of `/api/v1/connections/plaid/webhook`, so new transactions arrive without waiting for the daily sync |
-| `INBOUND_EMAIL_DOMAIN` | for alert e-mails | empty (off) | Domain of members' forwarding addresses (`u-<token>@domain`) |
-| `INBOUND_EMAIL_SECRET` | for alert e-mails | empty (off) | Shared secret your inbound mail provider sends in `X-Inbound-Secret` to `POST /api/v1/inbound/email` (at least 24 random characters) |
+| `INBOUND_EMAIL_DOMAIN` | for alert emails | empty (off) | Domain of members' forwarding addresses (`u-<token>@domain`) |
+| `INBOUND_EMAIL_SECRET` | for alert emails | empty (off) | Shared secret your inbound mail provider sends in `X-Inbound-Secret` to `POST /api/v1/inbound/email` (at least 24 random characters) |
 | `INBOUND_AUTHSERV_ID` | no | empty | The authserv-id your provider writes in `Authentication-Results`. Only that header's DKIM/DMARC verdict is trusted |
 | `INBOUND_EXTRA_SENDER_DOMAINS` | no | empty | Extra card-issuer sender domains (credit unions and similar) |
 | `MAILBOX_ALLOW_PRIVATE_HOSTS` | no | `false` | Development only: allow IMAP hosts on private networks (blocked to prevent SSRF) |
@@ -126,7 +126,7 @@ Run `bash start.sh --fresh-secrets` or `bash scripts/setup.sh` on a fresh machin
 | `SYNC_ORCHESTRATOR_ENABLED` | no | `true` | `false` stops the `sync-orchestrate` job from nudging channels (mailbox sync, PointWise Sync hints, bank sync). The sync status is still shown ([sync-orchestrator.md](architecture/sync-orchestrator.md)) |
 | `SYNC_ORCHESTRATOR_MAX_PER_RUN` | no | `50` | At most this many targets dispatched per run, across all households |
 
-To try alert e-mails locally:
+To try alert emails locally:
 
 1. Uncomment the `INBOUND_*` examples in `.env` (or `backend/.env`) and restart the API.
 2. Run `bash scripts/send-test-alert.sh`.
@@ -213,5 +213,5 @@ These appear only in a server's `.env` ([`deploy/production.env.example`](../dep
 
 | Variable | Used by | Purpose |
 |---|---|---|
-| `BASE_URL`, `API_URL`, `MAILHOG_URL` | Playwright and Cypress containers | Where the end-to-end tests find the web app, the API and MailHog |
+| `BASE_URL`, `API_URL`, `MAILPIT_URL` | Playwright and Cypress containers | Where the end-to-end tests find the web app, the API and Mailpit |
 | `PDF_DEBUG` | the API | Logs the PDF reader's internals |

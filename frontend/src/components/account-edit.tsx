@@ -137,8 +137,8 @@ function EditForm({ a }: { a: EditableAccount }) {
           <label className={clsx('flex cursor-pointer gap-2 rounded-lg border p-3 text-sm', f.emailUpdates ? 'border-brand-500 bg-brand-50' : 'border-slate-200')}>
             <input type="checkbox" checked={f.emailUpdates} onChange={(e) => set('emailUpdates', e.target.checked)} data-testid="email-updates" />
             <span>
-              <span className="block font-medium text-slate-900">Program e-mails</span>
-              <span className="block text-xs text-slate-600">Forwarded or mailbox e-mails update the balance, status and expiry too. An older e-mail never replaces a newer reading.</span>
+              <span className="block font-medium text-slate-900">Program emails</span>
+              <span className="block text-xs text-slate-600">Forwarded or mailbox emails update the balance, status and expiry too. An older email never replaces a newer reading.</span>
             </span>
           </label>
           <div className="rounded-lg border border-slate-200 p-3 text-sm">
@@ -261,14 +261,14 @@ function StoredSignIn({ accountId }: { accountId: string }) {
             <Button type="button" variant="ghost" onClick={() => setEditing(true)}>
               Replace
             </Button>
-            <Button type="button" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate(undefined, { onSuccess: () => setRevealed(null) })} data-testid="remove-signin">
+            <Button type="button" variant="ghost" loading={remove.isPending} onClick={() => window.confirm('Remove the saved sign-in for this account?') && remove.mutate(undefined, { onSuccess: () => setRevealed(null) })} data-testid="remove-signin">
               Remove sign-in
             </Button>
           </div>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Sign-in" htmlFor={`cred-login-${accountId}`} hint="Member number, user name or e-mail.">
+          <Field label="Sign-in" htmlFor={`cred-login-${accountId}`} hint="Member number, user name or email.">
             <Input id={`cred-login-${accountId}`} value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="off" />
           </Field>
           <Field label="Second field (optional)" htmlFor={`cred-login2-${accountId}`} hint="A last name or PIN, if the program asks.">

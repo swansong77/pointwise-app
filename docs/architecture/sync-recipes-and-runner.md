@@ -16,7 +16,7 @@ bash start.sh          # the whole stack (once)
 bash sync.sh setup     # pick your programs, turn each one on, pair this computer
 ```
 
-Then open PointWise → **Settings → Integrations** and connect each membership.
+Then open PointWise → **Settings → Connections** and connect each membership.
 
 The first time a program is read, a Chrome window opens on your Mac. Sign in there yourself, including any verification code. After that, the saved profile keeps you signed in.
 

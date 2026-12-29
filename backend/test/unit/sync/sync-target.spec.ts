@@ -77,6 +77,14 @@ describe('dispatch, backoff and failure', () => {
     expect(failed.actionText).toMatch(/IMAP timeout/);
   });
 
+  it('a mailbox read without trouble that had no mail about the account is not a failure', () => {
+    const quiet = mergeDispatch(due, { status: 'DUE', attempts: MAX_ATTEMPTS, lastAttemptAt: ago(2), lastError: null }, now);
+    expect([quiet.status, quiet.actionKind]).toEqual(['NEEDS_USER', 'OPEN_PAGE']);
+    expect(quiet.actionText).toMatch(/No email with a new balance/);
+    // a service that was asked and brought nothing still is
+    expect(mergeDispatch({ ...due, channel: 'SYNC_SERVICE' }, { status: 'DUE', attempts: MAX_ATTEMPTS, lastAttemptAt: ago(2), lastError: null }, now).status).toBe('FAILED');
+  });
+
   it('new data after the last attempt starts over', () => {
     const fresh = { ...due, lastSyncedAt: now };
     const m = mergeDispatch(fresh, { status: 'FAILED', attempts: MAX_ATTEMPTS, lastAttemptAt: ago(1), lastError: 'x' }, now);

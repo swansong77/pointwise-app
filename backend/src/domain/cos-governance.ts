@@ -1,3 +1,4 @@
+import { niceDay } from './dates';
 /**
  * Application governance (pure): where each member stands on 5/24, when the next slot opens, which application is worth making next,
  * who should make it, and which business or elevated-offer opportunities exist. It advises on timing; it never applies for anything.
@@ -23,6 +24,8 @@ export interface GovMember {
 }
 
 export interface GovPick {
+  /** the card scorer's rank: first year, long term, approval odds and the 5/24 slot */
+  score: number;
   member: string;
   profileId: string;
   card: string;
@@ -81,11 +84,11 @@ export function governance(members: GovMember[], picks: GovPick[], now: Date): G
   const personal = picks.filter((p) => !p.business);
 
   for (const m of members.filter((x) => !x.underLimit)) {
-    advice.push({ kind: 'WAIT', member: m.member, text: `${m.member}: wait${m.nextSlotAt ? ` until ${day(m.nextSlotAt)}` : ''} for Chase eligibility`, detail: `${m.member} is at ${m.count}/24, so Chase would likely decline a new personal card${m.nextSlotAt ? `. The next slot opens ${day(m.nextSlotAt)}` : ''}.`, valueCents: null, date: m.nextSlotAt ? day(m.nextSlotAt) : null });
+    advice.push({ kind: 'WAIT', member: m.member, text: `${m.member}: wait${m.nextSlotAt ? ` until ${niceDay(m.nextSlotAt)}` : ''} for Chase eligibility`, detail: `${m.member} is at ${m.count}/24, so Chase would likely decline a new personal card${m.nextSlotAt ? `. The next slot opens ${niceDay(m.nextSlotAt)}` : ''}.`, valueCents: null, date: m.nextSlotAt ? day(m.nextSlotAt) : null });
   }
 
-  // the best personal card across the household, and who should make the application
-  const best = [...personal].sort((a, b) => b.firstYearCents - a.firstYearCents)[0];
+  // the best personal card across the household, and who should make the application: ranked as Next Card and Copilot rank it
+  const best = [...personal].sort((a, b) => b.score - a.score || b.firstYearCents - a.firstYearCents || a.card.localeCompare(b.card))[0];
   if (best && best.firstYearCents > 0) {
     const owner = byMember.get(best.profileId);
     const sameCard = personal.filter((p) => p.slug === best.slug).sort((a, b) => b.firstYearCents - a.firstYearCents);

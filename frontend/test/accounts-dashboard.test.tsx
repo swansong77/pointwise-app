@@ -209,7 +209,7 @@ describe('Accounts dashboard', () => {
 });
 
 describe('Add New Person', () => {
-  it('adds a person with first and last name, and invites them by e-mail', async () => {
+  it('adds a person with first and last name, and invites them by email', async () => {
     stub((u, init) => {
       if (u.endsWith('/household/members') && init?.method === 'POST') return ok({ id: 'p9', nickname: 'Robin' }, 201);
       if (u.endsWith('/household/members/p9/invite')) return ok({ url: 'http://x/join/abc', emailed: true });
@@ -222,13 +222,13 @@ describe('Add New Person', () => {
     fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Doe' } });
     fireEvent.click(screen.getByTestId('person-invite'));
     expect(save.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('E-mail (optional)'), { target: { value: 'robin@example.test' } });
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'robin@example.test' } });
     fireEvent.click(save);
-    expect((await screen.findByTestId('add-person-done')).textContent).toContain('Robin was added and an invitation was e-mailed.');
+    expect((await screen.findByTestId('add-person-done')).textContent).toContain('Robin was added and an invitation was emailed.');
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/household/members'))?.body).toEqual({ firstName: 'Robin', lastName: 'Doe', email: 'robin@example.test' });
   });
 
-  it('shows the link when the invitation could not be e-mailed, adds without an invite, and closes on Escape', async () => {
+  it('shows the link when the invitation could not be emailed, adds without an invite, and closes on Escape', async () => {
     stub((u, init) => {
       if (u.endsWith('/household/members') && init?.method === 'POST') return ok({ id: 'p8', nickname: 'Lee' }, 201);
       if (u.endsWith('/invite')) return ok({ url: 'http://x/join/def', emailed: false });
@@ -237,7 +237,7 @@ describe('Add New Person', () => {
     const onClose = vi.fn();
     const { unmount } = wrap(<AddPersonDialog onClose={onClose} />);
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Lee' } });
-    fireEvent.change(screen.getByLabelText('E-mail (optional)'), { target: { value: 'lee@example.test' } });
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'lee@example.test' } });
     fireEvent.click(screen.getByTestId('person-invite'));
     fireEvent.click(screen.getByTestId('person-save'));
     expect((await screen.findByTestId('add-person-done')).textContent).toContain('http://x/join/def');
@@ -367,7 +367,7 @@ describe('Accounts dashboard: Refresh follows the account’s own sources', () =
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')).toMatchObject({ url: expect.stringContaining('/loyalty/accounts/h1'), body: { balance: 12345 } }));
   });
 
-  it('extension + e-mail: shows what the mailbox found for this account and the program to open', async () => {
+  it('extension + email: shows what the mailbox found for this account and the program to open', async () => {
     stub((u) => {
       if (u.includes('/retry'))
         return ok({
@@ -377,20 +377,20 @@ describe('Accounts dashboard: Refresh follows the account’s own sources', () =
           action: null,
           manualOnly: false,
           results: [
-            { source: 'MAILBOX', outcome: 'UPDATED', delta: 1250, message: 'Updated from e-mail (+1,250).' },
+            { source: 'MAILBOX', outcome: 'UPDATED', delta: 1250, message: 'Updated from email (+1,250).' },
             { source: 'EXTENSION', outcome: 'OPEN', message: 'Open Stay Club with the PointWise extension to update it.' },
           ],
           extension: { url: 'https://www.stayclub.example/account', program: 'Stay Club', autoLogin: false, storedSignIn: false },
-          message: 'Updated from e-mail (+1,250). Open Stay Club with the PointWise extension to update it.',
+          message: 'Updated from email (+1,250). Open Stay Club with the PointWise extension to update it.',
         });
       if (u.includes('/loyalty/dashboard/accounts')) return ok(one({ sources: { live: 'EXTENSION', email: true, signInStored: false } }));
       return null;
     });
     wrap(<AccountsDashboard />);
-    expect((await screen.findAllByTestId('row-sources'))[0].textContent).toBe('Extension + e-mail');
+    expect((await screen.findAllByTestId('row-sources'))[0].textContent).toBe('Extension + email');
     fireEvent.click(screen.getByTestId('refresh-row'));
     const lines = within(await screen.findByTestId('refresh-results')).getAllByRole('listitem');
-    expect(lines.map((l) => l.textContent)).toEqual(['E-mail: Updated from e-mail (+1,250).', 'Extension: Open Stay Club with the PointWise extension to update it.']);
+    expect(lines.map((l) => l.textContent)).toEqual(['Email: Updated from email (+1,250).', 'Extension: Open Stay Club with the PointWise extension to update it.']);
     expect(screen.getByTestId('open-program').textContent).toBe('Open Stay Club');
     expect(screen.getByTestId('open-program').getAttribute('href')).toBe('https://www.stayclub.example/account');
     expect(screen.getByTestId('refresh-note').textContent).not.toContain('Checked your mailbox');

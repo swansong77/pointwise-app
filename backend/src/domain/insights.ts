@@ -80,7 +80,7 @@ export function upcomingRenewals(
         walletCardId: wc.id,
         name: wc.nickname || wc.card.name,
         renewsAt,
-        daysUntil: daysBetween(startOfUtcDay(now), renewsAt),
+        daysUntil: daysBetween(startOfUtcDay(now), startOfUtcDay(renewsAt)),
         annualFeeCents: annualFee(wc),
       };
     })
@@ -107,6 +107,7 @@ export function bonusProgress(walletCards: DomainWalletCard[], now: Date = new D
     .filter(
       (wc) =>
         wc.status === 'APPROVED' &&
+        wc.cardholder !== 'AUTHORIZED_USER' && // only the account holder gets a welcome bonus
         wc.approvedAt &&
         wc.card.bonusSpendCents &&
         wc.card.bonusMonths,

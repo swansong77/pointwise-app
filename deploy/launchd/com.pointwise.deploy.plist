@@ -5,11 +5,11 @@
   <key>Label</key><string>com.pointwise.deploy</string>
   <key>ProgramArguments</key>
   <array><string>/bin/bash</string><string>@DIR@/deploy/deploy.sh</string><string>--if-changed</string></array>
-  <key>WorkingDirectory</key><string>@DIR@</string>
+  <key>WorkingDirectory</key><string>@HOME@</string>
   <key>EnvironmentVariables</key>
   <dict><key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
   <key>StartInterval</key><integer>600</integer>
-  <key>StandardOutPath</key><string>@DIR@/deploy-launchd.log</string>
-  <key>StandardErrorPath</key><string>@DIR@/deploy-launchd.log</string>
+  <key>StandardOutPath</key><string>@LOGS@/deploy.log</string>
+  <key>StandardErrorPath</key><string>@LOGS@/deploy.log</string>
 </dict>
 </plist>

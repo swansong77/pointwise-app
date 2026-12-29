@@ -287,7 +287,7 @@ export class CreditReportsService {
     }
     const openedOn = new Date(dto.openedOn);
     if (openedOn.getTime() > Date.now())
-      throw new BadRequestException("openedOn cannot be in the future");
+      throw new BadRequestException("The opening date cannot be in the future.");
     return this.prisma.creditReportAccount.create({
       data: {
         userId,

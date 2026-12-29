@@ -2,7 +2,7 @@
  * The redacted, pseudonymized view of a plan that may be shown to a model (ADR-004a). It is built field by field from the structured
  * facts (an allow-list: a field that is not copied here cannot appear), never from the prose, and then checked for leaks.
  *
- * Always absent: member names, e-mail addresses, card numbers and last four, account and login identifiers, statement lines,
+ * Always absent: member names, email addresses, card numbers and last four, account and login identifiers, statement lines,
  * addresses, birth years and free-text notes. Members become "Member A (spouse)"; amounts and balances are rounded; dates are days.
  */
 import { redactForModel } from '../ai/privacy';
@@ -46,7 +46,7 @@ export interface RedactedView {
 export interface Household {
   /** real nicknames and relationships; they never leave the server, only labels do */
   members: Array<{ nickname: string; relationship?: string | null }>;
-  /** other strings that must never appear in a view (e-mail, names of the account holder, the last four digits of each card) */
+  /** other strings that must never appear in a view (email, names of the account holder, the last four digits of each card) */
   secrets?: string[];
 }
 
@@ -124,7 +124,7 @@ export function leaks(view: unknown, h: Household): string[] {
   const bad: string[] = [];
   for (const m of h.members) if (m.nickname && m.nickname.trim().length >= 2 && new RegExp(`\\b${esc(m.nickname.toLowerCase())}\\b`).test(lower)) bad.push('member name');
   for (const s of h.secrets ?? []) if (s && s.length >= 3 && lower.includes(s.toLowerCase())) bad.push('private value');
-  if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) bad.push('e-mail address');
+  if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) bad.push('email address');
   if (/\d(?:[ -]?\d){11,18}/.test(text)) bad.push('card-number-like digits');
   return [...new Set(bad)];
 }

@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, Panel, PageHeader, Select, Spinner } from '@/components/ui';
 import { WalletCardArt } from '@/components/card-bits';
 import { qk, useApiMutation, useEligibleOffers, useMyOffers, useWallet } from '@/lib/queries';
-import { daysLeftLabel, dollarsToCents, money } from '@/lib/format';
+import { daysLeftLabel, dollarsToCents, money, shortDate } from '@/lib/format';
 import type { UserOffer } from '@/lib/types';
 
 const TABS = ['ACTIVE', 'REDEEMED', 'EXPIRED'] as const;
@@ -158,7 +158,7 @@ function EligibleOffers() {
               <p className="text-sm font-medium">{e.offer.title}</p>
               <p className="text-xs text-slate-500">
                 for {e.cardName}
-                {e.offer.endsAt && ` · ends ${new Date(e.offer.endsAt).toLocaleDateString()}`}
+                {e.offer.endsAt && ` · ends ${shortDate(e.offer.endsAt)}`}
               </p>
             </div>
             <Button variant="secondary" loading={add.isPending && add.variables?.offerId === e.offer.id} onClick={() => add.mutate({ offerId: e.offer.id, walletCardId: e.walletCardId })} aria-label={`Add offer ${e.offer.title}`}>
@@ -209,7 +209,7 @@ export default function OffersPage() {
       </div>
       {offers.isLoading && <Spinner />}
       <ErrorText error={offers.error} />
-      {offers.data?.length === 0 && <EmptyState title={`No ${tab.toLowerCase()} offers`} />}
+      {offers.data?.length === 0 && <EmptyState title={`No ${tab.toLowerCase()} offers`}>{tab === 'ACTIVE' && 'Read them from your bank’s page with PointWise Companion, or add one yourself with Custom offer.'}</EmptyState>}
       <ul className="space-y-3" data-testid="offer-list">
         {offers.data?.map((uo) => <OfferRow key={uo.id} uo={uo} />)}
       </ul>

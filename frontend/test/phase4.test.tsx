@@ -82,7 +82,7 @@ describe('history drawer', () => {
     fireEvent.click(await screen.findByTestId('open-history'));
     const d = await screen.findByTestId('history-drawer');
     expect(await within(d).findByText(/Dec 5, 2026 · Transfer in · \+19,500 → 30,000/)).toBeTruthy();
-    expect(within(d).getByTestId('history-sources').textContent).toContain('E-mail: balance 30,000 · applied');
+    expect(within(d).getByTestId('history-sources').textContent).toContain('Email: balance 30,000 · applied');
     expect(within(d).getByRole('img').getAttribute('aria-label')).toBe('Balance by month, from 10,000 to 30,000');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByTestId('history-drawer')).toBeNull();
@@ -91,6 +91,7 @@ describe('history drawer', () => {
 
 describe('Trips', () => {
   it('shows the timeline by month, removes a trip, and switches to past', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     stub((u, init) => {
       if (u.includes('/trips?when=upcoming')) return ok([trip({ id: 'a', state: 'NOW' }), trip({ id: 'b', kind: 'HOTEL', title: 'Stay: Harbor Inn', startAt: '2027-03-02T00:00:00Z', endAt: '2027-03-05T00:00:00Z', source: 'MANUAL', pointsUsed: null, cashCents: null, confirmationLast4: null, member: null, notes: 'late check-in' })]);
       if (u.includes('/trips?when=past')) return ok([]);
@@ -104,7 +105,7 @@ describe('Trips', () => {
     const first = screen.getAllByTestId('trip')[0];
     expect(first.textContent).toContain('Flight SFO → EWR');
     expect(first.textContent).toContain('Now');
-    expect(first.textContent).toContain('United · Alex · conf. ••QX2B · 25,000 points · $86 · from e-mail');
+    expect(first.textContent).toContain('United · Alex · conf. ••QX2B · 25,000 points · $86 · from email');
     expect(screen.getByText('late check-in')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Remove Stay: Harbor Inn'));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/trips/b'))).toBe(true));
@@ -112,7 +113,7 @@ describe('Trips', () => {
     expect(await screen.findByText('No Past Trips')).toBeTruthy();
   });
 
-  it('adds a trip and reads a pasted e-mail', async () => {
+  it('adds a trip and reads a pasted email', async () => {
     stub((u, init) => {
       if (u.includes('/trips?when=')) return ok([]);
       if (u.endsWith('/household/members')) return ok([{ id: 'm1', nickname: 'Alex' }]);
@@ -141,12 +142,12 @@ describe('Trips', () => {
     const paste = screen.getByTestId('paste-trip');
     fireEvent.change(within(paste).getByLabelText("Sender's domain"), { target: { value: 'united.com' } });
     fireEvent.change(within(paste).getByLabelText('Subject'), { target: { value: 'Your trip' } });
-    fireEvent.change(within(paste).getByLabelText('E-mail text'), { target: { value: 'Confirmation number: K7QX2B flight' } });
+    fireEvent.change(within(paste).getByLabelText('Email text'), { target: { value: 'Confirmation number: K7QX2B flight' } });
     fireEvent.click(within(paste).getByTestId('paste-save'));
     expect((await screen.findByTestId('paste-result')).textContent).toBe('Added: Flight SFO → EWR');
     fireEvent.change(within(paste).getByLabelText("Sender's domain"), { target: { value: 'united.com' } });
     fireEvent.change(within(paste).getByLabelText('Subject'), { target: { value: 'dup' } });
-    fireEvent.change(within(paste).getByLabelText('E-mail text'), { target: { value: 'Confirmation number: K7QX2B flight' } });
+    fireEvent.change(within(paste).getByLabelText('Email text'), { target: { value: 'Confirmation number: K7QX2B flight' } });
     fireEvent.click(within(paste).getByTestId('paste-save'));
     await waitFor(() => expect(screen.getByTestId('paste-result').textContent).toBe('This booking is already in your trips.'));
   });

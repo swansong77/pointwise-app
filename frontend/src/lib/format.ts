@@ -27,11 +27,15 @@ export function shortDate(iso: string | Date | null | undefined): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** "1 month", "18 months", "? months" */
+export const months = (n: number | null | undefined) => `${n ?? '?'} month${n === 1 ? '' : 's'}`;
+
 export function daysLeftLabel(days: number | null | undefined): string {
   if (days == null) return 'No expiry';
   if (days < 0) return 'Expired';
   if (days === 0) return 'Ends today';
   if (days === 1) return '1 day left';
+  if (days >= 730) return `${(days / 365.25).toFixed(1)} years left`;
   return `${days} days left`;
 }
 
@@ -56,3 +60,6 @@ export function initials(name: string | null | undefined, email?: string): strin
   const parts = src.split(/[\s@.]+/).filter(Boolean);
   return (parts[0]?.[0] ?? '?').toUpperCase() + (parts[1]?.[0] ?? '').toUpperCase();
 }
+
+/** "1 offer", "12 offers": a count in a sentence. */
+export const counted = (n: number | null | undefined, one: string, many = `${one}s`): string => `${(n ?? 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;

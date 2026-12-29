@@ -87,7 +87,7 @@ export function ExecItemCard({ i, rank }: { i: ExecItem; rank?: number }) {
           Open
         </Link>
         {i.calls.map((c) => (
-          <CallButton key={c.id} c={c} />
+          <CallButton key={c.id} c={c} beside />
         ))}
         <Decide id={i.id} />
       </div>

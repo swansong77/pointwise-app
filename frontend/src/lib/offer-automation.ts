@@ -1,3 +1,4 @@
+import { counted } from './format';
 import type { Tone } from './offer-market';
 
 /** Types, labels and pure helpers for the Offer Automation pages. Money is integer cents. */
@@ -216,7 +217,7 @@ export const syncFinished = (d: Pick<SyncDashboard, 'runs' | 'done'> | undefined
 
 /** One line for the progress panel. */
 export function progressLine(t: SyncDashboard['totals'], total: number): string {
-  return `${t.processed} of ${total} account(s) processed · ${t.found} offer(s) found · ${t.added} added · ${t.errors} error(s) · ${t.warnings} warning(s)`;
+  return `${t.processed} of ${counted(total, 'account')} processed · ${counted(t.found, 'offer')} found · ${t.added} added · ${counted(t.errors, 'error')} · ${counted(t.warnings, 'warning')}`;
 }
 
 /** Offers that can be acted on from the inbox. */

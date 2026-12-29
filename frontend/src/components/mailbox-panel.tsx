@@ -1,5 +1,6 @@
 'use client';
 
+import { GuideLink } from '@/components/guide-link';
 import { BrandLogo } from '@/components/brand-logo';
 import { useEffect, useState } from 'react';
 import { Badge, Button, ErrorText, Field, Input, Panel, Select } from '@/components/ui';
@@ -75,7 +76,7 @@ export function MailboxPanel({ assignable = false }: { assignable?: boolean }) {
         </Button>
         {providers.data && !(providers.data.gmail && providers.data.outlook) && (
           <span className="min-w-0 basis-full break-words text-xs text-slate-600">
-            Gmail and Outlook sign-in need your own free app registration (see the setup notes in docs/internal/email-ingestion-research.md). Redirect address to register: <code className="break-all">{providers.data.redirectUri}</code>
+            The Gmail and Outlook buttons need a free app registration by whoever runs this server (<GuideLink doc="docs/internal/email-ingestion-research.md">setup notes</GuideLink>). You can use an app password below instead. Redirect address to register: <code className="break-all">{providers.data.redirectUri}</code>
           </span>
         )}
       </div>
@@ -96,7 +97,7 @@ export function MailboxPanel({ assignable = false }: { assignable?: boolean }) {
               <Button variant="secondary" onClick={() => sync.mutate(m.id)} loading={sync.isPending && sync.variables === m.id}>
                 Sync now
               </Button>
-              <Button variant="ghost" onClick={() => remove.mutate(m.id)} loading={remove.isPending && remove.variables === m.id}>
+              <Button variant="ghost" onClick={() => window.confirm('Disconnect this mailbox? PointWise stops reading its emails. What it already read stays.') && remove.mutate(m.id)} loading={remove.isPending && remove.variables === m.id}>
                 Disconnect
               </Button>
             </span>

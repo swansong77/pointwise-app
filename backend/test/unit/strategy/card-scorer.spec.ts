@@ -133,7 +133,7 @@ describe('card scorer — value', () => {
     expect(scoreCard(bizInk, applicant(), household, SPEND, { ...OPT, spendSource: 'PROFILE' }).confidence).toBe(0.85);
     const unknown = scoreCard(bizInk, applicant({ five24: { ...applicant().five24, unknownCount: 2 } }), household, SPEND, OPT);
     expect(unknown.confidence).toBe(0.8);
-    expect(unknown.confidenceNotes.join(' ')).toMatch(/2 card\(s\) without an open date/);
+    expect(unknown.confidenceNotes.join(' ')).toMatch(/2 cards without an open date/);
     const floor = scoreCard({ ...gold, productFamily: 'Gold' }, applicant({ heldFamilies: ['Gold'], five24: { ...applicant().five24, unknownCount: 1 } }), household, SPEND, { ...OPT, spendSource: 'DEFAULT' });
     expect(floor.confidence).toBe(0.25);
   });
@@ -144,7 +144,7 @@ describe('card scorer — eligibility and 5/24', () => {
     const jordan = applicant({ profileId: 'p-j', nickname: 'Jordan', five24: { count: 5, limit: 5, underLimit: false, dropOffs: [day('2027-01-10'), day('2027-03-01'), day('2027-08-01'), day('2028-01-01'), day('2028-05-01')], unknownCount: 0 } });
     const s = scoreCard(voyager, jordan, household, SPEND, OPT);
     expect(s.eligible).toBe(false);
-    expect(s.blockers[0]).toBe('Northwind Bank usually denies applicants at 5/24 — Jordan is 5/24 until 2027-01-10');
+    expect(s.blockers[0]).toBe('Northwind Bank usually denies applicants at 5/24 — Jordan is 5/24 until Jan 10, 2027');
     expect(s.five24.blockedByRule).toBe(true);
     // a non-enforcing issuer costs Jordan no slot
     const g = scoreCard(gold, jordan, household, SPEND, OPT);
@@ -158,7 +158,7 @@ describe('card scorer — eligibility and 5/24', () => {
     const s = scoreCard(gold, a, household, SPEND, OPT);
     expect(s.five24).toMatchObject({ after: 5, usesLastSlot: true, slotCostCents: 300_00 });
     expect(s.five24.underLimitAgainAt?.toISOString().slice(0, 10)).toBe('2027-02-01');
-    expect(s.warnings.join(' ')).toMatch(/out of reach until 2027-02-01/);
+    expect(s.warnings.join(' ')).toMatch(/out of reach until Feb 1, 2027/);
   });
 
   it('business cards that are not reported do not count; minors, held cards and same-family cards', () => {

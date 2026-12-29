@@ -1,3 +1,4 @@
+import { niceDay } from './dates';
 /**
  * Goals (pure): what the member is working toward and how far along they are, computed from their own data. A goal is a kind, a title
  * and a target; progress is never typed in except for custom goals.
@@ -183,7 +184,7 @@ export function goalProgress(g: GoalLike, s: GoalSignals, now: Date): GoalProgre
         current: `${worst.member}: ${worst.count}/24`,
         target: `${max}/24 or fewer`,
         state: ok ? 'ON_TRACK' : 'BEHIND',
-        detail: ok ? `${worst.member} is at ${worst.count}/24. ${max - worst.count} more card${max - worst.count === 1 ? '' : 's'} would still keep you at the goal.` : `${worst.member} is at ${worst.count}/24, above your goal of ${max}.${worst.nextSlotAt ? ` The next card drops off ${worst.nextSlotAt.toISOString().slice(0, 10)}.` : ''}`,
+        detail: ok ? `${worst.member} is at ${worst.count}/24. ${max - worst.count} more card${max - worst.count === 1 ? '' : 's'} would still keep you at the goal.` : `${worst.member} is at ${worst.count}/24, above your goal of ${max}.${worst.nextSlotAt ? ` The next card drops off ${niceDay(worst.nextSlotAt)}.` : ''}`,
         next: ok ? [] : ['Hold new personal-card applications until a card drops off.'],
         confidence: 85,
       };

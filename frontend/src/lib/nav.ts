@@ -304,3 +304,14 @@ export const MEMBER_NAV: NavItem[] = [
   { href: '/my/settings', label: 'Settings', icon: '⚙️' },
 ];
 export const MEMBER_HOUSEHOLD_NAV: NavItem = { href: '/my/household', label: 'Household', icon: '👪' };
+
+/** The browser tab's title: "Benefits · PointWise". */
+export function pageTitle(pathname: string, search = ''): string {
+  const mine = [...MEMBER_NAV, MEMBER_HOUSEHOLD_NAV].filter((n) => pathname === n.href).at(-1);
+  const at = mine ? null : locate(pathname, search);
+  const exact = (n?: { href: string; label: string; searchLabel?: string } | null) => n && (n.searchLabel ?? n.label);
+  // a tab's first sub-page is the tab itself: "Benefits", not "All benefits"
+  const child = at?.child && at.child.href !== at.tab?.href ? at.child : null;
+  const name = mine?.label ?? exact(child) ?? exact(at?.tab) ?? at?.section.label;
+  return name ? `${name} · PointWise` : 'PointWise';
+}

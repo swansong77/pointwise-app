@@ -164,7 +164,7 @@ function Item({ i, onNavigate, decide }: { i: PlanItem; onNavigate?: () => void;
           Open
         </Link>
         {i.calls.map((c) => (
-          <CallButton key={c.id} c={c} />
+          <CallButton key={c.id} c={c} beside />
         ))}
         {decide && <Decide id={i.id} />}
       </div>

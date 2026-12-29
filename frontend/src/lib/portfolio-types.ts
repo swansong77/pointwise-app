@@ -76,7 +76,7 @@ export interface Member {
   relationship: Relationship;
   isPrimary: boolean;
   email: string | null;
-  /** other addresses this member's mail arrives at, to tell whose a forwarded loyalty e-mail is */
+  /** other addresses this member's mail arrives at, to tell whose a forwarded loyalty email is */
   emailAliases?: string[];
   birthYear: number | null;
   creditBand?: CreditBand | null;

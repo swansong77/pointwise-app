@@ -4,7 +4,7 @@
 
 PointWise tells you which card to use, warns you before a credit or a pile of points expires, and keeps count of everyone's cards, 5/24 status and annual fees. It is open source and you run it yourself, so your financial life isn't stored in somebody else's cloud.
 
-<p align="center"><img src="docs/images/dashboard.png" alt="The Today page: value at risk, and the most urgent credits and renewals in order" width="860" /></p>
+<p align="center"><img src="docs/images/dashboard.png" alt="The Today page: value at risk, and the most urgent points, offers and credits in order" width="860" /></p>
 
 <p align="center"><sub>Every screenshot here shows a fictional household with fictional cards.</sub></p>
 
@@ -35,7 +35,7 @@ None of that needs a bank password. Two optional features can keep a sign-in for
 
 - **You run it.** You need a computer or small server with Docker, and some comfort with a command line. A hosted version is planned but doesn't exist yet.
 - **Reading accounts automatically is a preview.** There are recipes for 71 loyalty programs and 39 card issuers. So far only Hilton Honors has been confirmed with a real account. [Sync coverage](docs/product/sync-coverage.md).
-- **Card data can be out of date.** The 251-card US catalog is a starting point. Check the issuer's terms before you apply.
+- **Card data can be out of date.** The 252-card US catalog is a starting point. Check the issuer's terms before you apply.
 - **It isn't financial advice,** and PointWise isn't affiliated with any bank, card network or loyalty program.
 
 ## Try it

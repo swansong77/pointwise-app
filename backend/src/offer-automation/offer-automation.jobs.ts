@@ -1,3 +1,4 @@
+import { counted } from '../domain/words';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -42,7 +43,7 @@ export class OfferAutomationJobs {
       await this.prisma.offerEvent.create({ data: { userId, type: 'SYNC', actor: 'SYSTEM', detail: { action: 'monthly-audit', runs, failed, enrolled, auto, missedCents: missed } } });
       const prefs = await this.prisma.notificationPreference.findUnique({ where: { userId } });
       if (prefs && !prefs.offerAutomation) continue;
-      await this.notifications.notify(userId, 'OFFER_SAVINGS_DIGEST', 'Your monthly offer summary', `${runs} sync(s), ${enrolled} offer(s) added (${auto} automatically), ${usd(missed)} of recommended offers expired unused.`, '/offers/automation', `offer-audit:${now.toISOString().slice(0, 7)}`);
+      await this.notifications.notify(userId, 'OFFER_SAVINGS_DIGEST', 'Your monthly offer summary', `${counted(runs, 'sync')}, ${counted(enrolled, 'offer')} added (${auto} automatically), ${usd(missed)} of recommended offers expired unused.`, '/offers/automation', `offer-audit:${now.toISOString().slice(0, 7)}`);
       n++;
     }
     return n;
@@ -61,7 +62,7 @@ export class OfferAutomationJobs {
     for (const [userId, v] of byUser) {
       const prefs = await this.prisma.notificationPreference.findUnique({ where: { userId } });
       if (prefs && !prefs.offerAutomation) continue;
-      await this.notifications.notify(userId, 'OFFER_EXPIRING', `${v.count} offer(s) end within a week`, `About ${usd(v.value)} is at stake. Open your Offer Inbox.`, '/offers/automation', `offer-expiring:${userId}:${now.toISOString().slice(0, 10)}`);
+      await this.notifications.notify(userId, 'OFFER_EXPIRING', `${counted(v.count, 'offer')} end within a week`, `About ${usd(v.value)} is at stake. Open your Offer Inbox.`, '/offers/automation', `offer-expiring:${userId}:${now.toISOString().slice(0, 10)}`);
       n++;
     }
     return n;

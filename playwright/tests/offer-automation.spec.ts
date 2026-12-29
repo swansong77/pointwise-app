@@ -40,7 +40,7 @@ test.describe('Offer automation', () => {
     await page.getByTestId('sync-now').click();
     const progress = page.getByTestId('sync-progress');
     await expect(progress).toContainText('Finished', { timeout: 20_000 });
-    await expect(progress).toContainText('3 offer(s) found');
+    await expect(progress).toContainText('3 offers found');
     await expect(progress).toContainText('3 added');
     await expect(page.getByTestId('run-row').first()).toContainText('Done');
     await expect(page.getByTestId('sync-account').first()).toContainText('Healthy');
@@ -124,8 +124,9 @@ test.describe('Offer automation', () => {
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
     await page.locator('#oa-kind').selectOption('MOCK');
     await expect(page.getByTestId('risk-note')).toContainText('fictional');
-    await expect(page.getByTestId('extensions-link')).toHaveAttribute('href', '/settings/integrations#extensions');
-    await page.goto('/settings/integrations#extensions');
+    await expect(page.getByTestId('extensions-link')).toHaveAttribute('href', '/settings/connections#extensions');
+    await page.goto('/settings/connections#extensions');
+    await page.getByTestId('older-extensions').locator('summary').click();
     await page.getByTestId('cards-create-token').click();
     await expect(page.getByTestId('token-once')).toContainText('pw_pat_');
     await expect(page.getByTestId('cards-token-list').locator('li')).toHaveCount(1);

@@ -26,7 +26,7 @@ export class UpdateItineraryDto extends PartialType(ItineraryDto) {}
 export class TripEmailDto {
   @ApiProperty({ description: 'the sender domain, e.g. united.com' }) @IsString() @MinLength(1) @MaxLength(120) fromDomain: string;
   @ApiProperty() @IsString() @MaxLength(300) subject: string;
-  @ApiProperty({ description: 'the e-mail text; read and discarded, never stored' }) @IsString() @MinLength(10) @MaxLength(100_000) text: string;
+  @ApiProperty({ description: 'the email text; read and discarded, never stored' }) @IsString() @MinLength(10) @MaxLength(100_000) text: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() profileId?: string;
 }
 
@@ -93,7 +93,7 @@ export class TripsService {
     if (!r.count) throw new NotFoundException('Trip not found');
   }
 
-  /** Saves a parsed confirmation once (the same e-mail twice adds nothing). Returns null for a duplicate. */
+  /** Saves a parsed confirmation once (the same email twice adds nothing). Returns null for a duplicate. */
   async saveParsed(userId: string, profileId: string | null, p: ParsedItinerary, evidence: string, now = new Date()) {
     const evidenceHash = createHash('sha256').update(evidence).digest('hex');
     const dup = await this.prisma.itinerary.findFirst({ where: { userId, evidenceHash }, select: { id: true } });
@@ -105,11 +105,11 @@ export class TripsService {
     return this.view(row, now);
   }
 
-  /** A pasted confirmation e-mail: parsed, saved, and the text discarded. */
+  /** A pasted confirmation email: parsed, saved, and the text discarded. */
   async importEmail(userId: string, dto: TripEmailDto, now = new Date()) {
     const profileId = await this.member(userId, dto.profileId);
     const p = parseItinerary(dto.fromDomain, dto.subject, dto.text, now);
-    if (!p) return { saved: false, reason: 'No booking with a date was found in this e-mail.' };
+    if (!p) return { saved: false, reason: 'No booking with a date was found in this email.' };
     const trip = await this.saveParsed(userId, profileId, p, `${dto.fromDomain}|${dto.subject}|${p.confirmationLast4 ?? ''}|${p.startAt.toISOString()}`, now);
     return trip ? { saved: true, trip } : { saved: false, reason: 'This booking is already in your trips.' };
   }

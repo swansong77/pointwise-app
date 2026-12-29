@@ -125,9 +125,9 @@ export interface CaptureStatus {
     credit: boolean;
     note: string | null;
   }>;
-  /** loyalty e-mails several members could own, waiting for the member (parsed facts only) */
+  /** loyalty emails several members could own, waiting for the member (parsed facts only) */
   needsMember?: Array<{ id: string; receivedAt: string; fromDomain: string; subject: string; note: string | null; program: string | null }>;
-  /** who a waiting e-mail can be given to */
+  /** who a waiting email can be given to */
   members?: Array<{ id: string; name: string }>;
   recent: Array<{
     id: string;

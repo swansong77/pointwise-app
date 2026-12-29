@@ -4,7 +4,7 @@ import { titleCase } from '@/lib/title-case';
 import { useState } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, Panel, Select, Spinner } from '@/components/ui';
-import { shortDate } from '@/lib/format';
+import { shortDate, counted } from '@/lib/format';
 import { useApi } from '@/lib/api';
 import { ExtensionsLink } from '@/components/extension-setup';
 import { SyncHealth } from '@/components/sync-health';
@@ -43,6 +43,12 @@ export function HealthPanel() {
   if (q.isLoading) return <Spinner />;
   const h = q.data;
   if (!h) return <ErrorText error={q.error} />;
+  if (!h.household.accounts)
+    return (
+      <Panel title="Loyalty health" data-testid="health">
+        <p className="text-sm text-slate-600">Add a loyalty account to see how healthy your points are.</p>
+      </Panel>
+    );
   return (
     <Panel title="Loyalty health" data-testid="health">
       <div className="flex flex-wrap items-center gap-3">
@@ -255,7 +261,7 @@ function EmailTester() {
       {res && (
         <div className="mt-3 text-sm" data-testid="email-result">
           <p>
-            {res.program ? <strong>{res.program}</strong> : 'Unknown sender'} · {res.kind.toLowerCase()} · {res.observations.length} item(s) found
+            {res.program ? <strong>{res.program}</strong> : 'Unknown sender'} · {res.kind.toLowerCase()} · {counted(res.observations.length, 'item')} found
             {res.note ? ` — ${res.note}` : ''}
           </p>
           <ul className="mt-1 list-disc pl-5 text-xs text-slate-700">

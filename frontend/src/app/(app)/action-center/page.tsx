@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ActionCenterPanel } from '@/components/chief-center';
-import { PageHeader, Panel, Spinner } from '@/components/ui';
+import { Loading, PageHeader, Panel } from '@/components/ui';
 import type { ChiefOverview } from '@/lib/chief';
 import { money } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
@@ -25,7 +25,7 @@ export default function ActionCenterPage() {
   return (
     <div className="space-y-6" data-testid="action-center">
       <PageHeader title="Action Center" subtitle="Everything worth doing, ranked by when — expiring offers, certificates and points, unused benefits and opportunities." />
-      {o.isLoading && <Spinner label="Loading actions" />}
+      {!o.data && <Loading q={o} label="Loading actions" />}
       {s && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="action-stats">
           {[

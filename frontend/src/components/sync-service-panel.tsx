@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { Badge, Button, EmptyState, ErrorText, Field, Panel, Select, Spinner } from '@/components/ui';
 import { AccountView, Member } from '@/lib/loyalty';
 import { useApiMutation, useAuthedQuery } from '@/lib/queries';
-import { shortDate } from '@/lib/format';
+import { shortDate, counted } from '@/lib/format';
 import { LivePrompts } from '@/components/live-prompts';
 
 /**
- * Settings → Integrations: connections made through the separate sync services (LoyaltySync for loyalty programs,
+ * Settings → Connections: connections made through the separate sync services (LoyaltySync for loyalty programs,
  * BenefitSync for card benefits and merchant offers). PointWise never signs in anywhere; the member gives consent
  * (and, where needed, credentials) on the service's own page, and results come back as signed events. This panel
  * only starts, shows and removes connections.
@@ -182,7 +182,7 @@ export function SyncServicePanel({ service }: { service: ServiceSpec['id'] }) {
                         Sync now
                       </Button>
                     )}
-                    <Button variant="secondary" onClick={() => remove.mutate(l.id)}>
+                    <Button variant="secondary" onClick={() => window.confirm('Disconnect this account from sync? Its balances stay as they are.') && remove.mutate(l.id)}>
                       Disconnect
                     </Button>
                   </div>
@@ -350,7 +350,7 @@ export function SyncServicePanel({ service }: { service: ServiceSpec['id'] }) {
               Send my wallet cards
             </Button>{' '}
             <span className="text-slate-600" role="status" data-testid="benefitsync-cards">
-              {cards.data ? `${cards.data.pushed} card(s) sent: their credits are tracked even before an issuer is connected.` : 'So their credits are tracked even before an issuer is connected.'}
+              {cards.data ? `${counted(cards.data.pushed, 'card')} sent: their credits are tracked even before an issuer is connected.` : 'So their credits are tracked even before an issuer is connected.'}
             </span>
           </p>
         ) : null}

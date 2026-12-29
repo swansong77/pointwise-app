@@ -1,13 +1,14 @@
 'use client';
 
 import { titleCase } from '@/lib/title-case';
+import { GuideLink } from '@/components/guide-link';
 import { BrandLogo } from '@/components/brand-logo';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Tabs } from '@/components/charts';
 import { Badge, Button, EmptyState, ErrorText, Field, PageHeader, Panel, Select, Spinner } from '@/components/ui';
 import { useApi } from '@/lib/api';
-import { money, shortDate } from '@/lib/format';
+import { counted, money, shortDate } from '@/lib/format';
 import { ACCEPTED_UPLOADS, periodLabel, uploadProblem } from '@/lib/portfolio';
 import type { ImportJob, ImportRow } from '@/lib/portfolio-types';
 import { useApiMutation, useAuthedQuery } from '@/lib/queries';
@@ -180,7 +181,7 @@ export default function ImportPage() {
               {job.status === 'PREVIEW' && !commit.isSuccess && (
                 <div className="mt-4 flex gap-3">
                   <Button onClick={() => commit.mutate(undefined)} loading={commit.isPending} data-testid="import-commit">
-                    Import {s?.cards?.NEW ?? 0} cards and {s?.benefits?.NEW ?? 0} benefits
+                    Import {counted(s?.cards?.NEW, 'card')} and {counted(s?.benefits?.NEW, 'benefit')}
                   </Button>
                   <Button
                     variant="secondary"
@@ -192,7 +193,7 @@ export default function ImportPage() {
               )}
               {commit.isSuccess && commit.data && (
                 <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status" data-testid="import-done">
-                  Imported {commit.data.cardsCreated} cards ({commit.data.cardsUpdated} updated), {commit.data.benefitsCreated} benefits and {commit.data.membersCreated} household
+                  Imported {counted(commit.data.cardsCreated, 'card')} ({commit.data.cardsUpdated} updated), {counted(commit.data.benefitsCreated, 'benefit')} and {commit.data.membersCreated} household
                   member{commit.data.membersCreated === 1 ? '' : 's'}.
                 </p>
               )}
@@ -278,8 +279,7 @@ function BankConnections() {
         <Spinner />
       ) : !status.data.enabled ? (
         <p className="text-sm text-slate-600">
-          Bank connections aren&apos;t set up on this server. They use an account aggregator (Plaid) and need API keys — see <code>docs/internal/bank-and-bureau-feasibility.md</code>. Banks
-          share card names, last digits and limits, but not open dates or annual fees.
+          Bank connections aren&apos;t set up on this server. They go through Plaid, a paid service that whoever runs the server can add (<GuideLink doc="docs/internal/bank-and-bureau-feasibility.md">what it involves</GuideLink>). Banks share card names, last digits and limits, but not open dates or annual fees.
         </p>
       ) : (
         <div className="space-y-3 text-sm">
@@ -318,7 +318,7 @@ function BankConnections() {
                   <Button variant="secondary" onClick={() => sync.mutate(c.id)} loading={sync.isPending && sync.variables === c.id}>
                     Sync
                   </Button>
-                  <Button variant="ghost" onClick={() => remove.mutate(c.id)}>
+                  <Button variant="ghost" onClick={() => window.confirm('Disconnect this bank connection? Transactions already imported stay.') && remove.mutate(c.id)}>
                     Disconnect
                   </Button>
                 </span>

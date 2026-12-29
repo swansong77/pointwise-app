@@ -542,7 +542,7 @@ describe('offer-alert emails', () => {
     const first = await capture.receiveFromMailbox(userId, mime('offers@welcome.aexp.com', 'New offers added to your account', `Hilton: Spend $500, get $100 back, expires ${day(20)}\nUber Eats - 10% back up to $20 - ends ${day(20)}`), undefined);
     expect(first.accepted).toBe(true);
     expect(await prisma.offerSnapshotItem.count({ where: { accountId: acct.id } })).toBe(2);
-    expect((await prisma.inboundEmail.findFirstOrThrow({ where: { userId, note: { contains: 'offer email read' } }, orderBy: { receivedAt: 'desc' } })).note).toMatch(/2 offer\(s\), 2 new/);
+    expect((await prisma.inboundEmail.findFirstOrThrow({ where: { userId, note: { contains: 'offer email read' } }, orderBy: { receivedAt: 'desc' } })).note).toMatch(/2 offers, 2 new/);
     await capture.receiveFromMailbox(userId, mime('offers@welcome.aexp.com', 'Another offer for you', `Marriott: Spend $300, get $75 back, expires ${day(25)}`), undefined);
     const items = await prisma.offerSnapshotItem.findMany({ where: { accountId: acct.id } });
     expect(items).toHaveLength(3);

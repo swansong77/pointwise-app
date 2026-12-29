@@ -1,3 +1,5 @@
+import { annualFee } from '../domain/calculator';
+import { counted } from '../domain/words';
 import {
   BadRequestException,
   ConflictException,
@@ -190,7 +192,7 @@ export class ImportsService {
         return w && w.benefits.some((b) => norm(b.name) === norm(benefit.name));
       });
       const result = targets.length === 0 ? 'SKIPPED' : already ? 'DUPLICATE' : 'NEW';
-      const message = targets.length === 0 ? 'no matching card for this benefit' : already ? 'already tracked' : `${targets.length} card(s)`;
+      const message = targets.length === 0 ? 'no matching card for this benefit' : already ? 'already tracked' : `${counted(targets.length, 'card')}`;
       rows.push({ kind: 'BENEFIT', rowNumber: benefit.rowNumber, data: data as unknown as Prisma.InputJsonValue, result, message });
     }
     const count = (kind: string, result: string) => rows.filter((r) => r.kind === kind && r.result === result).length;
@@ -334,8 +336,9 @@ export class ImportsService {
           let cardId = catalogCardId;
           let feeOverride: number | null = null;
           if (cardId) {
-            const cat = await db.creditCard.findUnique({ where: { id: cardId }, select: { annualFeeCents: true } });
-            if (card.annualFeeCents != null && cat && cat.annualFeeCents !== card.annualFeeCents) feeOverride = card.annualFeeCents;
+            const cat = await db.creditCard.findUnique({ where: { id: cardId }, select: { annualFeeCents: true, authorizedUserFeeCents: true } });
+            const listed = cat && annualFee({ annualFeeOverrideCents: null, cardholder: card.isAuthorizedUser ? 'AUTHORIZED_USER' : 'PRIMARY', card: cat });
+            if (card.annualFeeCents != null && listed != null && listed !== card.annualFeeCents) feeOverride = card.annualFeeCents;
           } else {
             const issuerId = await this.issuerId(db, card.issuer, issuerCache);
             cardId = (

@@ -203,7 +203,7 @@ export async function postSnapshot(server: string, token: string, payload: Paylo
       diagnostics?: SnapshotDiagnostics;
     };
     const parsed = Array.isArray(body.parsed) ? body.parsed : undefined;
-    if (r.status === 401) return { ok: false, message: 'PointWise did not accept the token. Create a Companion token in Settings → Integrations.' };
+    if (r.status === 401) return { ok: false, message: 'PointWise did not accept the token. Create a Companion token in Settings → Connections.' };
     if (!r.ok) return { ok: false, message: (Array.isArray(body.message) ? body.message[0] : body.message) ?? `PointWise answered ${r.status}.` };
     if (body.accepted === false && body.mismatch?.memberId) return { ok: false, message: body.reason ?? 'This page looks like another household member\'s.', mismatch: body.mismatch, parsed, diagnostics: body.diagnostics };
     if (body.preview) return { ok: true, message: 'Read, not saved.', parsed, diagnostics: body.diagnostics };

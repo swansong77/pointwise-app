@@ -1,3 +1,4 @@
+import { counted } from '../domain/words';
 import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Controller, Get, Injectable, Module, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
@@ -93,7 +94,7 @@ export class OpsService {
     if ((counts?.failed ?? 0) > 0) problems.push(`${counts?.failed} failed job(s) retained`);
     for (const m of aiModels.filter((x) => x.circuit === 'OPEN')) problems.push(`AI model ${m.model}: circuit open`);
     for (const s of mcp.filter((x) => x.status === 'ACTIVE' && x.lastError)) problems.push(`MCP server ${s.name}: ${s.lastError}`);
-    if (failingSources.length) problems.push(`${failingSources.length} card source(s) failing`);
+    if (failingSources.length) problems.push(`${counted(failingSources.length, 'card source')} failing`);
 
     return {
       status: !db.ok ? 'down' : problems.length ? 'degraded' : 'ok',

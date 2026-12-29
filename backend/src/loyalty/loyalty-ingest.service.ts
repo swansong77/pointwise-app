@@ -144,7 +144,7 @@ export class LoyaltyIngestService {
     const prov = ((a.provenance ?? {}) as Prov)[field];
     if (prov) return { value: raw, sourceType: prov.sourceType, reliability: prov.reliability, observedAt: new Date(prov.observedAt) };
     // without provenance, when the value was last known: not updatedAt, which any unrelated edit moves forward and
-    // would make every older e-mail look stale
+    // would make every older email look stale
     const known = (field === 'balance' ? a.balanceObservedAt : null) ?? a.createdAt ?? a.updatedAt;
     return empty ? null : { value: raw, sourceType: 'MANUAL', reliability: SOURCE_RELIABILITY.MANUAL, observedAt: known };
   }
@@ -197,10 +197,10 @@ export class LoyaltyIngestService {
       else if (o === 'PENDING') result.pending++;
     };
 
-    // the member turned program e-mails off for this account: keep what the e-mail said as history, change nothing
+    // the member turned program emails off for this account: keep what the email said as history, change nothing
     if (ctx.sourceType === 'EMAIL' && account.emailUpdates === false) {
       for (const o of observations) {
-        if (await log(o, o.entity, null, o.field, 'KEPT', 'E-mail updates are off for this account.', undefined)) count('KEPT');
+        if (await log(o, o.entity, null, o.field, 'KEPT', 'Email updates are off for this account.', undefined)) count('KEPT');
       }
       await this.prisma.loyaltySyncRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), observations: result.observations, changes: 0, status: 'OK', detail: { kept: result.kept, duplicates: result.duplicates, emailUpdatesOff: true } as Prisma.InputJsonValue } });
       return result;
@@ -312,6 +312,12 @@ export class LoyaltyIngestService {
       if (changed) data.lastSuccessfulRefreshAt = ctx.now;
       if (balProv) data.refreshConfidence = refreshConfidence(balProv.reliability, new Date(balProv.observedAt), ctx.now);
       await this.prisma.loyaltyAccount.update({ where: { id: account.id }, data });
+      // the page reads the kept sync state: a reading that arrived ends an earlier failure now, not at the next background pass
+      if (changed && !result.conflicts && !result.pending && result.verification?.status !== 'PARTIAL')
+        await this.prisma.syncTarget?.updateMany({
+          where: { userId: ctx.userId, key: `loyalty:${account.id}`, status: { in: ['FAILED', 'NEEDS_USER', 'DUE', 'QUEUED', 'RUNNING'] } },
+          data: { status: 'OK', attempts: 0, lastError: null, actionKind: null, actionText: null, actionUrl: null, lastSyncedAt: ctx.now, lastSource: ctx.sourceType.slice(0, 12) },
+        });
     }
     await this.prisma.loyaltySyncRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), observations: result.observations, changes: result.applied, status: result.duplicates === result.observations ? 'OK' : result.conflicts + result.pending > 0 ? 'PARTIAL' : 'OK', detail: { applied: result.applied, confirmed: result.confirmed, kept: result.kept, conflicts: result.conflicts, pending: result.pending, duplicates: result.duplicates } as Prisma.InputJsonValue } });
     return result;
@@ -488,7 +494,7 @@ export class LoyaltyIngestService {
           where: {
             wallet: { userId: ctx.userId },
           },
-          select: { id: true, status: true, profileId: true, lastFour: true, nickname: true, sourceRef: true, cardholder: true, profile: { select: { nickname: true, firstName: true, lastName: true } }, card: { select: { name: true, currency: { select: { code: true } } } } },
+          select: { id: true, status: true, profileId: true, lastFour: true, nickname: true, sourceRef: true, cardholder: true, profile: { select: { nickname: true, firstName: true, lastName: true } }, card: { select: { name: true, currency: { select: { code: true } }, issuer: { select: { name: true } } } } },
         })
       : [];
     const profiles = this.prisma.profile?.findMany
@@ -500,7 +506,7 @@ export class LoyaltyIngestService {
     // a closed card may still be on the issuer's page: it is recognised by its digits, but never expected
     const closedIds = new Set(rawWalletCards.filter((w) => w.status === 'CLOSED').map((w) => w.id));
     const earningWalletCards = eligibleWalletCards.filter((w) => !closedIds.has(w.id) && w.card.currency?.code && codeSet.has(w.card.currency.code));
-    const walletCandidates: WalletCardCandidate[] = eligibleWalletCards.map((w) => ({
+    const candidateOf = (w: (typeof rawWalletCards)[number]): WalletCardCandidate => ({
       id: w.id,
       profileId: w.profileId,
       lastFour: w.lastFour,
@@ -509,7 +515,14 @@ export class LoyaltyIngestService {
       cardName: w.card.name,
       sourceRef: w.sourceRef ?? null,
       holderName: w.profile?.nickname ?? ([w.profile?.firstName, w.profile?.lastName].filter(Boolean).join(' ') || null),
-    }));
+    });
+    const walletCandidates = eligibleWalletCards.map(candidateOf);
+    // The bank's page shows points on a card that the wallet holds as a product without them (picked wrongly, or changed since).
+    // A card of the same bank and member is still recognised, by its digits only, and never expected.
+    const bank = catalog?.name.toLowerCase() ?? '';
+    const otherCandidates = rawWalletCards
+      .filter((w) => !eligibleWalletCards.includes(w) && w.profileId === account.profileId && !!w.card.issuer?.name && bank.startsWith(`${w.card.issuer.name.toLowerCase()} `))
+      .map(candidateOf);
 
     const openCandidates = walletCandidates.filter((w) => !closedIds.has(w.id));
     const closedCandidates = walletCandidates.filter((w) => closedIds.has(w.id) && w.profileId === account.profileId);
@@ -555,12 +568,12 @@ export class LoyaltyIngestService {
           continue;
         }
       }
-      const closedMatch = () => {
+      const digitsMatch = () => {
         const d = normalizeLast4(c.last4);
-        const hits = d ? closedCandidates.filter((w) => normalizeLast4(w.lastFour) === d) : [];
+        const hits = d ? [...closedCandidates, ...otherCandidates].filter((w) => normalizeLast4(w.lastFour) === d) : [];
         return hits.length === 1 ? hits[0] : null;
       };
-      const matchedCard = matchWalletCard(openCandidates, c.cardName, c.last4, account.profileId, c.providerAccountId) ?? closedMatch();
+      const matchedCard = matchWalletCard(openCandidates, c.cardName, c.last4, account.profileId, c.providerAccountId) ?? digitsMatch();
       const pending = c.pendingBalance != null ? sanitizePoints(c.pendingBalance) : null;
       const productTitle = (matchedCard?.cardName ?? c.cardName).slice(0, 120);
       const nickTitle = matchedCard?.nickname?.trim() ? matchedCard.nickname.trim().slice(0, 80) : null;
@@ -626,13 +639,16 @@ export class LoyaltyIngestService {
     const allSubRows = await this.prisma.subAccountBalance.findMany({ where: { loyaltyAccountId: account.id } });
     const memberWalletCards = earningWalletCards.filter((w) => w.profileId === account.profileId || (w.profileId == null && earningWalletCards.length === 1));
     const activeSubCardCount = allSubRows.filter((s) => s.active && s.subType === 'CARD' && s.status !== 'ARCHIVED').length;
+    // listed cards that are not among the member's earning cards (closed, or held in the wallet as a product without points) come on top of those
+    const earningIds = new Set(memberWalletCards.map((w) => w.id));
+    const extraCards = allSubRows.filter((s) => s.active && s.subType === 'CARD' && s.status !== 'ARCHIVED' && !!s.walletCardId && !earningIds.has(s.walletCardId)).length;
     const safeReported = reportedInput !== undefined ? sanitizePoints(reportedInput) : account.reportedBalance;
     const rec = reconcileAccountBalance({
       strategy: strategy === 'NONE' && allSubRows.some((s) => s.subType === 'CARD') ? 'ADDITIVE_CARDS' : strategy,
       currentBalance: account.balance,
       reportedBalance: safeReported,
       subAccounts: allSubRows,
-      expectedCardCount: Math.max(memberWalletCards.length, activeSubCardCount),
+      expectedCardCount: extraCards + Math.max(memberWalletCards.length, activeSubCardCount - extraCards),
       now: ctx.now,
     });
 
@@ -674,6 +690,11 @@ export class LoyaltyIngestService {
           note: `Multi-card reconciliation (${rec.verificationStatus}${rec.reconciliationDelta ? `, diff ${rec.reconciliationDelta}` : ''})`,
         },
       });
+    } else if (cardsUpdated > 0 && rec.verificationStatus === 'MATCHED') {
+      // the cards add up to the balance that was stored: nothing to change, but it was read now and from this source
+      data.balanceSource = ctx.sourceType as LoyaltyDataSource;
+      data.balanceObservedAt = ctx.now;
+      prov.balance = { sourceType: ctx.sourceType, reliability, observedAt: ctx.now.toISOString(), verification: 'CROSS_CONFIRMED' };
     }
     result.verification = {
       status: rec.verificationStatus,

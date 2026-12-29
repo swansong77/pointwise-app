@@ -47,7 +47,7 @@ describe("TC-CERT: certificate state and redemption rules", () => {
     const hotels = [stay({ hotel: "Holiday Inn Express", brand: "Holiday Inn", cashRateCents: 15_000, pointsPerNight: 15_000 }), stay()];
     const [o] = certificateOpportunities([cert()], hotels, NOW);
     expect(o).toMatchObject({ valueCents: 48_000, hotel: "InterContinental Chicago", urgency: "MEDIUM", daysLeft: 45 });
-    expect(o.message).toBe("You have a IHG Free Night expiring in 45 days. Redeem at InterContinental Chicago. Potential value: $480.");
+    expect(o.message).toBe("Your IHG Free Night expires in 45 days. Redeem it at InterContinental Chicago. Potential value: $480.");
     const later = cert({ id: "c2", expiresAt: d("2027-08-01"), name: "Hyatt Award" });
     const urgent = cert({ id: "c3", expiresAt: d("2026-12-10"), name: "Marriott Award", potentialValueCents: 20_000 });
     const list = certificateOpportunities([later, cert(), urgent], [], NOW);
@@ -55,7 +55,7 @@ describe("TC-CERT: certificate state and redemption rules", () => {
     expect(list[0]).toMatchObject({ urgency: "HIGH", hotel: null, valueCents: 20_000 });
     expect(list[2].urgency).toBe("LOW");
     expect(certificateOpportunities([cert({ status: "USED" }), cert({ expiresAt: d("2026-01-01") })], [], NOW)).toEqual([]);
-    expect(certificateOpportunities([cert({ category: "COMPANION", potentialValueCents: 0, expiresAt: null })], [stay()], NOW)[0].message).toBe("You have a IHG Free Night.");
+    expect(certificateOpportunities([cert({ category: "COMPANION", potentialValueCents: 0, expiresAt: null })], [stay()], NOW)[0].message).toBe("Your IHG Free Night is ready to use.");
   });
 });
 
@@ -77,7 +77,7 @@ describe("TC-ELITE: status progress", () => {
   });
   it("maintained or complete means no work; expired without maintenance says so", () => {
     expect(eliteView(elite({ maintained: true, expiresAt: d("2028-03-31"), required: 0 }), NOW)).toMatchObject({ risk: "NONE", renewalLikelihood: 95, pct: 100 });
-    expect(eliteView(elite({ maintained: true, expiresAt: d("2028-03-31"), required: 0 }), NOW).headline).toBe("Marriott Platinum: maintained, through 2028-03");
+    expect(eliteView(elite({ maintained: true, expiresAt: d("2028-03-31"), required: 0 }), NOW).headline).toBe("Marriott Platinum: maintained, through Mar 31, 2028");
     expect(eliteView(elite({ progress: 50 }), NOW).headline).toMatch(/maintained/);
     const ex = eliteView(elite({ expiresAt: d("2026-10-01") }), NOW);
     expect(ex).toMatchObject({ risk: "EXPIRED", renewalLikelihood: 0 });
@@ -96,8 +96,8 @@ describe("TC-MEMB: memberships", () => {
   it("expiry wording, state and renewal eligibility", () => {
     expect(membershipView(member(), NOW)).toMatchObject({ daysLeft: 181, state: "ACTIVE", renewalEligible: true });
     expect(membershipView(member(), NOW).headline).toBe("Global Entry expires in 6 months.");
-    expect(membershipView(member({ expiresAt: d("2027-01-10"), autoRenew: true }), NOW)).toMatchObject({ state: "EXPIRING", headline: "Global Entry expires in 46 day(s). It renews automatically." });
-    expect(membershipView(member({ expiresAt: d("2026-11-20") }), NOW)).toMatchObject({ state: "EXPIRED", headline: "Global Entry expired 5 day(s) ago." });
+    expect(membershipView(member({ expiresAt: d("2027-01-10"), autoRenew: true }), NOW)).toMatchObject({ state: "EXPIRING", headline: "Global Entry expires in 46 days. It renews automatically." });
+    expect(membershipView(member({ expiresAt: d("2026-11-20") }), NOW)).toMatchObject({ state: "EXPIRED", headline: "Global Entry expired 5 days ago." });
     expect(membershipView(member({ expiresAt: null, renewalAt: null }), NOW)).toMatchObject({ state: "NO_DATE", renewalEligible: false });
     expect(membershipView(member({ expiresAt: null, renewalAt: d("2027-03-01") }), NOW).daysLeft).toBe(96);
   });
@@ -261,8 +261,8 @@ describe("TC-AWARD: award trip evaluation", () => {
     const certs = [cert({ expiresAt: d("2027-06-01") }), cert({ id: "c2", name: "Hyatt Free Night", program: "World of Hyatt", expiresAt: d("2027-01-01") }), cert({ id: "c3", category: "UPGRADE" }), cert({ id: "c4", status: "USED" })];
     const m = matchCertificates(certs, trip({ hotelPrefs: ["Hyatt", "IHG"] }));
     expect(m.map((x) => [x.certId, x.usable])).toEqual([["c1", true], ["c2", false]]);
-    expect(m[0].note).toMatch(/Valid for a stay starting 2027-03-10/);
-    expect(m[1].note).toMatch(/Expires 2027-01-01, before the stay/);
+    expect(m[0].note).toMatch(/Valid for a stay starting Mar 10, 2027/);
+    expect(m[1].note).toMatch(/Expires Jan 1, 2027, before the stay/);
     expect(matchCertificates(certs, trip({ hotelPrefs: ["Marriott"] }))).toEqual([]);
     expect(matchCertificates([cert({ expiresAt: d("2027-12-01") })], trip())).toHaveLength(1);
     expect(matchCertificates([cert({ expiresAt: d("2027-03-20") })], trip({ departs: d("2026-12-01") }))[0].note).toMatch(/^Valid/);

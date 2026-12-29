@@ -139,16 +139,16 @@ describe('loyalty-catalog lib', () => {
 
   it('says how the account stays up to date', () => {
     const base = { syncModes: ['server', 'extension'], credentialMode: 'SERVER_VAULT' as const, dontUpdate: false, archived: false, backgroundUpdating: true };
-    expect(liveSyncText(base)).toEqual({ tone: 'green', text: 'Live sync: PointWise Sync, Extension can update this program. Using: stored sign-in + e-mail.' });
+    expect(liveSyncText(base)).toEqual({ tone: 'green', text: 'Live sync: PointWise Sync, Extension can update this program. Using: stored sign-in + email.' });
     expect(liveSyncText({ ...base, emailUpdates: false }).text).toMatch(/Using: stored sign-in\.$/);
     expect(liveSyncText({ ...base, archived: true }).tone).toBe('slate');
     expect(liveSyncText({ ...base, dontUpdate: true }).text).toMatch(/never refreshes/);
     expect(liveSyncText({ ...base, backgroundUpdating: false }).text).toMatch(/Background updating is off/);
     expect(liveSyncText({ ...base, syncModes: ['ai'] }).text).toMatch(/ai/);
     expect(liveSyncText({ ...base, syncModes: [], credentialMode: 'MANUAL', emailUpdates: false }).text).toBe('This program has no automatic update yet. Using: by hand.');
-    expect(liveSyncText({ ...base, syncModes: [], credentialMode: 'MANUAL' }).text).toBe('This program has no automatic update yet. Using: e-mail.');
-    // an old "Program e-mails" account reads as no live source with e-mails on
-    expect(liveSyncText({ ...base, syncModes: [], credentialMode: 'EMAIL' }).text).toMatch(/Using: e-mail\.$/);
+    expect(liveSyncText({ ...base, syncModes: [], credentialMode: 'MANUAL' }).text).toBe('This program has no automatic update yet. Using: email.');
+    // an old "Program emails" account reads as no live source with emails on
+    expect(liveSyncText({ ...base, syncModes: [], credentialMode: 'EMAIL' }).text).toMatch(/Using: email\.$/);
   });
 
   it('masks and cleans', () => {
@@ -264,7 +264,7 @@ describe('Account edit form', () => {
     });
     wrap(<AccountEditForm id="a1" />);
     const banner = await screen.findByTestId('live-sync-banner');
-    expect(banner.textContent).toBe('Live sync: PointWise Sync, Extension can update this program. Using: extension + e-mail.');
+    expect(banner.textContent).toBe('Live sync: PointWise Sync, Extension can update this program. Using: extension + email.');
     expect(screen.getByText('12,000 points · ••••6789')).toBeTruthy();
     const save = screen.getByTestId('edit-save') as HTMLButtonElement;
     expect(save.disabled).toBe(true);
@@ -282,10 +282,10 @@ describe('Account edit form', () => {
     fireEvent.click(screen.getByTestId('dont-expire'));
     expect((screen.getByLabelText('Expiration date') as HTMLInputElement).disabled).toBe(true);
     fireEvent.click(screen.getByTestId('toggle-archived'));
-    // the live source and program e-mails are separate: none + e-mails off is "by hand"
+    // the live source and program emails are separate: none + emails off is "by hand"
     expect((screen.getByTestId('email-updates') as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByTestId('live-MANUAL'));
-    fireEvent.click(screen.getByLabelText(/Program e-mails/));
+    fireEvent.click(screen.getByLabelText(/Program emails/));
     // typing a balance is always there
     expect(screen.getByTestId('quick-balance')).toBeTruthy();
     fireEvent.click(save);
@@ -294,6 +294,7 @@ describe('Account edit form', () => {
   });
 
   it('stores a sign-in, shows it masked, reveals it after the PointWise password, and removes it', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     let stored = false;
     stub((u, init) => {
       if (u.endsWith('/loyalty/accounts') && !init?.method) return ok([account({ credentialStored: stored, credentialMode: stored ? 'SERVER_VAULT' : 'EXTENSION', loginMasked: stored ? '•••3456' : null })]);

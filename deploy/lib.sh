@@ -273,8 +273,9 @@ ensure_vapid() {
 # the Tailscale command on this machine: Linux, the Mac app, or Windows' tailscale.exe seen from WSL
 ts_cli() {
   local c
-  for c in tailscale tailscale.exe /Applications/Tailscale.app/Contents/MacOS/Tailscale; do
-    if command -v "$c" >/dev/null 2>&1 || [ -x "$c" ]; then echo "$c"; return 0; fi
+  for c in tailscale tailscale.exe "${PW_TS_APP:-/Applications/Tailscale.app/Contents/MacOS/Tailscale}"; do
+    # it must also run: Homebrew's link to the Mac app crashes, while the app's own command works
+    if command -v "$c" >/dev/null 2>&1 && "$c" version >/dev/null 2>&1; then echo "$c"; return 0; fi
   done
   return 1
 }

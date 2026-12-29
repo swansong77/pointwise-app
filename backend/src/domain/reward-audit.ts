@@ -1,3 +1,4 @@
+import { counted } from './words';
 /**
  * An audit of the category earning rates in the catalog. Pure code: it reads plain cards and returns findings, so it can be
  * unit-tested and run over the seed data (scripts/export-rewards-audit.ts writes docs/internal/rewards-audit.md).
@@ -152,7 +153,7 @@ export function renderAudit(a: AuditResult, asOf: string, cards: AuditCard[]): s
     }
   }
   const verified = cards.filter((c) => c.rewards.some((r) => r.verifiedOn));
-  lines.push('## Confirmed against an issuer page', '', `${verified.length} card(s) have at least one rate confirmed:`, '');
+  lines.push('## Confirmed against an issuer page', '', `${counted(verified.length, 'card')} have at least one rate confirmed:`, '');
   for (const c of verified.sort((x, y) => x.slug.localeCompare(y.slug))) lines.push(`- \`${c.slug}\` (${c.rewards.filter((r) => r.verifiedOn).length} of ${c.rewards.length} rates)`);
   lines.push('');
   return lines.join('\n');

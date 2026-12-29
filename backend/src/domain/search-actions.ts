@@ -3,6 +3,7 @@
  * pages use, as the signed-in member, after a confirmation where the change matters. The server only offers paths from an allow-list,
  * and nothing here logs in to an issuer: activation stays assisted (you do it on the issuer's site, then record it here).
  */
+import { niceDay } from './dates';
 import type { StepResult } from './answer-compose';
 import { reminderDue } from './reminders';
 import { Route } from './search-router';
@@ -60,12 +61,12 @@ export function reminderFor(label: string, endsAt: unknown, link: string, daysBe
     type: 'CALL',
     id,
     kind: 'REMINDER',
-    label: `Remind me ${due.getTime() - now.getTime() < 2 * 3_600_000 ? 'soon' : 'on ' + day(due)}: ${label.length > 40 ? label.slice(0, 37) + '…' : label}`,
+    label: `Remind me ${due.getTime() - now.getTime() < 2 * 3_600_000 ? 'soon' : 'on ' + niceDay(due)}: ${label.length > 40 ? label.slice(0, 37) + '…' : label}`,
     method: 'POST',
     path: '/reminders',
-    body: { title: `${label} ends ${day(end)}`.slice(0, 120), dueAt: iso(due), link },
+    body: { title: `${label} ends ${niceDay(end)}`.slice(0, 120), dueAt: iso(due), link },
     confirm: null,
-    success: `Reminder set for ${day(due)}. You will get a notification.`,
+    success: `Reminder set for ${niceDay(due)}. You will get a notification.`,
   };
 }
 

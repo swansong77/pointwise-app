@@ -258,7 +258,8 @@ export function toExecItem(i: PlanItem, now: Date): ExecItem {
     timeMinutes: k.minutes,
     risk: { level: riskLevel(i.facts.kind, i.confidence, daysLeft), note: i.risks[0] ?? (k.risk === 'LOW' ? 'Low risk.' : 'Check the terms before you act.') },
     impact: impactOf(i.facts.kind, value),
-    deadline: dueDate(daysLeft, now),
+    // a credit's days left include today (1 = today is the last day); the others count up to the day itself
+    deadline: dueDate(i.facts.kind === 'CREDIT_UNUSED' && daysLeft ? daysLeft - 1 : daysLeft, now),
     daysLeft,
     alternatives: k.alternatives,
     sources: sourcesOf(i.evidence),

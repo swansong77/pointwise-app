@@ -3,7 +3,7 @@
  * extension endpoints (GET /loyalty/ingest/context, POST /loyalty/ingest/snapshot). Pure.
  *
  * Merged, by code and alias, from:
- *  1. the parsing rules (loyalty-email.ts PROGRAM_RULES): tuned page and e-mail reading, tiers, Refresh settings;
+ *  1. the parsing rules (loyalty-email.ts PROGRAM_RULES): tuned page and email reading, tiers, Refresh settings;
  *  2. the LoyaltySync recipes (program-sites.generated.ts): each program's own sites and account page, and whether
  *     its terms forbid automated access;
  *  3. the registry (seed/loyalty-registry.ts): programs with their kind, and bank reward currencies;

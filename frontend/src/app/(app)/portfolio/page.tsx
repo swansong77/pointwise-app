@@ -111,7 +111,7 @@ export default function PortfolioPage() {
         )}
       </Panel>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {p.byHolder.length > 0 && <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Effective value by card" data-testid="value-by-card">
           <BarList
             format={(v) => money(v)}
@@ -130,7 +130,7 @@ export default function PortfolioPage() {
             }))}
           />
         </Panel>
-      </div>
+      </div>}
     </div>
   );
 }

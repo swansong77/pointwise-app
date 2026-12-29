@@ -1,3 +1,4 @@
+import { counted } from '../domain/words';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
@@ -149,7 +150,7 @@ export class UserBundleService {
     const add = (kind: string, count: number, note: string) => count && out.push({ kind, count, note });
     add('bank', await n(this.prisma.bankConnection.count({ where: { userId } })), 'Reconnect each bank link in Import.');
     add('mailbox', await n(this.prisma.mailbox.count({ where: { userId } })), 'Reconnect each mailbox in Settings.');
-    add('syncConnections', await n(this.prisma.benefitSyncLink.count({ where: { userId } })), 'BenefitSync connections are not moved; connect them again in Settings → Integrations.');
+    add('syncConnections', await n(this.prisma.benefitSyncLink.count({ where: { userId } })), 'BenefitSync connections are not moved; connect them again in Settings → Connections.');
     add('extensionToken', await n(this.prisma.personalAccessToken.count({ where: { userId, revokedAt: null } })), 'Create new extension and assistant tokens.');
     add('forwardingAddress', await n(this.prisma.emailInbox.count({ where: { userId } })), 'Your forwarding address is created again for this server.');
     add('aiConsent', await n(this.prisma.aiSettings.count({ where: { userId, consentedAt: { not: null } } })), 'Confirm your AI consent again before using the assistant.');
@@ -374,7 +375,7 @@ export class UserBundleService {
       if (oldId) map.set(oldId, newId);
       created++;
     }
-    if (unknown) report.warnings.push(`${model}: ${unknown} column value(s) from a different version were ignored`);
+    if (unknown) report.warnings.push(`${model}: ${counted(unknown, 'column value')} from a different version were ignored`);
     if (unmapped) report.warnings.push(`${model}: ${unmapped} row(s) were skipped because the card, merchant or other shared item they refer to does not exist on this server`);
     return { created, updated, duplicates, unmapped };
   }

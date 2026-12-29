@@ -30,7 +30,7 @@ export default function HouseholdPage() {
           ['Effective value', money(d.totals.effectiveValueCents), 'benefits used + rewards − fees'],
         ]}
       />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {d.members.map((m) => (
           <Panel
             key={m.profile.id}
@@ -258,7 +258,7 @@ function EditMember({ member }: { member: Member }) {
         <Field label="Email (optional)" htmlFor={`e-${id}`}>
           <Input id={`e-${id}`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label="Other e-mail addresses (optional)" htmlFor={`ea-${id}`} hint="Where this person's loyalty mail also arrives (up to 5, comma separated), so a forwarded e-mail is matched to them.">
+        <Field label="Other email addresses (optional)" htmlFor={`ea-${id}`} hint="Where this person's loyalty mail also arrives (up to 5, comma separated), so a forwarded email is matched to them.">
           <Input id={`ea-${id}`} value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="name@work.example" />
         </Field>
         <Field label="Birth year (optional)" htmlFor={`b-${id}`}>

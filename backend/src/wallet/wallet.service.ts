@@ -91,7 +91,7 @@ export class WalletService {
     const approvedAt = toDate(dto.approvedAt);
     const closedAt = toDate(dto.closedAt);
     if (approvedAt && closedAt && closedAt.getTime() < approvedAt.getTime()) {
-      throw new BadRequestException('closedAt cannot be before approvedAt');
+      throw new BadRequestException('The closing date cannot be before the opening date.');
     }
     return this.prisma.walletCard.update({
       where: { id },

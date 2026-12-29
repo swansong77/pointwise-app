@@ -1,3 +1,5 @@
+import { niceDay } from './dates';
+import { inDays } from './words';
 import type { BenefitStatus } from './benefits';
 
 export type BenefitLifecycleState =
@@ -213,18 +215,16 @@ export function deriveBenefitIntelligence(b: BenefitIntelligenceInput): BenefitI
   if (!b.enabled) recommendation = 'Disabled on this card.';
   else if (enrollmentStatus === 'ACTION_NEEDED') recommendation = `Action needed: ${b.actionNeeded || 'Enroll'} before spending so credits track automatically.`;
   else if (lifecycleState === 'CONSUMED' || lifecycleState === 'RENEWING') recommendation = 'Fully utilized for the current period.';
-  else if (effectiveRemaining > 0 && b.currentPeriod.daysLeft <= 7) recommendation = `Use ${fmtDollars(effectiveRemaining)} before period reset (${b.currentPeriod.daysLeft}d left).`;
-  else if (effectiveRemaining > 0 && b.currentPeriod.daysLeft <= 30) recommendation = `${fmtDollars(effectiveRemaining)} remaining — schedule use within ${b.currentPeriod.daysLeft} days.`;
+  else if (effectiveRemaining > 0 && b.currentPeriod.daysLeft <= 7) recommendation = `Use ${fmtDollars(effectiveRemaining)} by ${niceDay(b.currentPeriod.lastDay)}.`;
+  else if (effectiveRemaining > 0 && b.currentPeriod.daysLeft <= 30) recommendation = `${fmtDollars(effectiveRemaining)} left to use by ${niceDay(b.currentPeriod.lastDay)}.`;
   else if (effectiveRemaining > 0) recommendation = `${fmtDollars(effectiveRemaining)} available this period.`;
 
   const expirationLabel =
     st === 'COMPLETED'
-      ? `Resets in ${b.currentPeriod.daysLeft}d`
+      ? `Resets ${inDays(b.currentPeriod.daysLeft)}`
       : b.currentPeriod.daysLeft <= 0
         ? 'Expired'
-        : b.currentPeriod.daysLeft === 1
-          ? 'Expires tomorrow'
-          : `${b.currentPeriod.daysLeft} days left`;
+        : `Ends ${inDays(b.currentPeriod.daysLeft - 1)}`;
 
   return {
     lifecycleState,

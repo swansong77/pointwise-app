@@ -72,6 +72,7 @@ test.describe('AI assistant', () => {
     await tokens.getByRole('button', { name: 'Create token' }).click();
     await expect(page.getByTestId('pat-created')).toContainText('pw_pat_');
     await expect(tokens).toContainText('mcp:read');
+    page.once('dialog', (d) => void d.accept());
     await tokens.getByRole('button', { name: 'Revoke' }).click();
     await expect(tokens.getByRole('button', { name: 'Revoke' })).toHaveCount(0);
   });

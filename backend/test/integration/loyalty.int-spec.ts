@@ -199,7 +199,7 @@ describe("TC-CERT: certificates", () => {
   });
   it("opportunities use the best qualifying hotel and the stored value otherwise", async () => {
     const plain = (await get("/loyalty/certificates/opportunities").expect(200)).body;
-    expect(plain[0].message).toMatch(/You have a Test Stay Free Night expiring in 4\d days\. Potential value: \$480\./);
+    expect(plain[0].message).toMatch(/Your Test Stay Free Night expires in 4\d days\. Potential value: \$480\./);
     const withStay = (await post("/loyalty/certificates/opportunities", { stays: [{ hotel: "Grand Test Hotel", pointsPerNight: 30_000, cashRateCents: 61_000, checkIn: ymd(10) }] }).expect(200)).body;
     expect(withStay[0]).toMatchObject({ hotel: "Grand Test Hotel", valueCents: 61_000 });
   });

@@ -10,7 +10,7 @@ import { ChiefCenter } from '@/components/chief-center';
 import { useEffect } from 'react';
 import { buildOfflineSheet, saveOfflineSheet } from '@/lib/offline';
 import { InstallCard } from '@/components/install-card';
-import { centsPerDollar, daysLeftLabel, money, shortDate } from '@/lib/format';
+import { centsPerDollar, counted, daysLeftLabel, money, shortDate } from '@/lib/format';
 
 /** Home: the Chief of Staff's briefing first (what to do today), then the at-a-glance cards, offers and deadlines. */
 export default function DashboardPage() {
@@ -117,7 +117,7 @@ export default function DashboardPage() {
                   </div>
                   <ProgressBar value={b.percent} tone={b.atRisk ? 'amber' : 'brand'} label={`${b.name} bonus progress`} />
                   <p className="mt-1 text-xs text-slate-500">
-                    {b.daysLeft} days left · deadline {shortDate(b.deadline)} {b.atRisk && <Badge tone="amber">At risk</Badge>}
+                    {counted(b.daysLeft, 'day')} left · deadline {shortDate(b.deadline)} {b.atRisk && <Badge tone="amber">At risk</Badge>}
                   </p>
                 </li>
               ))}
@@ -152,6 +152,16 @@ export default function DashboardPage() {
             {data.fiveTwentyFour.underLimit ? <Badge tone="green">Under 5/24</Badge> : <Badge tone="red">At or over 5/24</Badge>}
           </p>
           {data.fiveTwentyFour.nextDropAt && <p className="mt-2 text-xs text-slate-500">Next drop: {shortDate(data.fiveTwentyFour.nextDropAt)}</p>}
+          {(data.fiveTwentyFourByMember?.length ?? 0) > 1 && (
+            <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-sm" aria-label="5/24 for the rest of the household" data-testid="five24-members">
+              {data.fiveTwentyFourByMember!.slice(1).map((m) => (
+                <li key={m.profileId} className="flex justify-between gap-2">
+                  <span>{m.name}</span>
+                  <Badge tone={m.underLimit ? 'green' : 'red'}>{m.count}/24</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
 
         <Panel title="Notifications" action={<Link href="/notifications" className="text-sm text-brand-700 hover:underline">All</Link>} data-testid="home-notifications">

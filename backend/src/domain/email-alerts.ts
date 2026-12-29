@@ -25,7 +25,7 @@ export const ALERT_SENDER_DOMAINS = [
   "service.discover.com",
 ];
 
-/** Booking sites whose confirmation e-mails become Trips (airlines and hotels are already loyalty senders). */
+/** Booking sites whose confirmation emails become Trips (airlines and hotels are already loyalty senders). */
 export const TRAVEL_SENDER_DOMAINS = ["expedia.com", "booking.com", "hotels.com", "priceline.com", "kayak.com", "orbitz.com", "travelocity.com", "hopper.com", "airbnb.com", "vrbo.com", "tripadvisor.com", "hertz.com", "avis.com", "budget.com", "enterprise.com", "nationalcar.com", "alamo.com", "sixt.com", "amtrak.com", "eurostar.com", "carnival.com", "royalcaribbean.com", "ncl.com"];
 
 export function senderDomains(env: NodeJS.ProcessEnv = process.env): string[] {

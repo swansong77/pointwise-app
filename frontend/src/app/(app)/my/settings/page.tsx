@@ -4,14 +4,14 @@ import { EmailConfirmation } from '@/components/email-confirmation';
 import { TwoFactorSettings } from '@/components/two-factor-settings';
 import { PasskeySettings } from '@/components/passkey-settings';
 import { NotificationPrefs } from '@/components/notification-prefs';
-import { PageHeader, Panel, Spinner } from '@/components/ui';
+import { Loading, PageHeader, Panel } from '@/components/ui';
 import type { MemberMe } from '@/lib/member';
 import { useAuthedQuery } from '@/lib/queries';
 
 /** A household member's own settings: how and when they hear from PointWise. These are theirs alone. */
 export default function MySettingsPage() {
   const me = useAuthedQuery<MemberMe>(['member', 'me'], '/member/me');
-  if (me.isLoading) return <Spinner label="Loading settings" />;
+  if (!me.data) return <Loading q={me} label="Loading settings" />;
   return (
     <div className="space-y-6">
       <PageHeader title="My settings" subtitle="How and when you hear from PointWise. Your choices apply only to you; the household owner has their own." />

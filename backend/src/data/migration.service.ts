@@ -1,3 +1,4 @@
+import { counted } from '../domain/words';
 import { Injectable } from '@nestjs/common';
 import { statfsSync, accessSync, constants } from 'fs';
 import { decryptSecret } from '../common/crypto';
@@ -136,7 +137,7 @@ export class MigrationService {
       }
     }
     const admins = await this.prisma.user.count({ where: { role: 'ADMIN' } });
-    checks.push({ id: 'admin', label: 'An administrator exists', status: admins ? 'ok' : 'warn', detail: admins ? `${admins} administrator(s).` : 'No administrator account. Create one before opening the server.' });
+    checks.push({ id: 'admin', label: 'An administrator exists', status: admins ? 'ok' : 'warn', detail: admins ? `${counted(admins, 'administrator')}.` : 'No administrator account. Create one before opening the server.' });
     return checks;
   }
 }

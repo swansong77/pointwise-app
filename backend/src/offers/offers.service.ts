@@ -124,9 +124,9 @@ export class OffersService {
     await this.wallet.assertOwned(userId, dto.walletCardId);
     const startsAt = dto.startsAt ? new Date(dto.startsAt) : null;
     const endsAt = dto.endsAt ? new Date(dto.endsAt) : null;
-    if (startsAt && endsAt && endsAt < startsAt) throw new BadRequestException('endsAt must be after startsAt');
-    if (dto.kind === 'PERCENT' && dto.percent == null) throw new BadRequestException('percent is required for PERCENT offers');
-    if (dto.kind === 'POINTS' && dto.points == null) throw new BadRequestException('points is required for POINTS offers');
+    if (startsAt && endsAt && endsAt < startsAt) throw new BadRequestException('The end date must be after the start date.');
+    if (dto.kind === 'PERCENT' && dto.percent == null) throw new BadRequestException('Enter the percentage for this offer.');
+    if (dto.kind === 'POINTS' && dto.points == null) throw new BadRequestException('Enter the points for this offer.');
     await this.assertTrackLimit(userId);
     const offer = await this.prisma.offer.create({
       data: {

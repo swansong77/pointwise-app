@@ -1,3 +1,4 @@
+import { withUnit } from './words';
 /**
  * The Expiration Dashboard: everything that can be lost — points, certificates, travel credits, elite status and
  * cash back — grouped by how soon it goes (30 / 60 / 90 / 180 days) with a colour band and the value at stake.
@@ -123,7 +124,7 @@ export function buildExpiryDashboard(i: ExpiryInputs, now: Date): ExpiryDashboar
     // dated tranches (fixed-term points) are separate items; otherwise the whole at-risk balance on its date
     const lots = p.tranches?.length ? p.tranches : p.expiresAt && p.atRiskPoints > 0 ? [{ date: p.expiresAt, points: p.atRiskPoints }] : [];
     for (const t of lots) {
-      points.push(item({ type: 'POINTS', category: null, label: `${a.programName} ${a.unit}`, program: a.programName, owner: a.member, balance: t.points, unit: a.unit, date: t.date, valueCents: Math.round(t.points * a.centsPerPoint), refId: a.id }, now));
+      points.push(item({ type: 'POINTS', category: null, label: withUnit(a.programName, a.unit), program: a.programName, owner: a.member, balance: t.points, unit: a.unit, date: t.date, valueCents: Math.round(t.points * a.centsPerPoint), refId: a.id }, now));
     }
   }
   const certs: ExpiryItem[] = [];

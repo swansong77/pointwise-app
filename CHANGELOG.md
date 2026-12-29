@@ -4,7 +4,46 @@ What changed for people who use or run PointWise. A server follows the `main` br
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- Enter the annual fee you really pay: **Wallet**, **Edit**, **Annual fee you pay**.
+- Citi ThankYou Preferred is in the card list.
+- Each page has its own name in the browser tab. A wrong address and a crashed page each show a way back.
+
+### Changed
+- The app follows your device's "reduce motion" setting.
+- The days left on a credit count to its last usable day on every page. The card page used to show one day more.
+- Reminder buttons next to an item say only when they remind you.
+- The published API description lists all 538 operations. It had fallen behind at 242.
+- PointWise asks before it deletes a backup, an account, a membership or a trip, disconnects a mailbox, bank or sync, or revokes a token.
+- Home and Cards show 5/24 for each person. They used to add the household together, a number no bank uses.
+- Dates in messages read "Dec 31, 2026", and counts read "1 day" or "2 days".
+- A credit's deadline is the last day you can use it, everywhere.
+- Analytics says what each number covers, such as "in the last 12 months".
+- **Connections** offers PointWise Companion first. The two older extensions are folded away below it.
+- The Action Center opens on the first tab that has something in it.
+- The local mail catcher is Mailpit. MailHog is no longer maintained and has no Apple silicon version.
+- Security and maintenance updates to the server's packages. One without a license is gone.
+
+### Fixed
+- Chief of Staff recommends the same next card as Next Card and Copilot.
+- With no loyalty accounts, no loyalty health is shown. It used to read 100 out of 100.
+- PointWise Companion: searching your cards or programs no longer stops after the first letter.
+- An authorized-user card costs the fee for an authorized user, not the main card's fee a second time. An amount you entered yourself stays. Household and portfolio totals change if you have such cards.
+- An authorized-user card is no longer shown with a welcome bonus to earn.
+- Chief of Staff's **Unused credits** includes card credits. It used to show only credits held with loyalty programs.
+- Screens that couldn't load their data stayed empty. They now say so and offer another try.
+- Pages that were wider than a phone's screen: Home, Household, Chief of Staff, Benefits, Brands, Free Nights and Admin.
+- Benefits worth $0 are no longer called missed or expiring.
+- An offer pasted as text no longer repeats the store's name and its end date in its title.
+- An offer's end date no longer changes with your time zone.
+- Capturing a balance that hasn't changed updates its date and source, and ends an earlier "Update failed" at once.
+- A card on the bank's points page is matched to your wallet by its digits, even when the wallet has it as a card that earns no points.
+- An account whose program sent no new email is shown as out of date, no longer as "Update failed".
+- Messages, guides and the browser extension name the **Connections** page. They still used its old name, Integrations.
+- `promote-to-prod.sh` can send a release of more than 20 commits. It used to stop before copying anything.
+- On a Mac, the deploy scripts pass over a Homebrew `tailscale` command that crashes and use the app's own.
+- A certificate that can't be renewed no longer stops an update halfway.
+- On a Mac, the background jobs can start when PointWise is on an external drive, and the installer says which permission they need. Their logs are now in `~/Library/Logs/PointWise`.
 
 ## 2.0.0 (2026-12-28)
 

@@ -3,6 +3,7 @@
  * member's own sources: syncing their mailbox, a statement, or a page capture. This module decides how urgent each
  * account is, when it is next due, how stale its data is, and what the member (or the mailbox sync) must do.
  */
+import { counted, inDays } from './words';
 import { refreshConfidence, SourceType } from './loyalty-provenance';
 
 export const REFRESH_VERSION = 'loyalty-refresh/1';
@@ -45,13 +46,13 @@ export interface PriorityResult {
 export function refreshPriority(i: RefreshInput): PriorityResult {
   const critical: string[] = [];
   const high: string[] = [];
-  if (i.daysToExpiry != null && i.daysToExpiry <= 30 && i.balance > 0) critical.push(i.daysToExpiry < 0 ? 'points may already have expired' : `points expire in ${i.daysToExpiry} day(s)`);
-  if (i.pendingObservations > 0) critical.push(`${i.pendingObservations} change(s) need your decision`);
+  if (i.daysToExpiry != null && i.daysToExpiry <= 30 && i.balance > 0) critical.push(i.daysToExpiry < 0 ? 'points may already have expired' : `points expire in ${counted(i.daysToExpiry, 'day')}`);
+  if (i.pendingObservations > 0) critical.push(`${counted(i.pendingObservations, 'change')} need your decision`);
   if (i.transferBonusActive && i.balance > 0) critical.push('a transfer bonus is active on this balance');
   if (i.statusAtRisk) critical.push('elite status is at risk');
   if (i.certificateExpiringSoon) critical.push('a certificate expires within 60 days');
   if (critical.length) return { priority: 'CRITICAL', reasons: critical };
-  if (i.daysToExpiry != null && i.daysToExpiry <= 90 && i.balance > 0) high.push(`points expire in ${i.daysToExpiry} days`);
+  if (i.daysToExpiry != null && i.daysToExpiry <= 90 && i.balance > 0) high.push(`points expire ${inDays(i.daysToExpiry)}`);
   if (!i.lastObservedAt) high.push('never refreshed');
   else if ((i.now.getTime() - i.lastObservedAt.getTime()) / HOUR > REFRESH_INTERVAL_HOURS.NORMAL * 4) high.push('data is more than a month old');
   if (high.length) return { priority: 'HIGH', reasons: high };

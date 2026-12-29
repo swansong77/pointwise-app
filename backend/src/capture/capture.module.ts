@@ -47,7 +47,7 @@ export class AssignDto {
 }
 
 export class AssignMemberDto {
-  @ApiProperty({ description: "The household member the e-mail is for" }) @IsUUID() profileId: string;
+  @ApiProperty({ description: "The household member the email is for" }) @IsUUID() profileId: string;
 }
 
 @ApiTags("capture")
@@ -115,7 +115,7 @@ export class CaptureController {
   ) {
     return this.capture.assign(u.sub, id, dto.walletCardId, !!dto.remember);
   }
-  @ApiBearerAuth() @MemberSafe() @Post("capture/items/:id/member") @HttpCode(200) @ApiOperation({ summary: "Whose is this loyalty e-mail: applies its stored facts to that member's account, once" }) assignMember(
+  @ApiBearerAuth() @MemberSafe() @Post("capture/items/:id/member") @HttpCode(200) @ApiOperation({ summary: "Whose is this loyalty email: applies its stored facts to that member's account, once" }) assignMember(
     @CurrentUser() u: AuthUser,
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: AssignMemberDto,

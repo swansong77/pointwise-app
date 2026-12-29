@@ -881,6 +881,25 @@ export const REAL_CARDS: RealCard[] = [
     popularity: 70,
   },
   {
+    // held by many existing members; whether Citi still opens new accounts is unclear, so nothing is claimed about it
+    slug: "citi-thankyou-preferred",
+    name: "Citi ThankYou Preferred Card",
+    issuer: "Citi",
+    network: "MASTERCARD",
+    feeDollars: 0,
+    currency: "CITI_TYP",
+    foreignTxFee: true,
+    color: CITI,
+    recommendedCredit: "GOOD",
+    rewards: [
+      ["dining", 2, "2X points on dining"],
+      ["entertainment", 2, "2X points on entertainment"],
+      ["everything-else", 1, "1X points on all other purchases"],
+    ],
+    features: ["No annual fee", "Not on Citi's list of cards when we last read it: check with Citi before you apply"],
+    popularity: 20,
+  },
+  {
     slug: "citi-strata-premier",
     name: "Citi Strata Premier Card",
     issuer: "Citi",

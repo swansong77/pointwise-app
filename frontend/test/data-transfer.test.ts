@@ -25,8 +25,8 @@ describe('data transfer helpers', () => {
   });
 
   it('summarises a preview and a finished import in plain words', () => {
-    expect(reportSummary(report())).toBe("Preview: would add 43 item(s), 1 already exist and would be skipped, 3 could not be matched to this server's catalog.");
-    expect(reportSummary(report({ dryRun: false, totals: { created: 5, duplicates: 0, unmapped: 0 } }))).toBe('added 5 item(s).');
+    expect(reportSummary(report())).toBe("Preview: would add 43 items, 1 already exist and would be skipped, 3 could not be matched to this server's catalog.");
+    expect(reportSummary(report({ dryRun: false, totals: { created: 5, duplicates: 0, unmapped: 0 } }))).toBe('added 5 items.');
   });
 
   it('applies the same passphrase rules as the server', () => {

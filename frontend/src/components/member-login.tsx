@@ -56,7 +56,7 @@ export function MemberLogin({ member }: { member: Member }) {
       )}
       {login.status === 'NONE' && !invite && (
         <>
-          <p className="mt-1 text-slate-600">{member.nickname} can have their own e-mail and password, see their own cards and points, and later get their own alerts and briefings.</p>
+          <p className="mt-1 text-slate-600">{member.nickname} can have their own email and password, see their own cards and points, and later get their own alerts and briefings.</p>
           <Button className="mt-2" variant="secondary" onClick={() => void makeInvite()} loading={create.isPending} data-testid="invite-member">
             Invite {member.nickname} to sign in
           </Button>
@@ -67,7 +67,7 @@ export function MemberLogin({ member }: { member: Member }) {
         <div className="mt-2 rounded-lg bg-brand-50 p-3" data-testid="invite-link-box" role="status">
           <p className="text-slate-800">
             Share this link with {member.nickname}. It works once and expires {shortDate(invite.expiresAt)}.
-            {invite.emailed && ' It was also e-mailed to the address on file.'}
+            {invite.emailed && ' It was also emailed to the address on file.'}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input readOnly aria-label="Invitation link" value={invite.url} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs" data-testid="invite-url" />

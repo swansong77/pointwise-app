@@ -8,8 +8,12 @@ import { CallAction, isSafeCall } from '@/lib/search';
 
 type CallState = { phase: 'idle' | 'confirm' | 'running' | 'done' | 'error'; message?: string };
 
-/** One change offered with an answer: a button, an inline confirmation when the change matters, then the result. */
-export function CallButton({ c }: { c: CallAction }) {
+/**
+ * One change offered with an answer: a button, an inline confirmation when the change matters, then the result.
+ * `beside`: the button stands next to the item it is about, so a reminder need not repeat its name (screen readers still hear it).
+ */
+export function CallButton({ c, beside }: { c: CallAction; beside?: boolean }) {
+  const short = beside && c.kind === 'REMINDER' ? c.label.split(': ')[0] : c.label;
   const api = useApi();
   const qc = useQueryClient();
   const [st, setSt] = useState<CallState>({ phase: 'idle' });
@@ -70,9 +74,10 @@ export function CallButton({ c }: { c: CallAction }) {
       disabled={st.phase === 'running'}
       onClick={() => (c.confirm ? setSt({ phase: 'confirm' }) : run())}
       data-testid="call-action"
+      aria-label={short === c.label ? undefined : c.label}
       className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-brand-800 ring-1 ring-brand-300 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60"
     >
-      {st.phase === 'running' ? 'Working…' : c.label}
+      {st.phase === 'running' ? 'Working…' : short}
     </button>
   );
 }

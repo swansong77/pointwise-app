@@ -6,6 +6,8 @@
  * Award prices are estimates from a coarse table (programs publish different charts and many are dynamic), flagged
  * as such; users can enter the exact points needed.
  */
+import { counted, inDays } from './words';
+import { niceDay } from './dates';
 import { BonusAdvice } from './transfer-bonus';
 import { Cert, certState } from './loyalty-assets';
 
@@ -88,7 +90,7 @@ export function rankAwardOptions(options: AwardOption[], trip: TripInput): Ranke
       }
       if (o.usesTransfer && o.maxTransferDays > daysToDeparture) {
         score -= 60;
-        warnings.push(`Transfers take up to ${o.maxTransferDays} day(s); the trip is in ${Math.max(daysToDeparture, 0)}.`);
+        warnings.push(`Transfers take up to ${counted(o.maxTransferDays, 'day')}; the trip is in ${Math.max(daysToDeparture, 0)}.`);
       }
       if (o.activeBonusPercent) {
         score += 10;
@@ -125,7 +127,7 @@ export function matchCertificates(certs: Cert[], trip: TripInput): TripCertifica
       name: c.name,
       member: c.member,
       usable: validOnStay,
-      note: validOnStay ? `Valid for a stay starting ${trip.departs.toISOString().slice(0, 10)}${v.state === 'EXPIRING' && v.daysLeft != null ? ` — use it soon, it expires in ${v.daysLeft} days` : ''}.` : `Expires ${c.expiresAt!.toISOString().slice(0, 10)}, before the stay.`,
+      note: validOnStay ? `Valid for a stay starting ${niceDay(trip.departs)}${v.state === 'EXPIRING' && v.daysLeft != null ? ` — use it soon, it expires ${inDays(v.daysLeft)}` : ''}.` : `Expires ${niceDay(c.expiresAt!)}, before the stay.`,
     });
   }
   return out;

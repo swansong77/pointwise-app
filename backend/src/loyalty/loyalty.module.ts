@@ -1,3 +1,5 @@
+import { niceDay } from '../domain/dates';
+import { counted, inDays } from '../domain/words';
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Injectable, Module, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { buildTrackerWorkbook, trackerCsv } from './loyalty-workbook';
@@ -351,13 +353,13 @@ export class LoyaltyJobsService {
         const t = alertThreshold(v.daysLeft);
         if (!isLive(v) || !t || !c.expiresAt) continue;
         const cents = (c.valueCents ?? c.potentialValueCents) * Math.max(1, c.quantity);
-        await send(`loy:cert:${c.id}:${t}`, `${c.name} expires in ${v.daysLeft} day(s)`, `${c.name} (${c.member}) expires ${day(c.expiresAt)}.${cents ? stake(v.daysLeft ?? 0, cents) : ''}`, ['cert', c.id]);
+        await send(`loy:cert:${c.id}:${t}`, `${c.name} expires ${inDays(v.daysLeft ?? 0)}`, `${c.name} (${c.member}) expires ${niceDay(c.expiresAt)}.${cents ? stake(v.daysLeft ?? 0, cents) : ''}`, ['cert', c.id]);
       }
       for (const m of await this.svc.memberships(u.id, [], now)) {
         const when = m.expiresAt ?? m.renewalAt;
         const t = alertThreshold(m.view.daysLeft);
         if (!when || !t) continue;
-        await send(`loy:mem:${m.id}:${day(when)}:${t}`, `${m.name} expires in ${m.view.daysLeft} day(s)`, m.view.headline, ['mem', m.id]);
+        await send(`loy:mem:${m.id}:${day(when)}:${t}`, `${m.name} expires in ${counted(m.view.daysLeft, 'day')}`, m.view.headline, ['mem', m.id]);
       }
       for (const s of await this.svc.statuses(u.id, now)) {
         const t = alertThreshold(s.view.daysLeft);
@@ -369,7 +371,7 @@ export class LoyaltyJobsService {
         const days = Math.ceil((c.expiresAt.getTime() - now.getTime()) / 86_400_000);
         const t = alertThreshold(days);
         if (!t) continue;
-        await send(`loy:cash:${c.id}:${day(c.expiresAt)}:${t}`, `${c.site} cash back expires in ${days} day(s)`, `${c.member}'s ${usd(c.balanceCents)} at ${c.site} expires ${day(c.expiresAt)}. Request the payout.${stake(days, c.balanceCents)}`, ['cash', c.memberId]);
+        await send(`loy:cash:${c.id}:${day(c.expiresAt)}:${t}`, `${c.site} cash back expires ${inDays(days)}`, `${c.member}'s ${usd(c.balanceCents)} at ${c.site} expires ${niceDay(c.expiresAt)}. Request the payout.${stake(days, c.balanceCents)}`, ['cash', c.memberId]);
       }
     }
     return n;

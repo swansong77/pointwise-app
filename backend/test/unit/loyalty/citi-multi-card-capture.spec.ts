@@ -72,7 +72,8 @@ describe('OPP-CITI-TYP-002: Citi ThankYou multi-card capture, sequential aggrega
     const obsStore: any[] = [];
     const walletRows = [
       { id: 'wc-strata', profileId: jordanId, lastFour: '4201', nickname: null, sourceRef: null, cardholder: 'PRIMARY', profile: { nickname: 'Jordan Rivera', firstName: 'Jordan', lastName: 'Rivera' }, card: { name: 'Citi Strata Premier Card', currency: { code: 'CITI_TYP' } } },
-      { id: 'wc-diamond', profileId: jordanId, lastFour: '4202', nickname: null, sourceRef: null, cardholder: 'PRIMARY', profile: { nickname: 'Jordan Rivera', firstName: 'Jordan', lastName: 'Rivera' }, card: { name: 'Citi Diamond Preferred Card', currency: { code: 'CITI_TYP' } } },
+      // the wallet holds this one as a product without points, and Citi's page shows points on it
+      { id: 'wc-diamond', profileId: jordanId, lastFour: '4202', nickname: null, sourceRef: null, cardholder: 'PRIMARY', profile: { nickname: 'Jordan Rivera', firstName: 'Jordan', lastName: 'Rivera' }, card: { name: 'Citi Diamond Preferred Card', currency: { code: 'CASH' }, issuer: { name: 'Citi' } } },
     ];
     const prisma: any = {
       profile: { findMany: jest.fn(async () => [{ nickname: 'Jordan Rivera', firstName: 'Jordan', lastName: 'Rivera' }]) },
@@ -99,6 +100,7 @@ describe('OPP-CITI-TYP-002: Citi ThankYou multi-card capture, sequential aggrega
       loyaltySyncRun: { create: jest.fn(async () => ({ id: 'run-1' })), update: jest.fn(async () => ({})) },
       loyaltyObservation: { create: jest.fn(async ({ data }: any) => { obsStore.push(data); return data; }) },
       loyaltyEvent: { create: jest.fn(async () => ({})), aggregate: jest.fn(async () => ({ _sum: { points: 0 } })) },
+      syncTarget: { updateMany: jest.fn(async () => ({ count: 1 })) },
     };
 
     const ingest = new LoyaltyIngestService(prisma);
@@ -125,6 +127,9 @@ describe('OPP-CITI-TYP-002: Citi ThankYou multi-card capture, sequential aggrega
     // Parent 33,619 is preserved while status is PARTIAL (remaining card 4201 not captured yet)
     expect(typAcct.balance).toBe(33619);
     expect(typAcct.verificationStatus).toBe('PARTIAL');
+    // half a reading neither dates the total nor ends an earlier failure
+    expect(typAcct.balanceObservedAt).toBeNull();
+    expect(prisma.syncTarget.updateMany).not.toHaveBeenCalled();
 
     // Step 2: Capture card ending in 4201 (31,204 pts)
     const cap2: any = await ctrl.snapshot('Bearer pw_pat_ok', {
@@ -139,6 +144,13 @@ describe('OPP-CITI-TYP-002: Citi ThankYou multi-card capture, sequential aggrega
     expect(typAcct.calculatedBalance).toBe(33619);
     expect(typAcct.balance).toBe(33619);
     expect(typAcct.verificationStatus).toBe('MATCHED');
+    // the total did not change, but it was read now and from the extension: the page must not go on showing the old date and source
+    expect(typAcct.balanceSource).toBe('EXTENSION');
+    expect(Date.now() - new Date(typAcct.balanceObservedAt).getTime()).toBeLessThan(60_000);
+    expect(typAcct.provenance.balance).toMatchObject({ sourceType: 'EXTENSION', verification: 'CROSS_CONFIRMED' });
+    // and an earlier "Update failed" ends with this capture
+    expect(prisma.syncTarget.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.syncTarget.updateMany.mock.calls[0][0]).toMatchObject({ where: { userId, key: `loyalty:${acctId}` }, data: { status: 'OK', attempts: 0, lastError: null } });
 
     // Step 3: Bad capture drop (Strata Premier 31,204 -> 10) must be blocked as CONFLICT without corrupting card or parent
     const badCap: any = await ctrl.snapshot('Bearer pw_pat_ok', {

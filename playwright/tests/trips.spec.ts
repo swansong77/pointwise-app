@@ -8,7 +8,7 @@ const noSeriousA11y = async (page: import('@playwright/test').Page) => {
   expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
 };
 
-test('TR-01 trips: paste a booking e-mail, add a stay, see the timeline', async ({ page, request }) => {
+test('TR-01 trips: paste a booking email, add a stay, see the timeline', async ({ page, request }) => {
   const u = await apiRegister(request);
   await uiLogin(page, u.email);
   await page.goto('/travel/trips');
@@ -16,7 +16,7 @@ test('TR-01 trips: paste a booking e-mail, add a stay, see the timeline', async 
   const paste = page.getByTestId('paste-trip');
   await paste.getByLabel("Sender's domain").fill('email.united.com');
   await paste.getByLabel('Subject').fill('Your trip confirmation');
-  await paste.getByLabel('E-mail text').fill('Confirmation number: E2EQX2B\nFlight UA 1234\nDeparture: Jan 14, 2030\nReturn: January 21, 2030\nSFO - EWR');
+  await paste.getByLabel('Email text').fill('Confirmation number: E2EQX2B\nFlight UA 1234\nDeparture: Jan 14, 2030\nReturn: January 21, 2030\nSFO - EWR');
   await paste.getByTestId('paste-save').click();
   await expect(page.getByTestId('paste-result')).toHaveText('Added: Flight SFO → EWR');
   const add = page.getByTestId('add-trip');

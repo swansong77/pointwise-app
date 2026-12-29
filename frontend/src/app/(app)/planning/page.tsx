@@ -16,6 +16,7 @@ export default function PlanningHubPage() {
       title="Planning"
       subtitle="Plan purchases and trips so the right card, offer and points are ready when you need them."
       loading={planned.isLoading}
+      failed={planned.isError ? planned : undefined}
       stats={planned.data && [
         { label: 'Future purchases', value: String(open.length), href: '/offers/plan' },
         { label: 'Planned spend', value: money(open.reduce((n, p) => n + p.amountCents, 0)), href: '/offers/plan' },

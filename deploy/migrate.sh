@@ -139,7 +139,7 @@ src_val() {
   done
 }
 weak() { printf '%s' "$1" | grep -Eqi '(change-?me|^dev-|lsk_dev|0123456789abcdef|not-a-secret)'; }
-devonly() { printf '%s' "$1" | grep -Eqi '(localhost|127\.0\.0\.1|host\.docker\.internal|mailhog|change-?me|^dev-)'; }
+devonly() { printf '%s' "$1" | grep -Eqi '(localhost|127\.0\.0\.1|host\.docker\.internal|mailhog|mailpit|change-?me|^dev-)'; }
 
 if [ -n "$LOCAL_DIR" ]; then
   REMOTE_DOCKER="$(docker compose version --short 2>/dev/null || true)"

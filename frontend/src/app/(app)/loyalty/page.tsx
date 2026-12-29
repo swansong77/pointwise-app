@@ -10,7 +10,7 @@ import { LoyaltySummaryView, ProgramDirectory } from '@/components/loyalty-track
 import type { LoyaltySummary } from '@/lib/loyalty-tracker';
 import { ProgramCreditsTab } from '@/components/loyalty-credits';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, Select, Spinner } from '@/components/ui';
-import { money, shortDate } from '@/lib/format';
+import { money, shortDate, counted } from '@/lib/format';
 import { BrandLogo } from '@/components/brand-logo';
 import { AddProgramDialog } from '@/components/add-program';
 import { AccountsDashboard } from '@/components/accounts-dashboard';
@@ -236,7 +236,7 @@ function AccountRow({ a }: { a: AccountView }) {
             <Button type="submit" variant="secondary" disabled={!pts} loading={add.isPending}>
               Record
             </Button>
-            <Button type="button" variant="ghost" onClick={() => remove.mutate()} loading={remove.isPending}>
+            <Button type="button" variant="ghost" onClick={() => window.confirm(`Remove ${a.programName} and its history?`) && remove.mutate()} loading={remove.isPending}>
               Remove account
             </Button>
           </form>
@@ -390,7 +390,7 @@ function StatusAndMemberships() {
                 <span>{x.view.headline}</span>
                 {x.memberLast4 && <span className="text-slate-600">··{x.memberLast4}</span>}
                 {x.creditSuggestion && <span className="basis-full text-xs text-emerald-800">{x.creditSuggestion}</span>}
-                <Button variant="ghost" className="ml-auto px-2 py-1 text-xs" onClick={() => removeMember.mutate(x.id)}>Remove</Button>
+                <Button variant="ghost" className="ml-auto px-2 py-1 text-xs" onClick={() => window.confirm(`Remove ${x.name || "this membership"}?`) && removeMember.mutate(x.id)}>Remove</Button>
               </li>
             ))}
           </ul>
@@ -467,7 +467,7 @@ function Expirations() {
           {(f.data?.buckets ?? []).map((b) => (
             <div key={b.key} className="rounded-lg border border-slate-200 p-3" data-testid={`forecast-${b.key}`}>
               <h3 className="text-sm font-semibold">{b.label}</h3>
-              <p className="text-xs text-slate-600">{b.items.length} item(s) · {money(b.totalCents)}</p>
+              <p className="text-xs text-slate-600">{counted(b.items.length, 'item')} · {money(b.totalCents)}</p>
               <ul className="mt-1 space-y-1 text-xs">
                 {b.items.map((i, n) => (
                   <li key={n}>
@@ -561,7 +561,7 @@ function TransferBonuses() {
       {list.length === 0 ? (
         <EmptyState title="No transfer routes">Transfer partners appear once programs and bank currencies are in the catalog.</EmptyState>
       ) : (
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Transfer bonuses by route"><table className="w-full text-sm">
           <thead className="text-left text-xs text-slate-600"><tr><th className="py-1">Route</th><th>Ratio</th><th>Bonus</th><th>Advice</th></tr></thead>
           <tbody>
             {list.map((r) => (
@@ -573,7 +573,7 @@ function TransferBonuses() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </Panel>
   );

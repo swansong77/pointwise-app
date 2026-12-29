@@ -29,6 +29,7 @@ export default function CertificatesHubPage() {
       title="Certificates"
       subtitle="Free nights, companion fares, upgrades and travel credits — and where each is worth the most."
       loading={sum.isLoading}
+      failed={[sum, q, ops].find((x) => x.isError)}
       stats={
         s && [
           stat('Free nights', 'FREE_NIGHT'),

@@ -23,3 +23,8 @@ export function startOfUtcDay(d: Date): Date {
 export function isoDay(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
+
+/** A day in a sentence someone reads: "Dec 31, 2026". (isoDay is for keys, files and data.) */
+export function niceDay(d: Date | string): string {
+  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}

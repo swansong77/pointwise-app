@@ -3,6 +3,7 @@
  * this month) with what changed and what to decide. Alerts are the few opportunities worth interrupting for. Nothing here calls a
  * model or changes anything, and it never proposes applying, transferring, booking or cancelling on the member's behalf.
  */
+import { niceDay } from './dates';
 import type { CopilotPlan, PlanItem } from './copilot-plan';
 
 export const BRIEF_VERSION = 'copilot-brief/1';
@@ -242,7 +243,7 @@ export function monthlyBrief(plan: CopilotPlan, m: MonthlySignals, now: Date): B
     {
       key: 'wait',
       title: 'Wait',
-      lines: waiting.map((x) => ({ text: `${x.member} is at ${x.count}/24`, detail: x.nextSlotAt ? `A slot opens ${iso(x.nextSlotAt)}. Hold new personal-card applications until then.` : 'Hold new personal-card applications for now.', tone: 'warn' as const, href: '/five24' })),
+      lines: waiting.map((x) => ({ text: `${x.member} is at ${x.count}/24`, detail: x.nextSlotAt ? `A slot opens ${niceDay(x.nextSlotAt)}. Hold new personal-card applications until then.` : 'Hold new personal-card applications for now.', tone: 'warn' as const, href: '/five24' })),
       empty: 'Everyone is under the 5/24 limit.',
     },
     section('goals', 'Goals', plan.items.filter((i) => i.lens === 'GOAL'), 'Your goals are on track.', 4),

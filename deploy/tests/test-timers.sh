@@ -23,6 +23,8 @@ echo "A git checkout"
 run "$TMP/checkout"
 check "gets the update check and the backup" '[ "$RC" = 0 ] && [ "$GOT" = "com.pointwise.backup.plist com.pointwise.deploy.plist " ]'
 check "the jobs run in this folder" 'grep -q "$TMP/checkout/deploy/deploy.sh" "$TMP/home/Library/LaunchAgents/com.pointwise.deploy.plist"'
+check "logs and working folder are in the home folder, so an external drive can't block the start" '! grep -hE -A1 "StandardOutPath|StandardErrorPath|WorkingDirectory" "$TMP/home/Library/LaunchAgents/"*.plist | grep -q "$TMP/checkout"'
+check "no placeholder is left" '! grep -q "@[A-Z]*@" "$TMP/home/Library/LaunchAgents/"*.plist'
 echo "A copied folder"
 run "$TMP/copy"
 check "gets only the backup" '[ "$RC" = 0 ] && [ "$GOT" = "com.pointwise.backup.plist " ]'

@@ -9,6 +9,8 @@ set -euo pipefail
 [ "$(uname -s)" = "Darwin" ] || { echo "This is for macOS. On Linux use deploy/systemd." >&2; exit 1; }
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 AGENTS="$HOME/Library/LaunchAgents"
+# not in the PointWise folder: launchd cannot start a job whose log or working folder is on an external drive
+LOGS="$HOME/Library/Logs/PointWise"
 LABELS="com.pointwise.deploy com.pointwise.backup"
 [ "${1:-}" = "--backup-only" ] && LABELS="com.pointwise.backup"
 [ "${1:-}" = "--tscert" ] && LABELS="com.pointwise.tscert"
@@ -26,12 +28,19 @@ case " $LABELS " in *" com.pointwise.deploy "*)
     echo "Update it from your own computer: bash scripts/promote-to-prod.sh --to you@this-server --dir $DIR"
   fi ;;
 esac
-mkdir -p "$AGENTS"
+mkdir -p "$AGENTS" "$LOGS"
 for l in $LABELS; do
-  sed "s#@DIR@#$DIR#g" "$DIR/deploy/launchd/$l.plist" > "$AGENTS/$l.plist"
+  sed -e "s#@DIR@#$DIR#g" -e "s#@LOGS@#$LOGS#g" -e "s#@HOME@#$HOME#g" "$DIR/deploy/launchd/$l.plist" > "$AGENTS/$l.plist"
   plutil -lint "$AGENTS/$l.plist" >/dev/null
   launchctl bootout "gui/$(id -u)/$l" 2>/dev/null || true
   launchctl bootstrap "gui/$(id -u)" "$AGENTS/$l.plist"
   echo "Installed $l"
 done
 launchctl list | grep pointwise || true
+echo "Their logs: $LOGS"
+case "$DIR" in
+  /Volumes/*)
+    echo "PointWise is on an external drive, which macOS keeps from background jobs until you allow it, once, on this Mac:"
+    echo "  System Settings, Privacy & Security, Full Disk Access, +, then Cmd+Shift+G, /bin/bash, Open, and switch it on."
+    echo "Then try one: launchctl kickstart gui/$(id -u)/com.pointwise.backup, and read $LOGS/backup.log" ;;
+esac

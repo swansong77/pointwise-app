@@ -18,14 +18,14 @@ const KINDS: Array<[TripKind, string]> = [
   ['OTHER', 'Other'],
 ];
 
-/** Trips & bookings: a timeline from booking e-mails and what you add yourself. */
+/** Trips & bookings: a timeline from booking emails and what you add yourself. */
 export function TripsView() {
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming');
   const q = useAuthedQuery<Trip[]>(['trips', when], `/trips?when=${when}`);
   const remove = useApiMutation<string>((id) => ({ path: `/trips/${id}`, method: 'DELETE' }), KEYS);
   return (
     <div className="space-y-6" data-testid="trips">
-      <PageHeader title="Trips & bookings" subtitle="Flights, stays and cars from your booking e-mails and what you add here, by household member." />
+      <PageHeader title="Trips & bookings" subtitle="Flights, stays and cars from your booking emails and what you add here, by household member." />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <div role="tablist" aria-label="Upcoming or past" className="flex gap-1 border-b border-slate-200">
@@ -52,12 +52,12 @@ export function TripsView() {
                         <span className="font-medium text-slate-900">{t.title}</span>
                         <span className="tabular-nums text-slate-600">{tripDates(t)}</span>
                         {t.state === 'NOW' && <span className="rounded bg-emerald-100 px-1.5 text-xs font-semibold text-emerald-800">Now</span>}
-                        <button type="button" className="ml-auto text-xs text-slate-600 hover:text-red-700" onClick={() => remove.mutate(t.id)} aria-label={`Remove ${t.title}`}>
+                        <button type="button" className="ml-auto text-xs text-slate-600 hover:text-red-700" onClick={() => window.confirm(`Remove ${t.title}?`) && remove.mutate(t.id)} aria-label={`Remove ${t.title}`}>
                           Remove
                         </button>
                       </div>
                       <p className="text-xs text-slate-600">
-                        {[t.provider, t.member, t.confirmationLast4 ? `conf. ••${t.confirmationLast4}` : null, t.pointsUsed ? `${t.pointsUsed.toLocaleString('en-US')} points` : null, t.cashCents ? dollars(t.cashCents) : null, t.source === 'EMAIL' ? 'from e-mail' : null].filter(Boolean).join(' · ')}
+                        {[t.provider, t.member, t.confirmationLast4 ? `conf. ••${t.confirmationLast4}` : null, t.pointsUsed ? `${t.pointsUsed.toLocaleString('en-US')} points` : null, t.cashCents ? dollars(t.cashCents) : null, t.source === 'EMAIL' ? 'from email' : null].filter(Boolean).join(' · ')}
                       </p>
                       {t.notes && <p className="mt-1 text-xs text-slate-700">{t.notes}</p>}
                     </li>
@@ -156,13 +156,13 @@ function AddTrip() {
   );
 }
 
-/** Paste a confirmation e-mail: read here and on the server, saved as a trip, the text not kept. */
+/** Paste a confirmation email: read here and on the server, saved as a trip, the text not kept. */
 function PasteEmail() {
   const [f, setF] = useState({ fromDomain: '', subject: '', text: '' });
   const [msg, setMsg] = useState<string | null>(null);
   const imp = useApiMutation<typeof f, { saved: boolean; reason?: string; trip?: Trip }>((b) => ({ path: '/trips/import/email', method: 'POST', body: b }), KEYS);
   return (
-    <Panel title="Paste a booking e-mail">
+    <Panel title="Paste a booking email">
       <form
         className="grid gap-3"
         data-testid="paste-trip"
@@ -177,7 +177,7 @@ function PasteEmail() {
         <Field label="Subject" htmlFor="paste-subject">
           <Input id="paste-subject" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
         </Field>
-        <Field label="E-mail text" htmlFor="paste-text" hint="Read once and not stored.">
+        <Field label="Email text" htmlFor="paste-text" hint="Read once and not stored.">
           <textarea id="paste-text" rows={5} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
         </Field>
         <Button type="submit" variant="secondary" disabled={!f.fromDomain.trim() || f.text.trim().length < 10} loading={imp.isPending} data-testid="paste-save">

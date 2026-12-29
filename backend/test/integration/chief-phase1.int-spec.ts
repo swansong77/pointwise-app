@@ -75,7 +75,7 @@ beforeEach(() => {
 describe('TC-COS: overview and Action Center', () => {
   it('ranks everything, explains each item, and keeps the top ten', async () => {
     const o = (await get('/chief/overview').expect(200)).body;
-    expect(o.greeting).toBe(`Good morning ${NAME}.`);
+    expect(o.greeting).toMatch(new RegExp(`^Good (morning|afternoon|evening) ${NAME}\\.$`));
     expect(o.top.length).toBeGreaterThan(0);
     expect(o.top.length).toBeLessThanOrEqual(10);
     const scores = o.top.map((i: any) => i.score);
@@ -124,7 +124,7 @@ describe('TC-COS: overview and Action Center', () => {
   it('is private and needs a login', async () => {
     const o = (await get('/chief/overview', other).expect(200)).body;
     expect(JSON.stringify(o)).not.toMatch(/Hilton|Hyatt free night/);
-    expect(o.greeting).toBe('Good morning Test.');
+    expect(o.greeting).toMatch(/^Good (morning|afternoon|evening) Test\.$/);
     await api(app).get(V + '/chief/overview').expect(401);
     await api(app).get(V + '/chief/actions').expect(401);
   });

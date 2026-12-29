@@ -15,7 +15,7 @@ interface Info {
   expiresAt: string;
 }
 
-/** A household member opens their invitation link and chooses their own e-mail and password. */
+/** A household member opens their invitation link and chooses their own email and password. */
 export default function JoinPage() {
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
@@ -77,7 +77,7 @@ export default function JoinPage() {
         <Field label="Your name" htmlFor="join-name">
           <Input id="join-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" />
         </Field>
-        <Field label="Your e-mail" htmlFor="join-email">
+        <Field label="Your email" htmlFor="join-email">
           <Input id="join-email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
         </Field>
         <Field label="Choose a password" htmlFor="join-password" hint="At least 10 characters, with a letter and a number or symbol." error={pwError ?? undefined}>

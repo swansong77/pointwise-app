@@ -7,6 +7,7 @@
  * Sentences it cannot classify are returned as `unparsed` so nothing is silently dropped. Wording is generic and
  * unverified against any program's real terms.
  */
+import { niceDay } from './dates';
 import { parseOfferDate } from './offer-import';
 
 export const CONDITIONS_VERSION = 'loyalty-conditions/1';
@@ -126,12 +127,12 @@ export function explainCondition(c: Condition): string {
       return `Must originate in ${p.country === 'US' ? 'the United States' : String(p.country)}.`;
     case 'BLACKOUT': {
       const r = p.ranges as Array<{ from: Date; to: Date }>;
-      return p.none ? 'No blackout dates.' : r.length ? `Blackout: ${r.map((x) => `${x.from.toISOString().slice(0, 10)} to ${x.to.toISOString().slice(0, 10)}`).join('; ')}.` : `Blackout rule: ${c.text}`;
+      return p.none ? 'No blackout dates.' : r.length ? `Blackout: ${r.map((x) => `${niceDay(x.from)} to ${niceDay(x.to)}`).join('; ')}.` : `Blackout rule: ${c.text}`;
     }
     case 'TRANSFER_RULE':
       return p.transferable ? 'Can be transferred to another member.' : 'Not transferable.';
     case 'EXPIRATION_RULE':
-      return p.date instanceof Date ? `Expires ${p.date.toISOString().slice(0, 10)}.` : c.text;
+      return p.date instanceof Date ? `Expires ${niceDay(p.date)}.` : c.text;
     default:
       return c.text;
   }
@@ -186,7 +187,7 @@ export function evaluateConditions(conditions: Condition[], b: BookingContext): 
         break;
       }
       case 'EXPIRATION_RULE':
-        if (b.date && p.date instanceof Date && b.date > p.date) violations.push(`The date is after the certificate expires (${p.date.toISOString().slice(0, 10)}).`);
+        if (b.date && p.date instanceof Date && b.date > p.date) violations.push(`The date is after the certificate expires (${niceDay(p.date)}).`);
         break;
       default:
         warnings.push(explainCondition(c));

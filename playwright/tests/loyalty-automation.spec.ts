@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { apiRegister, uiLogin } from './helpers';
+import { apiRegister, openStreamed, uiLogin } from './helpers';
 
 /** Loyalty automation UI: refresh health, imports, email tester, extension token (synthetic data). */
 const H = (t: string) => ({ Authorization: `Bearer ${t}` });
@@ -18,7 +18,7 @@ test.describe('Loyalty automation', () => {
     await request.post('/api/v1/loyalty/accounts', { headers: H(u.token), data: { profileId: members[0].id, customName: 'Auto Miles', customKind: 'AIRLINE', balance: 50_000 } });
     await page.reload();
     await expect(page.getByTestId('health-score')).toBeVisible();
-    await page.goto('/loyalty?tab=sync');
+    await openStreamed(page, '/loyalty?tab=sync');
     const row = page.getByTestId('refresh-account').filter({ hasText: 'Auto Miles' });
     await expect(row).toContainText('Manual entry · 25');
     await expect(row).toContainText('Confidence');
@@ -33,9 +33,7 @@ test.describe('Loyalty automation', () => {
   test('LA-02 email tester previews what would be read, without saving; unknown senders say so', async ({ page, request }) => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
-    await page.goto('/loyalty?tab=sync');
-    // while the page streams in, Next.js briefly keeps a hidden second copy: wait until one is left
-    await expect(page.locator('#es-from')).toHaveCount(1);
+    await openStreamed(page, '/loyalty?tab=sync');
     await expect(page.getByTestId('no-conflicts')).toBeVisible();
     await page.locator('#es-from').fill('e.marriott.com');
     await page.locator('#es-text').fill('Your current points balance is 85,400. Your Platinum Elite status is valid through February 28, 2027.');
@@ -53,15 +51,16 @@ test.describe('Loyalty automation', () => {
   test('LA-03 extension token: shown once, listed, revoked', async ({ page, request }) => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
-    await page.goto('/loyalty?tab=sync');
-    await expect(page.getByTestId('extensions-link')).toHaveCount(1); // (see LA-02)
+    await openStreamed(page, '/loyalty?tab=sync');
     await page.getByTestId('extensions-link').click();
-    await expect(page).toHaveURL(/\/settings\/integrations#extensions/);
+    await expect(page).toHaveURL(/\/settings\/connections#extensions/);
+    await page.getByTestId('older-extensions').locator('summary').click();
     await page.getByTestId('create-token').click();
     await expect(page.getByTestId('new-token')).toContainText('pw_pat_');
     const item = page.getByTestId('token-list').locator('li').first();
     await expect(item).toContainText('My browser');
     await expect(item).toContainText('never used');
+    page.once('dialog', (d) => void d.accept());
     await item.getByRole('button', { name: 'Revoke' }).click();
     await expect(page.getByTestId('token-list').locator('li')).toHaveCount(0);
   });

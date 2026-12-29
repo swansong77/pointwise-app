@@ -92,7 +92,7 @@ export const SCHEDULE: Record<JobName, string> = {
   "copilot-cleanup": "20 3 * * *",
   /** tells LoyaltySync and BenefitSync when each connected household last used PointWise (a dormant one syncs less) */
   "sync-member-activity": "25 4 * * *",
-  /** AI Mode briefings for members who turned it on, ahead of the 14:00 e-mail digest that carries them */
+  /** AI Mode briefings for members who turned it on, ahead of the 14:00 email digest that carries them */
   "copilot-daily": "10 13 * * *",
   "copilot-alerts": "20 13 * * *",
   "copilot-weekly": "40 13 * * 1",

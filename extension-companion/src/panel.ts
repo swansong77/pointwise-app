@@ -373,6 +373,13 @@ async function runLoyaltyCapture(code: string, accountId?: string, confirmOverri
   }
 }
 
+/** The list is redrawn on every keystroke; the search box keeps the cursor. */
+function keepTyping(sel: string) {
+  const box = document.querySelector<HTMLInputElement>(sel);
+  box?.focus();
+  box?.setSelectionRange(box.value.length, box.value.length);
+}
+
 function renderCardsView() {
   const root = $('view-cards');
   const cards = cardsOf(savedState?.cardsHousehold, member);
@@ -381,12 +388,13 @@ function renderCardsView() {
   root.innerHTML = `
     <div class="filters"><input id="card-q" type="search" value="${esc(cardFilter)}" placeholder="Search cards, banks, digits…" /></div>
     <ul class="list">
-      ${shown.length ? shown.map((c) => `<li><div class="main"><div class="name">${esc(c.name)}${c.lastFour ? ` …${esc(c.lastFour)}` : ''}</div><div class="muted small">${esc(c.issuerName)} · ${c.credits.length} credits tracked</div></div></li>`).join('') : '<li class="muted">No cards match.</li>'}
+      ${shown.length ? shown.map((c) => `<li><div class="main"><div class="name">${esc(c.name)}${c.lastFour ? ` …${esc(c.lastFour)}` : ''}</div><div class="muted small">${esc(c.issuerName)} · ${c.credits.length} credit${c.credits.length === 1 ? '' : 's'} tracked</div></div></li>`).join('') : '<li class="muted">No cards match.</li>'}
     </ul>
   `;
   root.querySelector('#card-q')?.addEventListener('input', (e) => {
     cardFilter = (e.target as HTMLInputElement).value;
     renderCardsView();
+    keepTyping('#card-q');
   });
 }
 
@@ -404,6 +412,7 @@ function renderLoyaltyView() {
   root.querySelector('#loy-q')?.addEventListener('input', (e) => {
     loyaltyFilter = (e.target as HTMLInputElement).value;
     renderLoyaltyView();
+    keepTyping('#loy-q');
   });
 }
 

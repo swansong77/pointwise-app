@@ -1,16 +1,15 @@
 'use client';
 
-import { Badge, Panel, Spinner } from '@/components/ui';
+import { Badge, Loading, Panel } from '@/components/ui';
 import { FEE_VERDICT_LABEL, FEE_VERDICT_TONE, FeeReview } from '@/lib/chief';
-import { money } from '@/lib/format';
+import { counted, money } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
 
 /** Every card: keep, retention call, product change, downgrade, replace or cancel, with the reason in dollars. It recommends; you decide. */
 export function ChiefFees() {
   const q = useAuthedQuery<FeeReview>(['chief', 'fees'], '/chief/fee-review');
-  if (q.isLoading) return <Spinner label="Reviewing your cards" />;
+  if (!q.data) return <Loading q={q} label="Reviewing your cards" />;
   const d = q.data;
-  if (!d) return null;
   return (
     <Panel title="Annual fee review board" data-testid="chief-fees">
       <div id="fees" />
@@ -50,7 +49,7 @@ export function ChiefFees() {
                   {v.daysToRenewal != null && (
                     <div>
                       <dt className="inline text-slate-600">Renews in </dt>
-                      <dd className="inline font-medium">{v.daysToRenewal} days</dd>
+                      <dd className="inline font-medium">{counted(v.daysToRenewal, 'day')}</dd>
                     </div>
                   )}
                   <div>

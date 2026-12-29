@@ -267,7 +267,7 @@ function AddAccountForm({ entry, onBack, onDone }: { entry: CatalogEntry; onBack
       </div>
       {store && !blocked && (
         <>
-          <Field label="Sign-in (member number, user name or e-mail)" htmlFor="add-login">
+          <Field label="Sign-in (member number, user name or email)" htmlFor="add-login">
             <Input id="add-login" value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="off" />
           </Field>
           <Field label="Password" htmlFor="add-password">

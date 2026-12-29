@@ -49,3 +49,12 @@ export async function freshUserWithCards(page: Page, request: APIRequestContext,
 export async function shot(page: Page, name: string) {
   if (process.env.SCREENSHOTS !== 'false') await page.screenshot({ path: `screenshots/${name}.png`, fullPage: true });
 }
+
+/**
+ * Opens a page that streams in. Next.js first sends its content in a hidden holding area (`<div hidden id="S:0">`), so for a moment the
+ * same field can exist twice, once hidden. After the load event nothing more arrives: wait until the holding area is gone.
+ */
+export async function openStreamed(page: Page, url: string) {
+  await page.goto(url);
+  await expect(page.locator('[id^="S:"]')).toHaveCount(0);
+}

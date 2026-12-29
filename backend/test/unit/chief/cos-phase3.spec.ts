@@ -9,9 +9,14 @@ const NOW = new Date('2026-11-26T15:00:00Z');
 const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
 
 const mem = (over: Partial<GovMember> = {}): GovMember => ({ member: 'Alex', profileId: 'p1', isPrimary: true, count: 2, limit: 5, underLimit: true, nextSlotAt: null, drops: [day(30), day(200)], recentApprovals: [], ...over });
-const pick = (over: Partial<GovPick> = {}): GovPick => ({ member: 'Alex', profileId: 'p1', card: 'Sapphire Preferred', slug: 'csp', firstYearCents: 90_000, longTermCents: 30_000, usesSlot: true, elevated: false, business: false, ...over });
+const pick = (over: Partial<GovPick> = {}): GovPick => ({ score: over.firstYearCents ?? 0, member: 'Alex', profileId: 'p1', card: 'Sapphire Preferred', slug: 'csp', firstYearCents: 90_000, longTermCents: 30_000, usesSlot: true, elevated: false, business: false, ...over });
 
 describe('TC-COS: application governance', () => {
+  it('recommends the card the scorer ranks first, as Next Card and Copilot do, not the one with the most first-year dollars', () => {
+    const g = governance([mem()], [pick({ score: 70, firstYearCents: 105_000 }), pick({ card: 'Contoso Gold', slug: 'gold', score: 82, firstYearCents: 104_000 })], NOW);
+    expect(g.advice.find((x) => x.kind === 'APPLY')?.text).toBe('Apply for Contoso Gold next (Alex)');
+  });
+
   it('says where each member stands: open, one slot left or at the limit, with the next dates', () => {
     const g = governance([mem(), mem({ member: 'Riley', profileId: 'p2', isPrimary: false, count: 4 }), mem({ member: 'Sam', profileId: 'p3', isPrimary: false, count: 6, underLimit: false, nextSlotAt: day(90), drops: [day(90), day(120)] })], [], NOW);
     expect(g.members.map((m) => [m.member, m.label, m.state, m.slots])).toEqual([['Alex', '2/24', 'OPEN', 3], ['Riley', '4/24', 'ONE_LEFT', 1], ['Sam', '6/24', 'AT_LIMIT', 0]]);
@@ -22,7 +27,7 @@ describe('TC-COS: application governance', () => {
   it('tells a member over the limit to wait, with the date', () => {
     const g = governance([mem({ count: 6, underLimit: false, nextSlotAt: day(90) })], [], NOW);
     expect(g.advice[0]).toMatchObject({ kind: 'WAIT', date: '2027-02-24' });
-    expect(g.advice[0].text).toBe('Alex: wait until 2027-02-24 for Chase eligibility');
+    expect(g.advice[0].text).toBe('Alex: wait until Feb 24, 2027 for Chase eligibility');
   });
 
   it('suggests the best next card and says it is a suggestion; moves it to the member who is under the limit', () => {

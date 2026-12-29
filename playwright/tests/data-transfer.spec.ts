@@ -47,7 +47,7 @@ test.describe('Your data', () => {
     await page.locator('#data-file').setInputFiles(path!);
     await page.getByTestId('data-preview').click();
     await expect(page.getByTestId('import-summary')).toContainText('already exist');
-    await expect(page.getByTestId('import-summary')).toContainText('would add 0 item(s)');
+    await expect(page.getByTestId('import-summary')).toContainText('would add 0 items');
   });
 
   test('PW-DT-02 replacing your data needs a preview, a copy of your data and a typed confirmation', async ({ page, request }) => {

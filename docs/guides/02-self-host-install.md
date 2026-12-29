@@ -10,7 +10,7 @@ This guide takes you from an empty server to a working PointWise that you and yo
 - One administrator account (you). No sample accounts, no published passwords.
 - A real-card catalog loaded, an encrypted nightly backup, and automatic restarts after a reboot.
 - Only ports 80 and 443 open. The database, Redis and the API are not reachable from outside.
-- LoyaltySync and BenefitSync running and connected. Members connect loyalty programs and card issuers in Settings → Integrations, and sign in on the services' own pages at `<your address>/loyaltysync/…` and `/benefitsync/…`. PointWise never signs in anywhere itself. No real program or issuer connector is turned on until you review its terms ([sync safety](../architecture/loyaltysync-sync-safety.md)).
+- LoyaltySync and BenefitSync running and connected. Members connect loyalty programs and card issuers in Settings → Connections, and sign in on the services' own pages at `<your address>/loyaltysync/…` and `/benefitsync/…`. PointWise never signs in anywhere itself. No real program or issuer connector is turned on until you review its terms ([sync safety](../architecture/loyaltysync-sync-safety.md)).
 
 ## Before you start
 
@@ -33,15 +33,15 @@ Where it can live: a small cloud server, a spare computer or a mini PC at home, 
 | **B. A private address, home network only** | only people at home use it | the server's address on your network, such as `192.168.1.20`. No HTTPS, so sign-in details cross your home network unencrypted. Fine for a trusted home network, not for anything else. |
 | **C. Private access from anywhere, through Tailscale** | you want remote access without exposing the server, and the phone app with notifications | the free Tailscale on the server and on each device. Install with `--tailscale` (or switch later with `bash deploy/tailscale.sh`): PointWise gets a private `https://<name>.tailXXXX.ts.net` address. Guide 7 has the steps. |
 
-> **Who can create an account?** The installer sets up a **private server**: sign-up is closed (`PUBLIC_SIGNUP=false` in `.env`). You are the administrator; you add accounts with `deploy/make-admin.sh`, and household owners invite their members with a link. To let anyone who can reach the address sign up, set `PUBLIC_SIGNUP=true` and run the installer again; with choice A that means the whole internet, so prefer **B or C** if you open it. Servers installed before this setting keep open sign-up until you add `PUBLIC_SIGNUP=false`. A public address is also what makes password reset and e-mail links work from outside, so A and C trade convenience against exposure.
+> **Who can create an account?** The installer sets up a **private server**: sign-up is closed (`PUBLIC_SIGNUP=false` in `.env`). You are the administrator; you add accounts with `deploy/make-admin.sh`, and household owners invite their members with a link. To let anyone who can reach the address sign up, set `PUBLIC_SIGNUP=true` and run the installer again; with choice A that means the whole internet, so prefer **B or C** if you open it. Servers installed before this setting keep open sign-up until you add `PUBLIC_SIGNUP=false`. A public address is also what makes password reset and email links work from outside, so A and C trade convenience against exposure.
 
 ### 3. Things to have ready
 
 - The server's address and a way to sign in over SSH.
-- Your e-mail address (you become the administrator).
+- Your email address (you become the administrator).
 - Your time zone, as an IANA name such as `America/New_York` (the default), `America/Chicago`, `America/Denver` or `America/Los_Angeles`. `timedatectl list-timezones` lists them all. Use the name, not an abbreviation: `America/New_York` switches between EDT and EST by itself; a fixed `EDT` would be an hour off all winter, and the installer refuses it.
 - A place to keep secrets: a password manager. The installer prints a few values you must save.
-- Optional: an outgoing mail account (see "Turn on e-mail" below). Without one, PointWise works but cannot send password-reset or digest e-mails.
+- Optional: an outgoing mail account (see "Turn on email" below). Without one, PointWise works but cannot send password-reset or digest emails.
 
 ## The fast way: one command
 
@@ -144,7 +144,7 @@ Leave out the options and the installer asks (for the time zone it offers `Ameri
 
 At the end you see:
 
-- **Administrator e-mail and a generated password.** Shown once. Sign in, then change it (Settings).
+- **Administrator email and a generated password.** Shown once. Sign in, then change it (Settings).
 - **`.env` location.** It holds every secret. Copy it into your password manager or an encrypted drive.
   - If you lose `TOKEN_ENC_KEY`, stored bank and mailbox logins become unreadable.
   - If you lose `LS_MASTER_KEY` or `BS_MASTER_KEY`, members must reconnect their loyalty programs or card issuers.
@@ -172,7 +172,7 @@ If something is wrong, jump to "When something goes wrong" below.
 
 ## Part 3: First sign-in as administrator
 
-1. Sign in with the e-mail and password the installer printed.
+1. Sign in with the email and password the installer printed.
 2. **Settings**, then change the password to one in your password manager.
 3. Open **Admin**. You see Operations, Card Data, AI & MCP, and Backup & Migration. Look at these once:
    - **Operations**: all checks green.
@@ -212,7 +212,7 @@ This is what each person does once. About 10 minutes.
 5. **Look at Benefits.** Each card shows its credits, each with a date. Mark what you used; PointWise reminds you before each expires.
 6. **Household (optional).** Open **Household**, add your spouse, children and authorized users, and say whose card is whose. This is what lets PointWise say "your spouse holds the best card for groceries" and work out the 5/24 position per person. Household needs the Pro plan.
 7. **Plan.** Open **Settings, Subscription**. On your own server there is no charge: choosing **Pro** switches on unlimited cards and offers, household and offer alerts at no cost.
-8. **Notifications.** In **Settings, Notifications** choose how you hear about things: in the app, by e-mail (needs mail set up, see below), or by browser notification. Turn on **Quiet Mode** if you want routine updates collected into one daily briefing, with only the critical ones sent at once.
+8. **Notifications.** In **Settings, Notifications** choose how you hear about things: in the app, by email (needs mail set up, see below), or by browser notification. Turn on **Quiet Mode** if you want routine updates collected into one daily briefing, with only the critical ones sent at once.
 9. **AI features (optional, off by default).**
    - **Copilot** (`/copilot`) plans and answers from your data. Switch **AI Mode** on in the command bar or Settings.
    - **Chief of Staff** (`/chief-of-staff`) ranks what needs doing, shows value at risk, a fee review and a 90-day roadmap. Switch it on in Settings.
@@ -224,7 +224,7 @@ This is what each person does once. About 10 minutes.
 
 | Task | How |
 |---|---|
-| Turn on e-mail | see below |
+| Turn on email | see below |
 | Change the time zone | set `TZ=America/Chicago` (any IANA name) in `.env`, then `bash deploy/deploy.sh --no-pull`. Safe at any time: the database stores UTC and the background job schedule is in UTC; `TZ` changes log times, the default hour for new scheduled syncs and dates the server renders. Servers installed before this setting get `TZ=America/New_York` on their next deploy. |
 | Update PointWise | `bash deploy/deploy.sh` (or automate it, Guide 3) |
 | Back up | automatic every night inside Docker; `bash deploy/backup.sh` copies one to `./backups`. Copy `./backups` off the server regularly. |
@@ -236,9 +236,9 @@ This is what each person does once. About 10 minutes.
 | Move to a new server | `bash deploy/migrate.sh --to you@new-server ...` ([Guide 8](08-server-migration.md)) |
 | Turn on a cloud AI model | add `ANTHROPIC_API_KEY=...` (or `OPENAI_API_KEY`, `GEMINI_API_KEY`) to `.env`, then `bash deploy/deploy.sh --no-pull`. These are paid by you to the provider and optional. |
 
-### Turn on e-mail
+### Turn on email
 
-E-mail is used for password reset and digests. Any SMTP provider works, including the free tiers of Brevo, Mailgun and Amazon SES, your own mail host, or Gmail with an app password. Edit `.env`:
+Email is used for password reset and digests. Any SMTP provider works, including the free tiers of Brevo, Mailgun and Amazon SES, your own mail host, or Gmail with an app password. Edit `.env`:
 
 ```
 MAIL_DISABLED=false
@@ -283,8 +283,8 @@ afterwards.
 | Sign-in loops or "invalid callback" | `PW_PUBLIC_URL` in `.env` differs from the address in the browser (http versus https, a missing `www.`). Make them identical, then `bash deploy/deploy.sh --no-pull`. |
 | "Network error" after sign-in | the API is down: `docker compose -p pointwise-prod ps backend` |
 | Port 80 or 443 already in use | the installer checks before it starts. With a private `http://` address it moves the unused HTTPS port aside by itself; if port 80 is taken it tells you which program has it and what to set (`PW_HTTP_PORT` and the same port in `PW_PUBLIC_URL`, in `.env`). With choice A (public name) HTTPS needs 80 and 443, so free them. |
-| No e-mail arrives | check the SMTP values and `MAIL_DISABLED=false`; `logs backend` shows `mail to ... failed` with the reason |
-| You forgot the administrator password | `bash deploy/make-admin.sh you@example.com` does not reset passwords. Use **Forgot password** (needs e-mail), or ask another administrator. |
+| No email arrives | check the SMTP values and `MAIL_DISABLED=false`; `logs backend` shows `mail to ... failed` with the reason |
+| You forgot the administrator password | `bash deploy/make-admin.sh you@example.com` does not reset passwords. Use **Forgot password** (needs email), or ask another administrator. |
 | You want to start over | `docker compose -p pointwise-prod down -v` deletes **all data**, then delete `.env` and run the installer again |
 
 ## Next

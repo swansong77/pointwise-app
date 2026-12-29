@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { BrandLogo } from '@/components/brand-logo';
 import { StatTiles } from '@/components/charts';
 import { Badge, EmptyState, ErrorText, PageHeader, Panel, Spinner } from '@/components/ui';
-import { money, shortDate } from '@/lib/format';
+import { counted, money, shortDate } from '@/lib/format';
 import { HouseholdOffers } from '@/lib/offer-dashboards';
 import { useAuthedQuery } from '@/lib/queries';
 
@@ -48,7 +48,7 @@ export default function HouseholdOffersPage() {
             data-testid="household-member-offers"
           >
             <p className="text-sm text-slate-700">
-              {m.cards} card{m.cards === 1 ? '' : 's'} · {m.liveOffers} offer{m.liveOffers === 1 ? '' : 's'} earning
+              {counted(m.cards, 'card')} with offers · {m.liveOffers} offer{m.liveOffers === 1 ? '' : 's'} earning
               {m.expiringSoon > 0 ? ` · ${m.expiringSoon} ending within 30 days` : ''} · {money(m.receivedCents)} received
             </p>
             {m.top.length === 0 ? (
@@ -98,7 +98,7 @@ export default function HouseholdOffersPage() {
             {d.overlaps.map((o) => (
               <li key={`${o.merchant}-${o.valueCents}-${o.percent}-${o.minSpendCents}`} className="py-3">
                 <p className="font-medium">
-                  {o.merchant} <Badge tone="amber">{o.holders.length} cards</Badge>
+                  {o.merchant} <Badge tone="amber">{counted(o.holders.length, 'card')}</Badge>
                 </p>
                 <p className="text-xs text-slate-700">{o.advice}</p>
                 <ul className="mt-1 text-xs text-slate-600">

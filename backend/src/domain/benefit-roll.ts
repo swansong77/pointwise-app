@@ -6,6 +6,8 @@
  * levels only add those rows up; nothing is ever looked up by product name, so two cards of the same
  * product (e.g. three Amex Golds across two cardholders) never share usage, credits or renewals.
  */
+import { counted } from './words';
+import { niceDay } from './dates';
 import {
   activeWindows,
   BenefitPeriod,
@@ -82,10 +84,10 @@ export function resetSchedule(b: RollBenefit): string {
   const f = frequencyLabel(b);
   if (f === "One-Time")
     return b.expiresOn
-      ? `Expires ${b.expiresOn.toISOString().slice(0, 10)}`
+      ? `Expires ${niceDay(b.expiresOn)}`
       : "Does not reset";
   if (f === "Anniversary Year") return "Resets on the account anniversary";
-  if (f === "Custom Period") return `Every ${b.periodMonths} months from opening`;
+  if (f === "Custom Period") return `Every ${counted(b.periodMonths, 'month')} from opening`;
   const labels: Record<string, string> = {
     Monthly: "1st of each month",
     Quarterly: "Jan / Apr / Jul / Oct",
@@ -304,6 +306,7 @@ export function reconcileBenefit(
     expiry && expiry.getTime() <= now.getTime() ? unused + missing : 0;
   const soon =
     !!current &&
+    b.amountPerPeriodCents > 0 &&
     current.used === 0 &&
     current.w.end.getTime() - now.getTime() <= soonDays * DAY;
   const potential = soon || (missing > 0 && pending === 0 && detected === 0);
@@ -311,7 +314,7 @@ export function reconcileBenefit(
   if (expired > 0)
     suggestion = `Expired with ${money(expired)} unused. Check whether it can be reinstated.`;
   else if (soon && current)
-    suggestion = `Use ${money(b.amountPerPeriodCents)} before ${new Date(current.w.end.getTime() - DAY).toISOString().slice(0, 10)}.`;
+    suggestion = `Use ${money(b.amountPerPeriodCents)} by ${niceDay(new Date(current.w.end.getTime() - DAY))}.`;
   else if (missing > 0)
     suggestion = `${money(missing)} of past periods went unused. Plan to use this period's credit.`;
   else if (pending > 0)

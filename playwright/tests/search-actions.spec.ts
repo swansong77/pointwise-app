@@ -30,7 +30,7 @@ test.describe('Search actions', () => {
     await page.keyboard.press('Escape');
 
     await page.goto('/search');
-    await expect(page.getByTestId('reminder-list')).toContainText(/ends \d{4}-\d{2}-\d{2}/);
+    await expect(page.getByTestId('reminder-list')).toContainText(/ends [A-Z][a-z]{2} \d{1,2}, \d{4}/);
     await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze().then((r) => expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]));
     await page.getByRole('button', { name: /^Delete reminder/ }).click();
     await expect(page.getByTestId('search-reminders')).toContainText('choose Remind me');

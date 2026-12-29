@@ -17,7 +17,7 @@ export class InsightsService {
   ) {}
 
   async dashboard(userId: string, now = new Date()) {
-    const [cards, prefs, userOffers, bestByCategory, sub, unread] = await Promise.all([
+    const [cards, prefs, userOffers, bestByCategory, sub, unread, members] = await Promise.all([
       this.wallet.domainCards(userId),
       this.prisma.notificationPreference.findUnique({ where: { userId } }),
       this.prisma.userOffer.findMany({
@@ -27,7 +27,10 @@ export class InsightsService {
       this.recs.allCategories(userId),
       this.prisma.subscription.findUnique({ where: { userId } }),
       this.prisma.notification.count({ where: { userId, readAt: null, deferredAt: null } }),
+      this.prisma.profile.findMany({ where: { userId }, select: { id: true, nickname: true, isPrimary: true }, orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }] }),
     ]);
+    // 5/24 is counted per person, never for the household together; a card without an owner is the account holder's
+    const five24 = members.map((m) => ({ profileId: m.id, name: m.nickname, isPrimary: m.isPrimary, ...fiveTwentyFour(cards.filter((c) => (c.profileId ? c.profileId === m.id : m.isPrimary)), now) }));
     const expiringDays = prefs?.expiringDays ?? 7;
     const expiring = userOffers
       .filter((uo) => isExpiringSoon(uo.offer, uo, now, expiringDays))
@@ -48,7 +51,8 @@ export class InsightsService {
       expiringOffers: expiring,
       renewals: upcomingRenewals(cards, now, 60),
       bonuses: bonusProgress(cards, now),
-      fiveTwentyFour: fiveTwentyFour(cards, now),
+      fiveTwentyFour: five24.find((m) => m.isPrimary) ?? fiveTwentyFour(cards, now),
+      fiveTwentyFourByMember: five24.map(({ profileId, name, count, underLimit, nextDropAt }) => ({ profileId, name, count, underLimit, nextDropAt })),
     };
   }
 }

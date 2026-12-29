@@ -106,7 +106,7 @@ describe("TC-BEN: frequencies", () => {
     const r = benefitRecord(b, NOW);
     expect(r.frequency).toBe("One-Time");
     expect(r.expirationDate).toEqual(d("2027-06-30"));
-    expect(r.resetSchedule).toBe("Expires 2027-06-30");
+    expect(r.resetSchedule).toBe("Expires Jun 30, 2027");
     expect(r.status).not.toBe("EXPIRED");
     expect(benefitRecord(b, d("2027-07-15")).status).toBe("EXPIRED");
     expect(benefitRecord({ ...b, expiresOn: null, windowEnd: null }, NOW).resetSchedule).toBe("Does not reset");
@@ -215,7 +215,12 @@ describe("TC-REC: reconciliation", () => {
   it("flags a period about to end with nothing used", () => {
     const r = reconcileBenefit(monthly([use("2027-01-01", 1000), use("2027-02-01", 1000)]), d("2027-03-25"));
     expect(r.potentialMissed).toBe(true);
-    expect(r.suggestion).toMatch(/Use \$10 before 2027-03-31/);
+    expect(r.suggestion).toMatch(/Use \$10 by Mar 31, 2027/);
+  });
+
+  it("a benefit without a dollar amount has nothing to use up", () => {
+    const lounge = reconcileBenefit(monthly([], { amountPerPeriodCents: 0 }), d("2027-03-29"));
+    expect(lounge.suggestion).toBe("On track.");
   });
   it("on track and not yet used wording", () => {
     const onTrack = reconcileBenefit(monthly([use("2027-01-01", 1000), use("2027-02-01", 1000), use("2027-03-01", 1000)]), NOW);

@@ -1,7 +1,7 @@
 /**
- * Reads a booking confirmation e-mail (flight, hotel, car, train, cruise) into one itinerary segment: what it is,
+ * Reads a booking confirmation email (flight, hotel, car, train, cruise) into one itinerary segment: what it is,
  * the provider, dates, places, points and cash paid, and the last 4 characters of the confirmation code. Pure and
- * heuristic; anything it is unsure of is left empty. Never keeps a full confirmation code or the e-mail text.
+ * heuristic; anything it is unsure of is left empty. Never keeps a full confirmation code or the email text.
  */
 import { programForDomain } from './loyalty-email';
 

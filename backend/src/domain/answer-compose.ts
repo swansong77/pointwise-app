@@ -3,6 +3,7 @@
  * what to do next. Everything shown comes from the engines' own results; nothing is generated. Unknown shapes are read defensively so a
  * change in one engine degrades to its plain-text summary instead of breaking the answer.
  */
+import { niceDay } from './dates';
 import { Understanding } from './query-understanding';
 import { Route } from './search-router';
 import { actionsFor, CallAction } from './search-actions';
@@ -70,7 +71,7 @@ const str = (x: unknown): string => (typeof x === 'string' ? x : '');
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const usd = (cents: number | null) => (cents == null ? 'n/a' : `$${(cents / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`);
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
-const shortDate = (x: unknown) => (x ? new Date(x as string).toISOString().slice(0, 10) : '');
+const shortDate = (x: unknown) => (x ? niceDay(x as string) : '');
 
 const PAGE: Record<string, AnswerAction[]> = {
   SHOPPING: [{ type: 'OPEN', label: 'Open the purchase planner', href: '/offers/plan' }],

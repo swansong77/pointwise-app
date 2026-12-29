@@ -9,7 +9,7 @@ import { LIFECYCLE, offerValueText } from '@/lib/offer-inventory';
 import type { MerchantDashboard } from '@/lib/offer-dashboards';
 import { RankedCardRow, categoryEmoji } from '@/components/card-bits';
 import { useAuthedQuery } from '@/lib/queries';
-import { money, shortDate } from '@/lib/format';
+import { counted, money, shortDate } from '@/lib/format';
 import type { Offer, RankedCard } from '@/lib/types';
 
 interface MerchantRec {
@@ -33,7 +33,7 @@ function MerchantInsights({ slug }: { slug: string }) {
       <StatTiles
         testId="merchant-dashboard-tiles"
         items={[
-          ['Offers earning', String(d.offers.active.length), d.daysToNextExpiry != null ? `next ends in ${d.daysToNextExpiry} days` : undefined],
+          ['Offers earning', String(d.offers.active.length), d.daysToNextExpiry != null ? `next ends in ${counted(d.daysToNextExpiry, 'day')}` : undefined],
           ['Expected savings', money(d.expectedCents)],
           ['Received so far', money(d.receivedCents)],
           ['Spent here (12 mo)', money(d.spend.last12MonthsCents), `${d.spend.purchases} purchase${d.spend.purchases === 1 ? '' : 's'}`],
@@ -140,7 +140,7 @@ function MerchantInsights({ slug }: { slug: string }) {
       {d.history.count > 0 && (
         <Panel title="How this merchant’s offers behave" data-testid="merchant-history">
           <p className="text-sm text-slate-700">
-            {d.history.count} offers seen, about {d.history.perYear.toFixed(1)} a year, averaging {money(d.history.averageValueCents)}.
+            {counted(d.history.count, 'offer')} seen, about {d.history.perYear.toFixed(1)} a year, averaging {money(d.history.averageValueCents)}.
             {d.history.best ? ` The best was ${money(d.history.best.valueCents)}${d.history.best.issuer ? ` from ${d.history.best.issuer}` : ''}.` : ''}
             {d.history.currentRank != null ? ` A current offer is better than ${d.history.currentRank}% of past ones.` : ''}
           </p>

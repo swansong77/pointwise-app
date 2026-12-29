@@ -1,3 +1,4 @@
+import { offerText } from '../domain/words';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { OfferEventType, OfferKind, OfferSource, OfferType, Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma.service';
@@ -54,7 +55,7 @@ export class OfferIntelService {
       const source: OfferSourceKind = 'USER_ENTERED';
       const offer = await this.prisma.offer.create({
         data: {
-          title: `${trusted?.name ?? p.merchantText}: ${p.raw.slice(0, 100)}`.slice(0, 140),
+          title: `${trusted?.name ?? p.merchantText}: ${offerText(p.raw, p.merchantText).slice(0, 100)}`.slice(0, 140),
           description: p.raw.slice(0, 500),
           kind: KIND[p.offerType] ?? 'CASH',
           valueCents: p.valueCents,

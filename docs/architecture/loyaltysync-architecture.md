@@ -93,7 +93,7 @@ PointWise's side is small:
 - **Mapping:** `domain/loyaltysync-events.ts` maps events to `ParsedObservation[]`. The API tier maps to `OFFICIAL_API`, email to `EMAIL`, and the agent tier to `AGGREGATOR`, each with the event's reliability. Everything goes through `LoyaltyIngestService.apply`. An agent-tier value therefore cannot overrule a fresher official one.
 - **Links:** `LoyaltySyncLink` keeps only remote ids and status. A link made for one PointWise account updates exactly that account. A mailbox link is matched by program code within the member's accounts.
 - **What PointWise sends:** opaque references (HMACs of its user and profile ids), a display name and the relationship. **Never credentials:** the member types those into LoyaltySync's page, which PointWise opens in a new tab.
-- **The page:** **Settings → Integrations** (`/settings/integrations`, previously a placeholder) lists connections, their state, any notice with its "Act on it" link, and Sync now, Resume and Disconnect buttons.
+- **The page:** **Settings → Connections** (`/settings/connections`; `/settings/integrations` opens the same page) lists connections, their state, any notice with its "Act on it" link, and Sync now, Resume and Disconnect buttons.
 - **Off unless configured:** without `LOYALTYSYNC_URL`, `LOYALTYSYNC_API_KEY` and `LOYALTYSYNC_WEBHOOK_SECRET`, the page says sync is off and nothing else changes.
 - **Not mapped yet:** cash-back observations are not mapped to PointWise's `UserCashbackAccount`. That is a small follow-up through `LoyaltyService.setCashbackBalance`.
 

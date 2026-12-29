@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ExecItemCard } from '@/components/exec-item';
-import { Badge, Panel, Spinner } from '@/components/ui';
+import { Badge, Loading, Panel } from '@/components/ui';
 import { CommandCenterData, ExecItem, GRADE_LABEL, GRADE_TONE } from '@/lib/chief';
 import { money } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
@@ -12,8 +12,8 @@ const VALUES: Array<[keyof CommandCenterData['values'], string]> = [
   ['pointsCents', 'Points value'],
   ['benefitsCents', 'Benefits used (12 months)'],
   ['certificatesCents', 'Certificate value'],
-  ['travelCreditsCents', 'Unused card credits'],
-  ['offersAvailableCents', 'Offers available'],
+  ['travelCreditsCents', 'Unused credits'],
+  ['offersAvailableCents', 'Offers to use or add'],
   ['expiringAssetsCents', 'Expiring assets'],
   ['recentSavingsCents', 'Saved this month'],
   ['projectedSavingsCents', 'Projected savings (rest of year)'],
@@ -33,9 +33,8 @@ function List({ items, empty, testId }: { items: ExecItem[]; empty: string; test
 /** The executive dashboard: what the household is worth, five scores with their reasons, the year's outlook, the biggest risks and chances. */
 export function ChiefCommand() {
   const q = useAuthedQuery<CommandCenterData>(['chief', 'command'], '/chief/command-center');
-  if (q.isLoading) return <Spinner label="Loading the command center" />;
+  if (!q.data) return <Loading q={q} label="Loading the command center" />;
   const d = q.data;
-  if (!d) return null;
   const o = d.outlook;
   return (
     <div className="space-y-6" data-testid="chief-command">

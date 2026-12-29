@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-command setup for developing PointWise with the apps on this computer (Guide 1, "Path B": the API and the web app run
-# with hot reload on your machine, Postgres, Redis and MailHog run in Docker). Safe to run again at any time: it never
+# with hot reload on your machine, Postgres, Redis and Mailpit run in Docker). Safe to run again at any time: it never
 # overwrites a settings file and skips what is already done.
 #
 #   bash scripts/setup.sh                       everything below
@@ -17,7 +17,7 @@
 #      existing data is encrypted with)
 #   3. npm ci in each package not yet installed from its current package-lock.json; prisma generate
 #   4. Playwright's Chromium for PointWise Sync and the sync services' browser tests (skipped when it is already there)
-#   5. starts postgres, redis and mailhog, waits until they are healthy, creates the pointwise_test database
+#   5. starts postgres, redis and mailpit, waits until they are healthy, creates the pointwise_test database
 #   6. applies the API's migrations, builds it, and seeds sample data when the database has no members yet
 #
 # Then: make dev-api and make dev-web (two terminals), or see `make help`. To run everything in Docker instead: bash start.sh
@@ -145,21 +145,21 @@ else
   fi
 fi
 
-# ── 5. Postgres, Redis, MailHog ────────────────────────────────────────────────
+# ── 5. Postgres, Redis, Mailpit ────────────────────────────────────────────────
 if [ "$DB" = 0 ]; then
   say "5/6 Docker services: skipped (--skip-db)"; say "6/6 Database: skipped (--skip-db)"
   echo; ok "Dependencies and settings are ready. Next: make help"; exit 0
 fi
-say "5/6 Starting Postgres, Redis and MailHog"
+say "5/6 Starting Postgres, Redis and Mailpit"
 for port in 5432 6379 1025 8025; do
   if command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
     dc ps --format '{{.Ports}}' 2>/dev/null | grep -q ":$port->" || die "Port $port is taken by another program (lsof -nP -iTCP:$port -sTCP:LISTEN shows which). Stop it, or stop a local Postgres/Redis: brew services stop postgresql redis"
   fi
 done
-dc up -d postgres redis mailhog >/dev/null
+dc up -d --remove-orphans postgres redis mailpit >/dev/null
 wait_healthy postgres 120 || die "Postgres did not become healthy: docker compose logs postgres"
 wait_healthy redis 60 || die "Redis did not become healthy: docker compose logs redis"
-ok "postgres and redis are healthy, MailHog at http://localhost:8025"
+ok "postgres and redis are healthy, Mailpit at http://localhost:8025"
 if [ "$(psql_dev postgres "select count(*) from pg_database where datname = 'pointwise_test'")" = "0" ]; then
   dc exec -T postgres createdb -U pointwise -O pointwise pointwise_test
   ok "Created the pointwise_test database (integration tests)"

@@ -10,6 +10,6 @@ graph LR
   API -->|enqueue| R[(Redis / BullMQ)]
   W[Worker<br/>BullMQ processor + scheduler] --> R
   W --> PG
-  W -->|SMTP| M[MailHog / SMTP]
+  W -->|SMTP| M[Mailpit / SMTP]
   API -->|SMTP password reset| M
   PGA[pgAdmin] --> PG

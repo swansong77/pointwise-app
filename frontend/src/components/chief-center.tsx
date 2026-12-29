@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ExecItemCard } from '@/components/exec-item';
-import { Badge, Panel, Spinner } from '@/components/ui';
+import { Badge, Loading, Panel } from '@/components/ui';
 import { CenterKey, CenterList, ChiefOverview } from '@/lib/chief';
-import { money } from '@/lib/format';
+import { counted, money } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
 
 function Tile({ label, value, testId }: { label: string; value: string; testId: string }) {
@@ -20,7 +20,9 @@ function Tile({ label, value, testId }: { label: string; value: string; testId: 
 /** The Action Center: every recommended action, grouped by when it should be done. */
 export function ActionCenterPanel({ center }: { center: ChiefOverview['center'] }) {
   const actions = useAuthedQuery<CenterList[]>(['chief', 'actions'], '/chief/actions');
-  const [tab, setTab] = useState<CenterKey>('TODAY');
+  // the soonest list with something in it, until the person picks one
+  const [picked, setTab] = useState<CenterKey | null>(null);
+  const tab: CenterKey = picked ?? center.find((h) => h.count > 0)?.key ?? 'TODAY';
   const list = actions.data?.find((h) => h.key === tab);
   return (
     <Panel title="Action Center" data-testid="chief-actions">
@@ -40,7 +42,7 @@ export function ActionCenterPanel({ center }: { center: ChiefOverview['center'] 
         </div>
         <div className="mt-3" data-testid="center-list">
           {!actions.data ? (
-            <Spinner />
+            <Loading q={actions} />
           ) : list && list.items.length > 0 ? (
             <ul className="space-y-2">
               {list.items.map((i) => (
@@ -63,9 +65,8 @@ export function ActionCenterPanel({ center }: { center: ChiefOverview['center'] 
  */
 export function ChiefCenter({ brief = false }: { brief?: boolean }) {
   const o = useAuthedQuery<ChiefOverview>(['chief', 'overview'], '/chief/overview');
-  if (o.isLoading) return <Spinner label="Preparing your briefing" />;
+  if (!o.data) return <Loading q={o} label="Preparing your briefing" />;
   const d = o.data;
-  if (!d) return null;
   const s = d.summary;
   return (
     <div className="space-y-6" data-testid="chief-center">
@@ -74,7 +75,9 @@ export function ChiefCenter({ brief = false }: { brief?: boolean }) {
           {d.greeting} {s.highPriority ? `You have ${s.highPriority} high-priority action${s.highPriority === 1 ? '' : 's'}.` : 'Nothing urgent today.'}
         </h2>
         <p className="mt-1 text-xs text-slate-600">
-          {s.totalActions} items ranked from everything PointWise knows about your cards, offers, points and certificates. Confidence {d.confidence}%.
+          {s.totalActions > 0
+            ? `${counted(s.totalActions, 'item')} ranked from everything PointWise knows about your cards, offers, points and certificates. Confidence ${d.confidence}%.`
+            : 'Add your cards, offers and loyalty accounts, and PointWise ranks what to do first.'}
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Tile label="Value at risk" value={money(s.valueAtRiskCents)} testId="tile-risk" />
@@ -109,7 +112,7 @@ export function ChiefCenter({ brief = false }: { brief?: boolean }) {
           {d.recovery.headline}
         </p>
         {d.recovery.recoveredCents > 0 && <p className="text-xs text-slate-600">You have already saved {money(d.recovery.recoveredCents)} that was at risk.</p>}
-        <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <div className="mt-3 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Lost so far</h3>
             {d.recovery.lines.length === 0 ? (

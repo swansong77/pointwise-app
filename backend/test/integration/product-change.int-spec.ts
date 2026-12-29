@@ -1,3 +1,4 @@
+import { niceDay } from "../../src/domain/dates";
 import { INestApplication } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import { api, bearer, createApp, register } from "./helpers";
@@ -59,7 +60,7 @@ it("recording 'was a Platinum until …' matches the Platinum-era credits, keeps
   expect(await prisma.benefitUsage.count({ where: { creditTransactionId: { in: [w1.id, w2.id] } } })).toBe(0);
 
   const res = await api(app).post(`${V}/wallet/cards/${card}/product-history`).set(bearer(token)).send({ mode: "EARLIER", cardId: platinum, changedOn: iso(changedOn) }).expect(200);
-  expect(res.body.summary).toBe(`Platinum until ${iso(changedOn)}, Green since.`);
+  expect(res.body.summary).toBe(`Platinum until ${niceDay(changedOn)}, Green since.`);
   expect(res.body.changes).toEqual([expect.objectContaining({ from: { id: platinum, name: "The Platinum Card from American Express" }, to: { id: green, name: "American Express Green Card" }, recordedAs: "EARLIER" })]);
   const names = res.body.earlierBenefits.map((b: { name: string }) => b.name).sort();
   expect(names).toEqual([`CLEAR+ credit (Platinum, until ${iso(changedOn)})`, `Walmart+ membership credit (Platinum, until ${iso(changedOn)})`]);
@@ -92,7 +93,7 @@ it("changing the product now retires the old benefits, adds the new product's, a
   const card = (await prisma.walletCard.create({ data: { walletId: wallet.id, cardId: platinum, lastFour: "31002", approvedAt: new Date(Date.now() - 900 * DAY) } })).id;
   await api(app).post(`${V}/benefits/apply-templates/${card}`).set(bearer(token)).expect((r) => r.status < 300);
   const res = await api(app).post(`${V}/wallet/cards/${card}/product-history`).set(bearer(token)).send({ mode: "CHANGE", cardId: green, changedOn: iso(changedOn) }).expect(200);
-  expect(res.body.summary).toBe(`Platinum until ${iso(changedOn)}, Green since.`);
+  expect(res.body.summary).toBe(`Platinum until ${niceDay(changedOn)}, Green since.`);
   expect((await prisma.walletCard.findUniqueOrThrow({ where: { id: card } })).cardId).toBe(green);
   const all = await prisma.userBenefit.findMany({ where: { walletCardId: card }, orderBy: { name: "asc" } });
   expect(all.map((b) => [b.name, b.enabled])).toEqual([

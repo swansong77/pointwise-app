@@ -90,7 +90,7 @@ export default function MyViewPage() {
                 <span className="min-w-0 flex-1">
                   <span className="font-medium text-slate-900">{b.name}</span>
                   <span className="block text-xs text-slate-500">
-                    {b.walletCard.name} · {money(b.currentPeriod.usedCents)} of {money(b.currentPeriod.allocatedCents)} used · {daysLeftLabel(b.currentPeriod.daysLeft)}
+                    {b.walletCard.name} · {money(b.currentPeriod.usedCents)} of {money(b.currentPeriod.allocatedCents)} used · {daysLeftLabel(b.currentPeriod.daysLeft - 1)}
                   </span>
                 </span>
                 <Badge tone={STATUS_TONE[b.currentPeriod.status] ?? 'slate'}>{STATUS_LABEL[b.currentPeriod.status] ?? b.currentPeriod.status}</Badge>

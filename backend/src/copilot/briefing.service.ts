@@ -77,9 +77,9 @@ export class BriefingService {
       missedCents: expired.reduce((s, r) => s + r.valueCents, 0),
       certsUsed: certs,
       changes: changes.changes.slice(0, 6).map((c) => ({ program: c.program, what: typeof c.value === 'number' ? `${c.what} ${c.value.toLocaleString('en-US')}` : c.what })),
-      healthScore: health ? health.household.score : null,
-      healthLabel: health ? health.household.label : null,
-      healthReasons: health ? health.household.reasons : [],
+      healthScore: health?.household.accounts ? health.household.score : null,
+      healthLabel: health?.household.accounts ? health.household.label : null,
+      healthReasons: health?.household.accounts ? health.household.reasons : [],
     };
   }
 

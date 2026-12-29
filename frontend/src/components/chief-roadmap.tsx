@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Panel, Spinner } from '@/components/ui';
+import { Badge, Panel, Loading } from '@/components/ui';
 import { RoadmapData } from '@/lib/chief';
 import { money, shortDate } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
@@ -16,7 +16,7 @@ export function RoadmapView({ r }: { r: RoadmapData }) {
       </p>
       {r.focus.length > 0 && (
         <section aria-label="Where to focus" data-testid="roadmap-focus">
-          <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-600">Where to focus</h4>
+          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-600">Where to focus</h3>
           <ol className="grid gap-2 md:grid-cols-3">
             {r.focus.map((f, n) => (
               <li key={f.area} className="rounded-lg border border-slate-200 bg-white p-3">
@@ -87,7 +87,7 @@ export function ChiefRoadmap() {
           </button>
         ))}
       </div>
-      {q.isLoading || !q.data ? <Spinner label="Building the roadmap" /> : <RoadmapView r={q.data} />}
+      {!q.data ? <Loading q={q} label="Building the roadmap" /> : <RoadmapView r={q.data} />}
     </Panel>
   );
 }

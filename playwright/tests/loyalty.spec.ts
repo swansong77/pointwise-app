@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { apiRegister, uiLogin } from './helpers';
+import { apiRegister, openStreamed, uiLogin } from './helpers';
 
 /** Loyalty asset management: accounts, expiration risk, certificates, status, memberships, valuation, award travel (synthetic data). */
 const DAY = 86_400_000;
@@ -58,7 +58,7 @@ test.describe('Loyalty assets', () => {
     await expect(page.locator('[data-category="Dining"]')).toBeVisible();
     await expect(page.getByTestId('totals-row')).toContainText('Total · 1 account');
     await noSeriousA11y(page);
-    // Refresh on the row runs the account's own sources: e-mails (no mailbox here) and the browser (the extension)
+    // Refresh on the row runs the account's own sources: emails (no mailbox here) and the browser (the extension)
     await row.getByTestId('refresh-row').click();
     const note = page.getByTestId('refresh-note');
     await expect(note).toContainText('No mailbox is connected');
@@ -101,7 +101,7 @@ test.describe('Loyalty assets', () => {
     await expect(cert).toContainText('$480');
     await noSeriousA11y(page);
     await page.goto('/certificates/opportunities');
-    await expect(page.getByTestId('cert-opportunities')).toContainText('You have a IHG free night expiring in 4');
+    await expect(page.getByTestId('cert-opportunities')).toContainText('Your IHG free night expires in 4');
     await expect(page.getByTestId('cert-opportunities')).toContainText('Potential value: $480.');
     await page.goto('/certificates/free-nights');
     await page.getByTestId('certificate-row').filter({ hasText: 'IHG free night' }).getByRole('button', { name: 'Mark used' }).click();
@@ -116,7 +116,7 @@ test.describe('Loyalty assets', () => {
   test('LY-03 status progress and memberships', async ({ page, request }) => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
-    await page.goto('/loyalty?tab=status');
+    await openStreamed(page, '/loyalty?tab=status');
     await page.locator('#st-prog').fill('Marriott');
     await page.locator('#st-level').fill('Platinum');
     await page.locator('#st-exp').fill(ymd(95));
@@ -155,7 +155,7 @@ test.describe('Loyalty assets', () => {
     await noSeriousA11y(page);
 
     // award travel is Planning → Award Planner, at the same address
-    await page.goto('/loyalty?tab=award');
+    await openStreamed(page, '/loyalty?tab=award');
     await page.locator('#at-dest').fill('Tokyo');
     await page.locator('#at-from').fill(ymd(120));
     await page.locator('#at-to').fill(ymd(130));

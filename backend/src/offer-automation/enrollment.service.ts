@@ -1,3 +1,4 @@
+import { counted } from '../domain/words';
 import { BadRequestException, Inject, Injectable, NotFoundException, forwardRef } from '@nestjs/common';
 import { EnrollResult, EnrollmentMode, OfferSource, Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma.service';
@@ -180,6 +181,6 @@ export class EnrollmentService {
   private async notifyFailure(userId: string, holder: string, count: number, message: string, now: Date) {
     const p = await this.prisma.notificationPreference.findUnique({ where: { userId } });
     if (p && !p.offerAutomation) return;
-    await this.notifications.notify(userId, 'OFFER_ENROLL_FAILED', `${count} offer(s) could not be added on ${holder}`, message.slice(0, 200), '/offers/automation', `offer-enroll-fail:${holder}:${now.toISOString().slice(0, 13)}`);
+    await this.notifications.notify(userId, 'OFFER_ENROLL_FAILED', `${counted(count, 'offer')} could not be added on ${holder}`, message.slice(0, 200), '/offers/automation', `offer-enroll-fail:${holder}:${now.toISOString().slice(0, 13)}`);
   }
 }

@@ -9,7 +9,7 @@
 | Backend | NestJS, Prisma ORM, class-validator, Swagger | Nest 11, Prisma 6 |
 | Database | PostgreSQL | 16.4 |
 | Cache / queue | Redis + BullMQ | Redis 7.4, BullMQ 5 |
-| Email | Nodemailer → MailHog (dev) / SMTP provider (prod) | |
+| Email | Nodemailer → Mailpit (dev) / SMTP provider (prod) | |
 | Infra | Docker, Docker Compose | Compose v2 |
 | Docs | OpenAPI 3 (Swagger UI at `/api/docs`) | |
 
@@ -28,7 +28,7 @@ graph LR
   API -->|enqueue| R[(Redis / BullMQ)]
   W[Worker<br/>BullMQ processor + scheduler] --> R
   W --> PG
-  W -->|SMTP| M[MailHog / SMTP]
+  W -->|SMTP| M[Mailpit / SMTP]
   API -->|SMTP password reset| M
   PGA[pgAdmin] --> PG
 ```
@@ -43,8 +43,8 @@ graph TB
     backend --> redis[(redis:7.4)]
     worker[worker<br/>same image, node dist/worker.js] --> redis
     worker --> postgres
-    worker --> mailhog
-    backend --> mailhog[mailhog :8025]
+    worker --> mailpit
+    backend --> mailpit[mailpit :8025]
     pgadmin[pgadmin :5050] --> postgres
   end
   subgraph profiles

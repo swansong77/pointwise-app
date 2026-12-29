@@ -111,7 +111,7 @@ The app's icon shows the number of unread notifications (iPhone with iOS 16.4 or
 
 ## Share a statement to PointWise (Android)
 
-Once PointWise is installed on an Android phone, it appears in the **Share** menu for PDF statements and CSV exports. Open the statement in your bank's app, your files or an e-mail, tap **Share**, then **PointWise**.
+Once PointWise is installed on an Android phone, it appears in the **Share** menu for PDF statements and CSV exports. Open the statement in your bank's app, your files or an email, tap **Share**, then **PointWise**.
 
 - PointWise opens **Spending** with the statement in **Import all your statements**, already matched to its card when the statement (or the CSV file name) shows the card's last digits. Nothing is sent until you choose **Import**.
 - Several statements can be shared at once (up to 24).

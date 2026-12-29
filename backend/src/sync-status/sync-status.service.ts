@@ -1,11 +1,12 @@
 /**
  * The unified sync status (docs/architecture/sync-orchestrator.md). One SyncTarget row per thing that can go stale, rebuilt from each
  * channel's own records — loyalty observations and the refresh engine, benefit usages, offer accounts, the capture
- * status (bank connection, alert e-mails, statements) and the LoyaltySync / BenefitSync links — so no channel has to
+ * status (bank connection, alert emails, statements) and the LoyaltySync / BenefitSync links — so no channel has to
  * report here and nothing can drift. The orchestrator job adds dispatch: it nudges what a channel the member set up can
  * refresh unattended (a mailbox sync, a sync-service hint, a bank sync) and turns the rest into an action for the member.
  * PointWise itself never signs in anywhere.
  */
+import { niceDay } from '../domain/dates';
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import { CaptureService } from '../capture/capture.service';
@@ -65,7 +66,7 @@ export interface RetryAccountResult {
   results: Array<{ source: 'SYNC_SERVICE' | 'MAILBOX' | 'EXTENSION'; outcome: 'RUNNING' | 'UPDATED' | 'CONFIRMED' | 'CONFIRM' | 'NONE' | 'FAILED' | 'OPEN' | 'NEEDS_YOU'; message: string; delta?: number; url?: string | null }>;
   /** the browser is the live source: where to open it */
   extension: { url: string | null; program: string; autoLogin: boolean; storedSignIn: boolean } | null;
-  /** no live source and e-mails off: the page offers to type the balance */
+  /** no live source and emails off: the page offers to type the balance */
   manualOnly: boolean;
   message: string;
 }
@@ -389,8 +390,8 @@ export class SyncStatusService {
   /**
    * POST /sync-status/loyalty/:accountId/retry, the Accounts page's per-row Refresh. Runs what the account is set to
    * use, in order, and says what each one did: its PointWise Sync link (hinted now, due or not), the member's mailbox
-   * when program e-mails are on (with the real outcome for this account), and the program's site for the extension when
-   * the browser or a stored sign-in is the live source. An account with no live source and e-mails off is typed in by
+   * when program emails are on (with the real outcome for this account), and the program's site for the extension when
+   * the browser or a stored sign-in is the live source. An account with no live source and emails off is typed in by
    * hand. The server never signs in anywhere itself.
    */
   async retryAccount(scope: Scope, accountId: string, now = new Date()): Promise<RetryAccountResult> {
@@ -428,7 +429,7 @@ export class SyncStatusService {
       }
     }
 
-    // 2. program e-mails, read now from the member's mailboxes; the outcome is this account's, not the mailbox's
+    // 2. program emails, read now from the member's mailboxes; the outcome is this account's, not the mailbox's
     if (plan.mailbox) {
       const started = new Date();
       const boxes = await this.prisma.mailbox.findMany({ where: { userId: scope.ownerId, active: true, OR: [{ profileId: null }, { profileId: acct.profileId }] }, select: { id: true }, take: 3 });
@@ -446,15 +447,15 @@ export class SyncStatusService {
         this.prisma.loyaltyObservation.findFirst({ where: { accountId, sourceType: 'EMAIL' }, orderBy: { observedAt: 'desc' }, select: { observedAt: true } }),
       ]);
       const delta = (after?.balance ?? acct.balance) - acct.balance;
-      if (delta !== 0) results.push({ source: 'MAILBOX', outcome: 'UPDATED', delta, message: `Updated from e-mail (${delta > 0 ? '+' : '−'}${Math.abs(delta).toLocaleString('en-US')}).` });
-      else if (seen.some((o) => o.outcome === 'CONFLICT' || o.outcome === 'PENDING')) results.push({ source: 'MAILBOX', outcome: 'CONFIRM', message: 'An e-mail shows a different balance: confirm it on the row.' });
-      else if (seen.some((o) => o.outcome === 'CONFIRMED')) results.push({ source: 'MAILBOX', outcome: 'CONFIRMED', message: 'An e-mail confirmed the balance.' });
+      if (delta !== 0) results.push({ source: 'MAILBOX', outcome: 'UPDATED', delta, message: `Updated from email (${delta > 0 ? '+' : '−'}${Math.abs(delta).toLocaleString('en-US')}).` });
+      else if (seen.some((o) => o.outcome === 'CONFLICT' || o.outcome === 'PENDING')) results.push({ source: 'MAILBOX', outcome: 'CONFIRM', message: 'An email shows a different balance: confirm it on the row.' });
+      else if (seen.some((o) => o.outcome === 'CONFIRMED')) results.push({ source: 'MAILBOX', outcome: 'CONFIRMED', message: 'An email confirmed the balance.' });
       else if (error) results.push({ source: 'MAILBOX', outcome: 'FAILED', message: `The mailbox could not be read: ${error}` });
-      else results.push({ source: 'MAILBOX', outcome: 'NONE', message: lastEmail ? `No new e-mails for ${program} since ${day(lastEmail.observedAt)}.` : `No e-mails from ${program} yet.` });
+      else results.push({ source: 'MAILBOX', outcome: 'NONE', message: lastEmail ? `No new emails for ${program} since ${niceDay(lastEmail.observedAt)}.` : `No emails from ${program} yet.` });
     } else if (plan.email && !plan.mailboxConnected) {
-      results.push({ source: 'MAILBOX', outcome: 'NONE', message: 'No mailbox is connected for this member: forward the program’s e-mails to PointWise, or connect a mailbox in Settings.' });
+      results.push({ source: 'MAILBOX', outcome: 'NONE', message: 'No mailbox is connected for this member: forward the program’s emails to PointWise, or connect a mailbox in Settings.' });
     } else if (plan.email && !plan.emailRules) {
-      results.push({ source: 'MAILBOX', outcome: 'NONE', message: `PointWise cannot read ${program}’s e-mails yet.` });
+      results.push({ source: 'MAILBOX', outcome: 'NONE', message: `PointWise cannot read ${program}’s emails yet.` });
     }
 
     // 3. the member's browser: the extension reads it (and signs in with the stored sign-in when Auto-login is on)

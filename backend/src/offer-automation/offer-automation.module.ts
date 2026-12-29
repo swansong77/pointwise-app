@@ -48,7 +48,7 @@ export class OfferAutomationController {
   }
   @Get('connectors') connectors() {
     // issuer sign-ins are not done by PointWise; issuer connections are made through BenefitSync
-    return { serverSignIns: false, viaBenefitSync: benefitSyncConfigured(), note: 'PointWise never signs in to an issuer. Connect issuer accounts through BenefitSync in Settings → Integrations.' };
+    return { serverSignIns: false, viaBenefitSync: benefitSyncConfigured(), note: 'PointWise never signs in to an issuer. Connect issuer accounts through BenefitSync in Settings → Connections.' };
   }
 
   // sync

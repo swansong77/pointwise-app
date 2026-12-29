@@ -31,8 +31,13 @@ export interface CalculatorOptions {
   now?: Date;
 }
 
-export function annualFee(wc: DomainWalletCard): number {
-  return wc.annualFeeOverrideCents ?? wc.card.annualFeeCents;
+/**
+ * What this card costs a year. An authorized-user card costs the issuer's fee for one (none when the catalog has no fee for it), not the
+ * main card's fee again. An amount the household entered itself always wins.
+ */
+export function annualFee(wc: { annualFeeOverrideCents: number | null; cardholder?: 'PRIMARY' | 'AUTHORIZED_USER'; card: { annualFeeCents: number; authorizedUserFeeCents?: number | null } }): number {
+  if (wc.annualFeeOverrideCents != null) return wc.annualFeeOverrideCents;
+  return wc.cardholder === 'AUTHORIZED_USER' ? (wc.card.authorizedUserFeeCents ?? 0) : wc.card.annualFeeCents;
 }
 
 /** Validate spend lines; throws on invalid input. */

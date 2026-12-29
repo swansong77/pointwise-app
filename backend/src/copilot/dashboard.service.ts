@@ -50,8 +50,8 @@ export class DashboardService {
       savings: { offersCents, creditsCents, totalCents: offersCents + creditsCents },
       household: { members: pf.members, applyPick: pf.applyPick },
       portfolio: {
-        healthScore: health ? health.household.score : null,
-        healthLabel: health ? health.household.label : null,
+        healthScore: health?.household.accounts ? health.household.score : null,
+        healthLabel: health?.household.accounts ? health.household.label : null,
         feesCents: pf.feesCents,
         valueCents: pf.valueCents,
         cards: pf.cards,

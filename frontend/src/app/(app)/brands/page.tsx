@@ -54,7 +54,7 @@ export default function BrandsPage() {
           }
           data-testid={`brand-group-${g.kind}`}
         >
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {g.items.map((b) => (
               <Tile key={b.key} b={b} />
             ))}

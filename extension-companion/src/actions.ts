@@ -316,7 +316,7 @@ export type ApiResult<T> = { ok: true; body: T } | { ok: false; status: number; 
 
 async function answer<T>(r: Response): Promise<ApiResult<T>> {
   const body = (await r.json().catch(() => ({}))) as T & { message?: string | string[] };
-  if (r.status === 401) return { ok: false, status: 401, message: 'PointWise did not accept the token. Create a Companion token in Settings → Integrations.' };
+  if (r.status === 401) return { ok: false, status: 401, message: 'PointWise did not accept the token. Create a Companion token in Settings → Connections.' };
   if (!r.ok) return { ok: false, status: r.status, message: (Array.isArray(body.message) ? body.message.join('; ') : body.message) ?? `PointWise answered ${r.status}.` };
   return { ok: true, body };
 }

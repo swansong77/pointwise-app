@@ -70,7 +70,7 @@ export default function CardDetailPage({ params }: { params: Promise<{ id: strin
       <StatTiles
         testId="card-detail-tiles"
         items={[
-          ['Annual fee', money(card.annualFeeCents), card.approvedAt ? `approved ${shortDate(card.approvedAt)}` : undefined],
+          ['Annual fee', money(card.annualFeeCents), card.approvedAt ? `opened ${shortDate(card.approvedAt)}` : undefined],
           ['Offers earning', String(d.summary.live), `${d.summary.expiringSoon} ending in 30 days`],
           ['Savings so far', money(d.savings.totalCents), `${money(d.savings.offersCents)} offers · ${money(d.savings.creditsThisYearCents)} credits this year`],
           ['Missed offers', money(offers.missed.totalLostCents), `${offers.missed.items.length} found`],
@@ -107,7 +107,7 @@ export default function CardDetailPage({ params }: { params: Promise<{ id: strin
                       <p className="font-medium text-slate-900">{o.headline}</p>
                       <p className="text-xs text-slate-600">{o.actionText}</p>
                     </div>
-                    <Badge tone={o.daysLeft <= 14 ? 'red' : 'amber'}>{o.daysLeft}d left</Badge>
+                    <span className="shrink-0"><Badge tone={o.daysLeft <= 14 ? 'red' : 'amber'}>{daysLeftLabel(o.daysLeft - 1)}</Badge></span>
                   </li>
                 ))}
               </ul>

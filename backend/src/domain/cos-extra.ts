@@ -2,6 +2,8 @@
  * Items the daily agenda leaves out because they are not for today: membership renewals, elite status that needs requalifying, and fee
  * decisions a year out. They feed the Action Center's quarterly and annual lists (pure).
  */
+import { counted, inDays } from './words';
+import { niceDay } from './dates';
 import type { PlanItem } from './copilot-plan';
 
 type Obj = Record<string, unknown>;
@@ -12,7 +14,7 @@ const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFi
 const usd = (c: number) => '$' + Math.round(c / 100).toLocaleString('en-US');
 const day = (x: unknown): string => {
   const d = typeof x === 'string' || x instanceof Date ? new Date(x) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+  return d && !Number.isNaN(d.getTime()) ? niceDay(d) : '';
 };
 const word = (k: string) => k.toLowerCase().replace(/_/g, ' ');
 const base = (): Pick<PlanItem, 'assumptions' | 'factors' | 'calls' | 'horizon'> => ({ assumptions: [], factors: [], calls: [], horizon: 'LATER' });
@@ -36,7 +38,7 @@ export function membershipItems(rows: unknown, now: Date, withinDays = 366): Pla
         ...base(),
         id: 'membership:' + str(m.id),
         lens: 'LOYALTY' as const,
-        title: d < 0 ? `${word(str(m.kind))} membership has expired` : `${word(str(m.kind))} membership ${d <= 1 ? 'ends' : 'renews'} in ${d} days`,
+        title: d < 0 ? `${word(str(m.kind))} membership has expired` : `${word(str(m.kind))} membership ${d <= 1 ? 'ends' : 'renews'} ${inDays(d)}`,
         recommendation: v.renewalEligible === true ? `Renew now.${credit ? ' ' + credit : ''}` : `Renewal opens closer to ${day(m.expiresAt ?? m.renewalAt)}.`,
         reason: value > 0 ? `It is worth about ${usd(value)} a year to you.` : 'It lapses if it is not renewed.',
         evidence: [`Memberships: ${str(v.headline) || 'expiry recorded'}`],
@@ -103,7 +105,7 @@ export function travelCreditItems(items: ExpiringThing[]): PlanItem[] {
       title: `${i.owner}'s ${i.label} expires in ${i.daysLeft} day${i.daysLeft === 1 ? '' : 's'}`,
       recommendation: 'Book a flight that uses it, or ask the airline whether it can be extended.',
       reason: `${usd(i.valueCents)} is lost if it is not used.`,
-      evidence: [`Expiration dashboard: ${i.label}, ${i.daysLeft} days left`],
+      evidence: [`Expiration dashboard: ${i.label}, ${counted(i.daysLeft, 'day')} left`],
       expectedValueCents: i.valueCents,
       risks: ['Some credits can only be used by the person they were issued to.'],
       confidence: 85,
@@ -124,7 +126,7 @@ export function cashbackItems(rows: Array<{ id: string; site: string; member: st
       ...base(),
       id: 'cashback:' + c.id,
       lens: 'OFFER' as const,
-      title: expiring ? `${c.member}'s ${c.site} cash back expires in ${daysLeft} days` : `${c.member} has ${usd(c.balanceCents)} of ${c.site} cash back`,
+      title: expiring ? `${c.member}'s ${c.site} cash back expires ${inDays(daysLeft)}` : `${c.member} has ${usd(c.balanceCents)} of ${c.site} cash back`,
       recommendation: expiring ? 'Request the payout now, or make a qualifying purchase if the site requires activity.' : 'Request a payout, or check the date of the next automatic one.',
       reason: expiring ? `${usd(c.balanceCents)} is lost if it expires.` : 'Cash sitting in a portal earns nothing and can be lost if the account goes inactive.',
       evidence: [`Cash back: ${usd(c.balanceCents)} available${c.pendingCents ? `, ${usd(c.pendingCents)} pending` : ''}`],

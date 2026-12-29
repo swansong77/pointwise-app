@@ -48,7 +48,7 @@ describe('next-card scorer (family account)', () => {
     const j = await api(app).get(`${V}/recommendations/next-card`).query({ profileId: jordan.id, limit: 50 }).set(bearer(family)).expect(200);
     expect(j.body.member.five24).toMatchObject({ count: 5, underLimit: false });
     const nw = j.body.cards.find((c: { slug: string }) => c.slug === 'northwind-shopper');
-    expect(nw.blockers[0]).toMatch(/^Northwind Bank usually denies applicants at 5\/24 — Jordan is 5\/24 until \d{4}-\d{2}-\d{2}$/);
+    expect(nw.blockers[0]).toMatch(/^Northwind Bank usually denies applicants at 5\/24 — Jordan is 5\/24 until [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
     const top = j.body.cards[0];
     expect(top.eligible).toBe(true);
     expect(top.five24.slotCostCents).toBe(0);

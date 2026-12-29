@@ -1,4 +1,5 @@
-import { addMonths } from './dates';
+import { counted } from './words';
+import { addMonths, niceDay } from './dates';
 import { rankCards, round } from './recommendation.engine';
 import { DomainCard, DomainWalletCard } from './types';
 
@@ -221,7 +222,7 @@ export function scoreCard(card: CandidateCard, applicant: Applicant, household: 
   const blockedByRule = card.enforcesFive24 && !f.underLimit;
   if (blockedByRule) {
     const again = f.dropOffs.filter((d) => d > now).sort((a, b) => a.getTime() - b.getTime())[f.count - f.limit];
-    blockers.push(`${card.issuerName} usually denies applicants at ${f.limit}/24 — ${applicant.nickname} is ${f.count}/24${again ? ` until ${again.toISOString().slice(0, 10)}` : ''}`);
+    blockers.push(`${card.issuerName} usually denies applicants at ${f.limit}/24 — ${applicant.nickname} is ${f.count}/24${again ? ` until ${niceDay(again)}` : ''}`);
   }
   if (card.productFamily && applicant.heldFamilies.includes(card.productFamily) && !applicant.heldCardIds.includes(card.id)) {
     warnings.push(`${applicant.nickname} already has a ${card.productFamily}-family card — the welcome bonus may be restricted`);
@@ -272,10 +273,10 @@ export function scoreCard(card: CandidateCard, applicant: Applicant, household: 
   if (!counts) reasons.push('Does not count toward 5/24 (business card not reported on personal credit)');
   else if (!f.underLimit) reasons.push(`${applicant.nickname} is already over 5/24, so this card costs no 5/24 slot`);
   else reasons.push(`Uses one of ${applicant.nickname}'s 5/24 slots (${f.count}/24 → ${after}/24)`);
-  if (usesLastSlot) warnings.push(`Takes ${applicant.nickname} to ${after}/24 — cards from issuers that enforce 5/24 are out of reach until ${again?.toISOString().slice(0, 10)}`);
+  if (usesLastSlot) warnings.push(`Takes ${applicant.nickname} to ${after}/24 — cards from issuers that enforce 5/24 are out of reach until ${(again && niceDay(again))}`);
   if (f.unknownCount > 0) {
     confidence -= 0.1;
-    confidenceNotes.push(`${f.unknownCount} card(s) without an open date — the 5/24 count may be understated`);
+    confidenceNotes.push(`${counted(f.unknownCount, 'card')} without an open date — the 5/24 count may be understated`);
   }
 
   // ── approval odds from the self-reported credit band

@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Panel, Spinner } from '@/components/ui';
+import { Badge, Loading, Panel } from '@/components/ui';
 import { Governance, GovAdvice } from '@/lib/chief';
 import { money, shortDate } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
@@ -11,9 +11,8 @@ const KIND: Record<GovAdvice['kind'], string> = { WAIT: 'Wait', APPLY: 'Apply ne
 /** 5/24 for each member, when the next slot opens, and which application is worth making next. Advice only: you decide. */
 export function ChiefGovernance() {
   const q = useAuthedQuery<Governance>(['chief', 'governance'], '/chief/governance');
-  if (q.isLoading) return <Spinner label="Checking 5/24" />;
+  if (!q.data) return <Loading q={q} label="Checking 5/24" />;
   const g = q.data;
-  if (!g) return null;
   return (
     <Panel title="Application governance" data-testid="chief-governance">
       <div id="governance" />

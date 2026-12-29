@@ -1,3 +1,4 @@
+import { counted } from './format';
 import type { Tone } from './offer-market';
 
 /** Types and pure helpers for data export and import, backups and the migration checklist. */
@@ -138,7 +139,7 @@ export function reportRows(r: ImportReport): Array<{ model: string; label: strin
 export function reportSummary(r: ImportReport): string {
   const { created, duplicates, unmapped } = r.totals;
   const verb = r.dryRun ? 'would add' : 'added';
-  const parts = [`${verb} ${created} item(s)`];
+  const parts = [`${verb} ${counted(created, 'item')}`];
   if (duplicates) parts.push(`${duplicates} already ${r.dryRun ? 'exist' : 'existed'} and ${r.dryRun ? 'would be' : 'were'} skipped`);
   if (unmapped) parts.push(`${unmapped} could not be matched to this server's catalog`);
   return `${r.dryRun ? 'Preview: ' : ''}${parts.join(', ')}.`;

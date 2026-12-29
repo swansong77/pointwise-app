@@ -3,6 +3,7 @@ import { Body, Controller, Delete, Get, HttpCode, Module, NotFoundException, Par
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { AiCoreModule } from '../ai/ai.module';
+import { BenefitAuditModule } from '../benefit-audit/benefit-audit.module';
 import { AuthUser, CurrentUser } from '../common/decorators';
 import { LoyaltyAutomationCoreModule } from '../loyalty/loyalty-automation.module';
 import { LoyaltyCoreModule } from '../loyalty/loyalty.module';
@@ -171,7 +172,7 @@ export class CopilotController {
 }
 
 @Module({
-  imports: [AiCoreModule, SearchModule, StrategyCoreModule, PortfolioModule, WalletModule, OffersModule, LoyaltyCoreModule, LoyaltyAutomationCoreModule, NotificationsModule, ValueCreatedModule],
+  imports: [BenefitAuditModule, AiCoreModule, SearchModule, StrategyCoreModule, PortfolioModule, WalletModule, OffersModule, LoyaltyCoreModule, LoyaltyAutomationCoreModule, NotificationsModule, ValueCreatedModule],
   controllers: [CopilotController, ChiefController],
   providers: [CopilotService, WhatIfService, GoalsService, MemoryService, BriefingService, DashboardService, ChiefService, PortfolioSignalsService, BoardService, HouseholdChiefService, RoadmapService, LifeEventsService],
   exports: [CopilotService, BriefingService, ChiefService, GoalsService, MemoryService, WhatIfService, PortfolioSignalsService, BoardService, HouseholdChiefService, RoadmapService, LifeEventsService],

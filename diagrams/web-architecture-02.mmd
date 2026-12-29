@@ -5,8 +5,8 @@ graph TB
     backend --> redis[(redis:7.4)]
     worker[worker<br/>same image, node dist/worker.js] --> redis
     worker --> postgres
-    worker --> mailhog
-    backend --> mailhog[mailhog :8025]
+    worker --> mailpit
+    backend --> mailpit[mailpit :8025]
     pgadmin[pgadmin :5050] --> postgres
   end
   subgraph profiles

@@ -1,3 +1,4 @@
+import { niceDay } from '../domain/dates';
 import { createHash } from 'crypto';
 import { Body, Controller, Delete, Get, Headers, HttpCode, Injectable, Module, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -481,7 +482,7 @@ export class LoyaltyIngestController {
     }
     const when = new Date();
     const st = parseLoyaltyStatement(lines, when);
-    const summary = { program: st.program?.name ?? null, period: st.periodStart && st.periodEnd ? `${day(st.periodStart)} to ${day(st.periodEnd)}` : null, opening: st.opening, closing: st.closing, totals: st.totals, activity: st.activity.length, validation: st.validation, extras: preview(st.extras) };
+    const summary = { program: st.program?.name ?? null, period: st.periodStart && st.periodEnd ? `${niceDay(st.periodStart)} to ${niceDay(st.periodEnd)}` : null, opening: st.opening, closing: st.closing, totals: st.totals, activity: st.activity.length, validation: st.validation, extras: preview(st.extras) };
     if (apply !== 'true') return { applied: false, ...summary, lines: st.activity.map((a) => ({ date: day(a.occurredAt), description: a.description, kind: a.kind, points: a.points })) };
     if (!st.program || st.closing == null || st.validation.status === 'FAILED') throw new BadRequestException(st.validation.reasons[0] ?? 'This statement cannot be imported');
     const observations: ParsedObservation[] = [
@@ -489,7 +490,7 @@ export class LoyaltyIngestController {
       ...st.activity.map((x): ParsedObservation => ({ entity: 'ACCOUNT', field: 'activity', value: { kind: x.kind, points: x.points, occurredAt: x.occurredAt, balanceAfter: x.balanceAfter, note: x.description }, rule: 'statement.line', ruleConfidence: 90, observedAt: x.occurredAt })),
       ...st.extras,
     ];
-    // the same evidence as the e-mailed copy of this file (capture.service), so its lines are never logged twice
+    // the same evidence as the emailed copy of this file (capture.service), so its lines are never logged twice
     const fileHash = createHash('sha256').update(file.buffer).digest('hex');
     const member = profileId && /^[0-9a-f-]{36}$/i.test(profileId) ? profileId : null;
     const r = await this.ingest.apply({ userId: u.sub, profileId: member, programCode: st.program.programCode, sourceType: 'STATEMENT', method: 'statement-pdf', evidenceHash: evidenceHashOf('pdf', fileHash), memberDigits: st.memberDigits, now: when }, observations);

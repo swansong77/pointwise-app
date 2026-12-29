@@ -73,7 +73,7 @@ describe("TC-EXP: alert thresholds and text", () => {
   it("wording matches the examples", () => {
     const p = predictExpiration(input({ lastActivityAt: d("2025-12-20") })); // 2027-06-20
     expect(alertText("Marriott", "points", { ...p, daysLeft: 90 })).toBe("Marriott points expire in 90 days (120,000 at risk).");
-    expect(alertText("American Airlines", "miles", { ...p, daysLeft: 7 })).toBe("120,000 miles at risk of expiration in American Airlines: 7 day(s) left.");
+    expect(alertText("American Airlines", "miles", { ...p, daysLeft: 7 })).toBe("120,000 miles at risk of expiration in American Airlines: 7 days left.");
     expect(alertText("X", "points", { ...p, daysLeft: null })).toBe("120,000 points at risk of expiration in X.");
   });
 });

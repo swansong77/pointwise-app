@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { StatTiles, Tabs } from '@/components/charts';
-import { Badge, Button, EmptyState, Field, Input, Panel, ProgressBar } from '@/components/ui';
-import { money, shortDate } from '@/lib/format';
+import { Badge, Button, EmptyState, ErrorText, Field, Input, Panel, ProgressBar } from '@/components/ui';
+import { daysLeftLabel, money, shortDate } from '@/lib/format';
 import { parseAmount, periodLabel } from '@/lib/portfolio';
 import type {
   BenefitCardTotals,
@@ -102,6 +102,7 @@ export function CardBenefitHome(props: {
 
   return (
     <div className="space-y-6" data-testid="card-benefit-home">
+      <ErrorText error={applyTemplates.error ?? toggleEnrolled.error ?? logUsage.error} />
       {t && (
         <StatTiles
           testId="benefit-home-totals"
@@ -145,7 +146,7 @@ export function CardBenefitHome(props: {
                   <p className="font-medium text-slate-900">
                     {o.headline}{' '}
                     {o.enrollmentStatus === 'ACTION_NEEDED' && <Badge tone="amber">Enrollment needed</Badge>}
-                    {o.daysLeft <= 14 && o.remainingCents > 0 && <Badge tone="red">{o.daysLeft}d left</Badge>}
+                    {o.daysLeft <= 14 && o.remainingCents > 0 && <span className="shrink-0"><Badge tone="red">{daysLeftLabel(o.daysLeft - 1)}</Badge></span>}
                   </p>
                   <p className="text-xs text-slate-600">{o.actionText}</p>
                 </div>
@@ -204,7 +205,7 @@ export function CardBenefitHome(props: {
                       </div>
                       <p className="mt-0.5 text-xs text-slate-600">
                         {periodLabel(b.period, b.periodMonths, b.basis)}
-                        {intel && ` · ${intel.expirationLabel} (resets ${shortDate(b.currentPeriod.lastDay)})`}
+                        {intel && ` · ${intel.expirationLabel} (last day ${shortDate(b.currentPeriod.lastDay)})`}
                         {b.howIssued ? ` · ${b.howIssued}` : ''}
                       </p>
                       {intel && <p className="mt-1 text-xs font-medium text-slate-700">{intel.recommendation}</p>}

@@ -1,3 +1,4 @@
+import { months } from './format';
 /**
  * The program catalog (ADR-035) and the account edit form: types and the pure logic the
  * "Add a program" dialog and the edit form use.
@@ -30,7 +31,7 @@ export interface CatalogResponse {
   attribution: { text: string; url: string };
 }
 
-/** The live source: the member's browser, a sign-in stored on PointWise, or none (MANUAL). EMAIL is from before e-mails became a toggle. */
+/** The live source: the member's browser, a sign-in stored on PointWise, or none (MANUAL). EMAIL is from before emails became a toggle. */
 export type CredentialMode = 'EXTENSION' | 'SERVER_VAULT' | 'EMAIL' | 'MANUAL';
 
 export interface CredentialStatus {
@@ -51,7 +52,7 @@ export interface AccountSettingsView {
   dontUpdate: boolean;
   autoLogin: boolean;
   credentialMode: CredentialMode;
-  /** program e-mails may update the account, alongside the live source */
+  /** program emails may update the account, alongside the live source */
   emailUpdates: boolean;
   credentialStored: boolean;
   loginMasked: string | null;
@@ -77,27 +78,27 @@ export const EXPIRY_RULES: Array<{ id: ExpiryRule; label: string }> = [
 /** "Expires after 18 months without activity (not verified)" */
 export function ruleText(p: { type: string; months: number | null; verified?: boolean } | undefined): string {
   if (!p) return 'Unknown';
-  const t = p.type === 'NEVER' ? 'Never expires' : p.type === 'ACTIVITY' ? `Expires after ${p.months ?? '?'} months without activity` : p.type === 'FIXED' ? `Expires ${p.months ?? '?'} months after earning` : p.type === 'WHILE_CARD_OPEN' ? 'Kept while the card is open' : 'Rule not known';
+  const t = p.type === 'NEVER' ? 'Never expires' : p.type === 'ACTIVITY' ? `Expires after ${months(p.months)} without activity` : p.type === 'FIXED' ? `Expires ${months(p.months)} after earning` : p.type === 'WHILE_CARD_OPEN' ? 'Kept while the card is open' : 'Rule not known';
   return p.verified === false && p.type !== 'UNKNOWN' ? `${t} (not verified)` : t;
 }
 
 export type EditableAccount = AccountView & AccountSettingsView & { notes?: string | null };
 
-/** "How PointWise gets the balance": one live source (or none); program e-mails are a separate toggle; typing is always allowed. */
+/** "How PointWise gets the balance": one live source (or none); program emails are a separate toggle; typing is always allowed. */
 export const LIVE_SOURCES: Array<{ id: Exclude<CredentialMode, 'EMAIL'>; label: string; hint: string }> = [
   { id: 'EXTENSION', label: 'My browser (extension)', hint: 'The PointWise extension reads the balance when you visit the program site. Nothing is stored.' },
   { id: 'SERVER_VAULT', label: 'Store sign-in on PointWise', hint: 'Encrypted on your PointWise server. The extension signs in with it for you; PointWise Sync uses it where it has a connector.' },
-  { id: 'MANUAL', label: 'None', hint: 'No live source: program e-mails (if on) and what you type.' },
+  { id: 'MANUAL', label: 'None', hint: 'No live source: program emails (if on) and what you type.' },
 ];
 
-/** The stored mode as the form shows it: EMAIL (from before e-mails became a toggle) is no live source. */
+/** The stored mode as the form shows it: EMAIL (from before emails became a toggle) is no live source. */
 export const liveSourceOf = (m: CredentialMode): Exclude<CredentialMode, 'EMAIL'> => (m === 'EMAIL' ? 'MANUAL' : m);
 
-/** "Extension + e-mail", "Stored sign-in + e-mail", "E-mail", "By hand": what Refresh will use. */
+/** "Extension + email", "Stored sign-in + email", "Email", "By hand": what Refresh will use. */
 export function sourcesText(s: { live: 'EXTENSION' | 'SERVER_VAULT' | 'NONE'; email: boolean }): string {
   const live = s.live === 'EXTENSION' ? 'Extension' : s.live === 'SERVER_VAULT' ? 'Stored sign-in' : null;
-  if (live) return s.email ? `${live} + e-mail` : live;
-  return s.email ? 'E-mail' : 'By hand';
+  if (live) return s.email ? `${live} + email` : live;
+  return s.email ? 'Email' : 'By hand';
 }
 
 export const SYNC_MODE_LABEL: Record<string, string> = { server: 'PointWise Sync', extension: 'Extension', browser: 'In your browser' };

@@ -23,6 +23,8 @@ export interface CatalogCard {
   network: string;
   type: 'PERSONAL' | 'BUSINESS';
   annualFeeCents: number;
+  /** the fee for one authorized user; null: not known */
+  authorizedUserFeeCents?: number | null;
   color: string;
   bonusDescription: string | null;
   issuer: { id: string; name: string };
@@ -54,6 +56,8 @@ export interface WalletCard {
   notes: string | null;
   status: CardStatus;
   cardholder: 'PRIMARY' | 'AUTHORIZED_USER';
+  /** a yearly fee the household entered itself */
+  annualFeeOverrideCents?: number | null;
   /** the household member who holds the card; null means the account owner (primary member) */
   profileId?: string | null;
   profile?: { id: string; nickname: string; relationship: string; isPrimary: boolean } | null;
@@ -142,7 +146,10 @@ export interface Dashboard {
   expiringOffers: Array<{ id: string; offer: Offer; walletCard: { nickname: string | null; card: { name: string; color: string } } }>;
   renewals: Array<{ walletCardId: string; name: string; renewsAt: string; daysUntil: number; annualFeeCents: number }>;
   bonuses: Array<{ walletCardId: string; name: string; requiredSpendCents: number; spentCents: number; percent: number; deadline: string; daysLeft: number; atRisk: boolean }>;
+  /** the account holder's own count */
   fiveTwentyFour: { count: number; nextDropAt: string | null; underLimit: boolean };
+  /** each household member's count (5/24 is per person) */
+  fiveTwentyFourByMember?: Array<{ profileId: string; name: string; count: number; nextDropAt: string | null; underLimit: boolean }>;
 }
 
 export interface NotificationItem {

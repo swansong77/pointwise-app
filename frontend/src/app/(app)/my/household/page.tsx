@@ -15,6 +15,7 @@ export default function MyHouseholdPage() {
   if (q.error) {
     return (
       <div className="space-y-3">
+        <PageHeader title="Household" />
         <ErrorText error={q.error} />
         <Link href="/my" className="text-sm font-medium text-brand-700 hover:underline">
           Back to my view

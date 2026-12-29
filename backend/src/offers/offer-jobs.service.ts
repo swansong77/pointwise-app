@@ -1,3 +1,4 @@
+import { counted } from '../domain/words';
 import { Injectable } from '@nestjs/common';
 import { Module } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
@@ -72,7 +73,7 @@ export class OfferJobsService {
       if (u.notificationPrefs?.offerExpiring !== false) {
         const { items } = await this.core.opportunities(u.id, now);
         for (const o of items.filter((x) => !x.activated && x.daysLeft != null && x.daysLeft <= 7 && x.score >= 50 && x.expectedValueCents >= 500).slice(0, 3)) {
-          await this.notifications.notify(u.id, 'OFFER_EXPIRING', `${o.merchant ?? 'Offer'}: ${usd(o.expectedValueCents)} expected, ${o.daysLeft} day(s) left`, `${o.title}. Opportunity score ${o.score}/100 (confidence ${o.confidence}%). Activate it before it ends.`, '/offers/intel', `offer-opp:${o.offerId}:${day(now)}`);
+          await this.notifications.notify(u.id, 'OFFER_EXPIRING', `${o.merchant ?? 'Offer'}: ${usd(o.expectedValueCents)} expected, ${counted(o.daysLeft, 'day')} left`, `${o.title}. Opportunity score ${o.score}/100 (confidence ${o.confidence}%). Activate it before it ends.`, '/offers/intel', `offer-opp:${o.offerId}:${day(now)}`);
           n++;
         }
       }

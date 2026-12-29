@@ -60,7 +60,7 @@ export interface DashAccount {
   prediction: { expiresAt: Date | string | null; daysLeft: number | null; atRiskPoints: number; level: string };
   doNotExpire: boolean;
   balanceWatch: unknown;
-  /** the live source (EXTENSION | SERVER_VAULT | MANUAL = none; EMAIL from before the e-mail toggle = none) */
+  /** the live source (EXTENSION | SERVER_VAULT | MANUAL = none; EMAIL from before the email toggle = none) */
   credentialMode?: string;
   emailUpdates?: boolean;
   credentialStored?: boolean;

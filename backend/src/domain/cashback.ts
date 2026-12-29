@@ -483,7 +483,7 @@ export function cashbackSteps(rec: { pick: RankedSite | null }, merchantName: st
     `Sign in to ${pick.name}${who} and open ${merchantName} from there.`,
     'Use that visit to shop: leave other cash-back sites and coupon extensions off, since they can cancel the tracking.',
     `${payWith ? `Pay with ${payWith}` : 'Pay with the card the plan recommends'} in the same session; ${pick.name} pays on the purchase, the card earns on top.`,
-    'The cash back normally shows as pending first. Check that it appears, and keep the order e-mail until it is paid.',
+    'The cash back normally shows as pending first. Check that it appears, and keep the order email until it is paid.',
   ];
 }
 

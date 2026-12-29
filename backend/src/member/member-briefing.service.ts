@@ -55,7 +55,7 @@ export class MemberBriefingService {
       benefits: benefitRows
         .filter((b) => b.enabled && b.walletCard.status === 'APPROVED')
         .map((b) => benefitView(b, now))
-        .map((v) => ({ name: v.name, card: v.walletCard.name, remainingCents: v.currentPeriod.remainingCents, daysLeft: v.currentPeriod.daysLeft })),
+        .map((v) => ({ name: v.name, card: v.walletCard.name, remainingCents: v.currentPeriod.remainingCents, daysLeft: v.currentPeriod.daysLeft, lastDay: v.currentPeriod.lastDay })),
       offers: offers.map((o) => ({ title: o.offer.title, card: o.walletCard.nickname || o.walletCard.card.name, daysLeft: daysUntil(o.offer.endsAt as Date, now), valueCents: null })),
       loyalty: loyalty.map((l) => ({ name: l.customName ?? l.program?.name ?? 'Loyalty', balance: l.balance, expiresInDays: l.expiresAt ? daysUntil(l.expiresAt, now) : null })),
       certificates: certs.map((c) => ({ name: c.name, daysLeft: daysUntil(c.expiresAt as Date, now) })),

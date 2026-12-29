@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { StatTiles, Tabs } from '@/components/charts';
 import { BrandLogo } from '@/components/brand-logo';
 import { Badge, EmptyState, ErrorText, PageHeader, Panel, Spinner } from '@/components/ui';
-import { daysLeftLabel, money, shortDate } from '@/lib/format';
+import { daysLeftLabel, money, shortDate, counted } from '@/lib/format';
 import { ExpirationSummary, ExpiringKind, ExpiringRow, KIND_LABEL } from '@/lib/offer-dashboards';
 import { useAuthedQuery } from '@/lib/queries';
 
@@ -68,7 +68,7 @@ export default function ExpirationsPage() {
       <StatTiles
         testId="expiration-totals"
         items={[
-          ['Expiring in 60 days', String(d.count), `${d.byKind.OFFER.count} offers · ${d.byKind.CREDIT.count} credits · ${d.byKind.CERTIFICATE.count} certificates`],
+          ['Expiring in 60 days', String(d.count), `${counted(d.byKind.OFFER.count, 'offer')} · ${counted(d.byKind.CREDIT.count, 'credit')} · ${counted(d.byKind.CERTIFICATE.count, 'certificate')}`],
           ['At risk', money(d.totalCents)],
           ['This week', money(d.urgentCents), d.urgentCents > 0 ? 'act now' : 'nothing urgent'],
           ['Next deadline', d.nextDeadline ? shortDate(d.nextDeadline.endsAt) : '—', d.nextDeadline?.label],
@@ -107,11 +107,10 @@ export default function ExpirationsPage() {
           </Panel>
         ))}
       <p className="text-xs text-slate-600">
-        Plan a purchase before something expires on{' '}
+        About to buy something?{' '}
         <Link href="/offers/plan" className="text-brand-700 underline">
-          Plan a purchase
+          See which offer or credit to use first
         </Link>
-        .
       </p>
     </div>
   );

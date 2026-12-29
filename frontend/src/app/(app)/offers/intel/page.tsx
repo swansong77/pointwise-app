@@ -5,7 +5,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, Button, EmptyState, ErrorText, Field, PageHeader, Panel, Select, Spinner } from '@/components/ui';
-import { money, shortDate } from '@/lib/format';
+import { money, shortDate, counted } from '@/lib/format';
 import { useApiMutation, useAuthedQuery, useWallet } from '@/lib/queries';
 import {
   ACTIVATION_LABEL,
@@ -47,7 +47,7 @@ function Opportunities() {
             <BrandLogo brand={{ name: o.merchant }} name={o.merchant ?? o.title} size="md" decorative />
             <span className="font-medium">{o.merchant ?? o.title}</span>
             <span className="text-slate-600">about {money(o.expectedValueCents)} expected</span>
-            {o.daysLeft != null && <Badge tone={o.daysLeft <= 7 ? 'red' : 'slate'}>{o.daysLeft} day(s) left</Badge>}
+            {o.daysLeft != null && <Badge tone={o.daysLeft <= 7 ? 'red' : 'slate'}>{counted(o.daysLeft, 'day')} left</Badge>}
             <Badge tone={o.activated ? 'green' : 'amber'}>{o.activated ? 'Activated' : 'Not activated'}</Badge>
             <Badge tone="slate">Confidence {confidenceLabel(o.confidence)} ({o.confidence}%)</Badge>
             <button type="button" className="ml-auto text-xs text-brand-700 hover:underline" onClick={() => setOpen(open === o.offerId ? null : o.offerId)} aria-expanded={open === o.offerId}>
@@ -104,7 +104,7 @@ function Missed() {
               {m.evidence.map((e) => (
                 <li key={e}>{e}</li>
               ))}
-              <li>Based on {m.transactionIds.length} transaction(s).</li>
+              <li>Based on {counted(m.transactionIds.length, 'transaction')}.</li>
             </ul>
             <p className="mt-1 text-sm">→ {m.action}</p>
           </li>
@@ -140,7 +140,7 @@ function Activation() {
                 <BrandLogo brand={{ name: r.merchant }} name={r.merchant ?? r.title} size="md" decorative />
                 <span className="font-medium">{r.merchant ?? r.title}</span>
                 <span className="text-slate-600">{money(r.valueCents)}</span>
-                {r.daysLeft != null && <Badge tone={r.daysLeft <= 7 ? 'red' : 'slate'}>{r.daysLeft} day(s) left</Badge>}
+                {r.daysLeft != null && <Badge tone={r.daysLeft <= 7 ? 'red' : 'slate'}>{counted(r.daysLeft, 'day')} left</Badge>}
                 <Badge tone={ACTIVATION_LABEL[r.activationStatus].tone}>{ACTIVATION_LABEL[r.activationStatus].label}</Badge>
                 <span className="ml-auto flex items-center gap-2">
                   {r.offersUrl && (

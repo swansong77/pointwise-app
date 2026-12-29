@@ -1,5 +1,5 @@
 /**
- * What the search bar remembers about a person's questions (pure): the text with card numbers and e-mail addresses removed, what a
+ * What the search bar remembers about a person's questions (pure): the text with card numbers and email addresses removed, what a
  * question named (merchants, cards, destination), and the dashboard built from it: most common, recent, saved, favourite merchants and
  * recent cards and recommendations.
  */
@@ -37,7 +37,7 @@ export interface EntryRow {
   lastUsedAt: Date;
 }
 
-/** The question as it is stored: no card numbers, no e-mail addresses, bounded. */
+/** The question as it is stored: no card numbers, no email addresses, bounded. */
 export function redactQuery(text: string): string {
   return redactForModel(text).replace(/\s+/g, ' ').trim().slice(0, 300);
 }

@@ -1,3 +1,4 @@
+import { counted } from './words';
 import { categoriesOf, effectiveValueCents, evaluateRules, normalizeMerchant, Rule, RuleContext } from './offer-enrollment-rules';
 import { InvItem } from './offer-snapshot-diff';
 
@@ -67,10 +68,10 @@ export function scoreOffer(item: InvItem, ctx: SmartContext): SmartScore {
   const value = valueScore(cents);
   reasons.push(`Worth about $${(cents / 100).toFixed(2)}.`);
   const expiration = expirationScore(days);
-  if (days !== null && days > 0 && days <= 14) reasons.push(`Ends in ${days} day(s).`);
+  if (days !== null && days > 0 && days <= 14) reasons.push(`Ends in ${counted(days, 'day')}.`);
   const merchantPreference = preferred ? 100 : spendCount >= 3 ? 85 : spendCount > 0 ? 65 : 30;
   if (preferred) reasons.push('A merchant you prefer.');
-  else if (spendCount > 0) reasons.push(`You have bought here ${spendCount} time(s).`);
+  else if (spendCount > 0) reasons.push(`You have bought here ${counted(spendCount, 'time')}.`);
   const isTravel = cats.includes('travel');
   const travel = isTravel ? (ctx.goals.includes('TRAVEL') ? 100 : 75) : 20;
   if (isTravel) reasons.push('A travel offer.');

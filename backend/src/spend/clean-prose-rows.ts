@@ -1,4 +1,5 @@
 /** Removes sentence rows stored by statement PDFs imported before the prose fix (see scripts/clean-prose-rows.ts). */
+import { counted } from "../domain/words";
 import { PrismaClient } from "@prisma/client";
 import { isProse } from "../domain/spend-pdf";
 
@@ -34,7 +35,7 @@ export async function cleanProseRows(prisma: PrismaClient, apply: boolean, log: 
   log(`PDF-imported rows checked: ${rows.length}`);
   log(`rows that are really sentences: ${prose.length} (total ${usd(prose.reduce((n, r) => n + r.amountCents, 0))})`);
   log(`  kept because a benefit record points at them: ${prose.length - deletable.length}`);
-  log(`  to delete: ${deletable.length} across ${perCard.size} card(s)`);
+  log(`  to delete: ${deletable.length} across ${counted(perCard.size, 'card')}`);
   let i = 0;
   for (const [, e] of perCard) log(`    card ${++i}: ${e.n} rows, ${usd(e.cents)}`);
   if (!apply) {

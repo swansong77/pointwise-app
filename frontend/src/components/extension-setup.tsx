@@ -1,19 +1,20 @@
 'use client';
 
 /**
- * Setup for the two PointWise browser extensions, in one place (Settings → Integrations → Browser extensions):
+ * Setup for the two PointWise browser extensions, in one place (Settings → Connections → Browser extensions):
  *  - PointWise Loyalty (extension/): loyalty balances, token scope loyalty;
  *  - PointWise Cards (extension-offers/): offers, benefit credits and statements, scopes offers:ingest + cards:ingest.
  * Each extension needs its own token. Other pages link here (EXTENSIONS_HREF).
  */
 import Link from 'next/link';
 import { useState } from 'react';
+import { GuideLink } from '@/components/guide-link';
 import { Button, ErrorText, Field, Input, Panel } from '@/components/ui';
 import { shortDate } from '@/lib/format';
 import type { ExtensionToken } from '@/lib/loyalty';
 import { useApiMutation, useAuthedQuery } from '@/lib/queries';
 
-export const EXTENSIONS_HREF = '/settings/integrations#extensions';
+export const EXTENSIONS_HREF = '/settings/connections#extensions';
 
 interface Token {
   id: string;
@@ -35,7 +36,7 @@ function TokenList({ tokens, onRevoke, testId }: { tokens: Token[]; onRevoke: (i
             {t.lastUsedAt ? `last used ${shortDate(t.lastUsedAt)}` : 'never used'}
             {t.expiresAt ? ` · expires ${shortDate(t.expiresAt)}` : ''}
           </span>
-          <Button variant="ghost" className="ml-auto px-2 py-1 text-xs" onClick={() => onRevoke(t.id)}>
+          <Button variant="ghost" className="ml-auto px-2 py-1 text-xs" onClick={() => window.confirm(`Revoke ${t.name}? The extension that uses this token stops working.`) && onRevoke(t.id)}>
             Revoke
           </Button>
         </li>
@@ -47,7 +48,7 @@ function TokenList({ tokens, onRevoke, testId }: { tokens: Token[]; onRevoke: (i
 function Install({ folder, doc }: { folder: string; doc: string }) {
   return (
     <p className="mt-2 text-xs text-slate-600">
-      Install: build it with <code>bash {folder}/build.sh</code>, load <code>{folder}/dist</code> at <code>chrome://extensions</code> (Developer mode → Load unpacked), then paste a token below into the extension’s Settings. Details: <code>{doc}</code>.
+      Install: build it with <code>bash {folder}/build.sh</code>, load <code>{folder}/dist</code> at <code>chrome://extensions</code> (Developer mode → Load unpacked), then paste a token below into the extension’s Settings. <GuideLink doc={doc}>More about this extension</GuideLink>
     </p>
   );
 }
@@ -66,7 +67,7 @@ export function LoyaltyExtensionSetup() {
         For loyalty programs (airlines, hotels, bank points). “Capture this page” reads the balance on a loyalty page you are viewing; “Refresh balances” opens your chosen programs’ account pages in your own browser and reads them when you are signed in. It never reads passwords or form fields, never types for you and never runs on a schedule.
       </p>
       <p className="mt-2 text-sm text-slate-600" data-testid="extension-refresh-methods">
-        Bank points: American Express and Citi can be refreshed this way. Chase and Capital One are by hand only (their terms forbid scripts): open the page yourself and click “Capture this page”. Why: <code>docs/internal/balance-refresh-research.md</code>.
+        Bank points: American Express and Citi can be refreshed this way. Chase and Capital One are by hand only (their terms forbid scripts): open the page yourself and click “Capture this page”. <GuideLink doc="docs/internal/balance-refresh-research.md">Why</GuideLink>
       </p>
       <Install folder="extension" doc="docs/architecture/features/loyalty-extension.md" />
       <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -121,9 +122,9 @@ export function CompanionExtensionSetup() {
   const create = useApiMutation<void, { token: string }>(() => ({ path: '/companion/tokens', method: 'POST' }), KEY);
   const revoke = useApiMutation<string>((id) => ({ path: `/companion/tokens/${id}`, method: 'DELETE' }), KEY);
   return (
-    <Panel title="PointWise Companion (Unified — Chrome, Edge, Firefox, Safari)" data-testid="companion-extension-setup">
+    <Panel title="PointWise Companion" data-testid="companion-extension-setup">
       <p className="text-sm text-slate-600">
-        One extension combining real-time Checkout Advisor (Best Card, Offers, Portal &amp; Stack Value), card offers, benefit credits, bank statements, and loyalty balances across Chrome, Edge, Firefox, and Safari.
+        One extension for everything: the best card at checkout, card offers, benefit credits, bank statements and loyalty balances. For Chrome, Edge, Firefox and Safari.
       </p>
       <Install folder="extension-companion" doc="docs/architecture/features/pointwise-companion.md" />
       <div className="mt-3">
@@ -148,13 +149,17 @@ export function ExtensionsSection() {
     <section id="extensions" className="scroll-mt-20 space-y-3" aria-labelledby="extensions-title">
       <div>
         <h2 id="extensions-title" className="text-lg font-semibold text-slate-900">Browser extensions</h2>
-        <p className="text-sm text-slate-600">Install PointWise Companion for Checkout Advisor + Cards + Loyalty in one extension, or keep using the legacy extensions.</p>
+        <p className="text-sm text-slate-600">PointWise Companion reads the page you have open when you click it. It replaces the two older extensions.</p>
       </div>
       <CompanionExtensionSetup />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <LoyaltyExtensionSetup />
-        <CardsExtensionSetup />
-      </div>
+      <details className="rounded-2xl border border-slate-200 bg-white p-5" data-testid="older-extensions">
+        <summary className="cursor-pointer text-sm font-medium text-slate-900">The older Loyalty and Cards extensions</summary>
+        <p className="mt-2 text-sm text-slate-600">They still work. New installs should use PointWise Companion instead.</p>
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <LoyaltyExtensionSetup />
+          <CardsExtensionSetup />
+        </div>
+      </details>
     </section>
   );
 }
@@ -166,7 +171,7 @@ export function ExtensionsLink({ which }: { which: 'Loyalty' | 'Cards' }) {
       <p className="text-sm text-slate-700">
         Install the PointWise {which} extension and create its token in{' '}
         <Link className="text-brand-700 underline" href={EXTENSIONS_HREF} data-testid="extensions-link">
-          Settings → Integrations → Browser extensions
+          Settings → Connections → Browser extensions
         </Link>
         .
       </p>

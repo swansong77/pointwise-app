@@ -98,7 +98,7 @@ export function TokensSection() {
                 {t.name} <span className="text-xs text-slate-500">{t.prefix}… · expires {shortDate(t.expiresAt)} · {t.lastUsedAt ? `used ${shortDate(t.lastUsedAt)}` : 'never used'}</span>{' '}
                 <Badge>{t.scopes.join(', ')}</Badge>
               </span>
-              <Button variant="ghost" onClick={() => revoke.mutate(t.id)}>
+              <Button variant="ghost" onClick={() => window.confirm(`Revoke ${t.name}? Whatever uses this token stops working.`) && revoke.mutate(t.id)}>
                 Revoke
               </Button>
             </li>

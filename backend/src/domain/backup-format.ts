@@ -1,3 +1,4 @@
+import { counted } from './words';
 import { createHash } from 'crypto';
 
 /**
@@ -100,7 +101,7 @@ export function manifestProblems(read: Record<string, ModelDigest>, manifest: Ba
     const want = manifest.models[m];
     const got = read[m] ?? { count: 0, sha256: createHash('sha256').digest('hex') };
     if (!want) out.push(`${m} is missing from the manifest`);
-    else if (want.count !== got.count) out.push(`${m}: the manifest says ${want.count} row(s), the file has ${got.count}`);
+    else if (want.count !== got.count) out.push(`${m}: the manifest says ${counted(want.count, 'row')}, the file has ${got.count}`);
     else if (want.sha256 !== got.sha256) out.push(`${m}: the rows do not match their checksum`);
   }
   for (const m of Object.keys(manifest.models)) if (!models.includes(m)) out.push(`${m} is in the manifest but not in the header`);

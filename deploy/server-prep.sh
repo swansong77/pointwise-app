@@ -104,7 +104,7 @@ classify_proxy_config() { # file_text
 }
 # a Homebrew/systemd service that a test setup may have used (never touched without a yes)
 classify_service() { # name
-  case "$(lower "$1")" in caddy|nginx|postgresql*|redis*|pm2*|mailhog) echo review ;; *) echo other ;; esac
+  case "$(lower "$1")" in caddy|nginx|postgresql*|redis*|pm2*|mailhog|mailpit) echo review ;; *) echo other ;; esac
 }
 
 # ── output ──────────────────────────────────────────────────────────────────────

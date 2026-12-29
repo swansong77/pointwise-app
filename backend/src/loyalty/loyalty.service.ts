@@ -1,3 +1,4 @@
+import { withUnit } from '../domain/words';
 import { currencyKind } from '../domain/currency-kind';
 import { canonicalProgramCode, normalizeLast4, validateCardIdentityCandidate } from '../domain/balance-reconciliation';
 import { ALIASES } from '../domain/program-catalog';
@@ -166,7 +167,7 @@ export class LoyaltyService {
       backgroundUpdating: a.backgroundUpdating,
       dontUpdate: a.dontUpdate,
       autoLogin: a.autoLogin,
-      // the live source; EMAIL (before e-mails became a toggle) reads as none
+      // the live source; EMAIL (before emails became a toggle) reads as none
       credentialMode: a.credentialMode === 'EMAIL' ? 'MANUAL' : a.credentialMode,
       emailUpdates: a.emailUpdates,
       credentialStored: !!a.credential,
@@ -359,7 +360,7 @@ export class LoyaltyService {
       if ((dto.expiryPolicyType === 'ACTIVITY' || dto.expiryPolicyType === 'FIXED') && !data.expiryPolicyMonths) throw new BadRequestException('Give the number of months for this rule');
     } else if (dto.expiryPolicyMonths !== undefined) data.expiryPolicyMonths = dto.expiryPolicyMonths;
     if (dto.credentialMode !== undefined) {
-      // an older client's "Program e-mails": no live source, e-mails on
+      // an older client's "Program emails": no live source, emails on
       const mode = dto.credentialMode === 'EMAIL' ? 'MANUAL' : dto.credentialMode;
       if (dto.credentialMode === 'EMAIL' && dto.emailUpdates === undefined) data.emailUpdates = true;
       if (mode === 'SERVER_VAULT' && !a.credential) throw new BadRequestException('Save the sign-in first to keep it on the server');
@@ -710,7 +711,7 @@ export class LoyaltyService {
     if (dto.accountId) await this.ownedAccount(userId, dto.accountId);
     const issued = date(dto.issuedAt);
     const expires = date(dto.expiresAt);
-    if (issued && expires && expires < issued) throw new BadRequestException('expiresAt must be after issuedAt');
+    if (issued && expires && expires < issued) throw new BadRequestException('The expiry date must be after the issue date.');
     const row = await this.prisma.loyaltyCertificate.create({
       data: {
         userId, profileId: dto.profileId, programId: program?.id ?? null, programName: program ? null : dto.programName ?? null, accountId: dto.accountId ?? null, category: dto.category, subtype: dto.subtype ?? null, name: dto.name,
@@ -901,8 +902,8 @@ export class LoyaltyService {
     for (const a of accts) {
       const p: ExpiryPrediction = a.prediction;
       if (p.tranches.length)
-        for (const t of p.tranches) items.push({ type: 'POINTS', label: `${a.programName} ${a.unit}`, member: a.member, date: t.date, valueCents: Math.round(t.points * a.centsPerPoint), detail: `${t.points.toLocaleString('en-US')} ${a.unit}` });
-      else if (p.expiresAt && p.atRiskPoints > 0) items.push({ type: 'POINTS', label: `${a.programName} ${a.unit}`, member: a.member, date: p.expiresAt, valueCents: Math.round(p.atRiskPoints * a.centsPerPoint), detail: `${p.atRiskPoints.toLocaleString('en-US')} ${a.unit}, ${p.confidence}% confidence` });
+        for (const t of p.tranches) items.push({ type: 'POINTS', label: withUnit(a.programName, a.unit), member: a.member, date: t.date, valueCents: Math.round(t.points * a.centsPerPoint), detail: `${t.points.toLocaleString('en-US')} ${a.unit}` });
+      else if (p.expiresAt && p.atRiskPoints > 0) items.push({ type: 'POINTS', label: withUnit(a.programName, a.unit), member: a.member, date: p.expiresAt, valueCents: Math.round(p.atRiskPoints * a.centsPerPoint), detail: `${p.atRiskPoints.toLocaleString('en-US')} ${a.unit}, ${p.confidence}% confidence` });
     }
     for (const c of certs) if (c.expiresAt && isLive(c.view)) items.push({ type: c.category, label: c.name, member: c.member, date: c.expiresAt, valueCents: certValueCents(c) });
     for (const s of statusList) if (s.current && s.expiresAt && !s.maintained) items.push({ type: 'STATUS', label: `${s.program} ${s.level}`, member: s.member, date: s.expiresAt, valueCents: s.valueCents, detail: s.view.headline });
@@ -910,7 +911,7 @@ export class LoyaltyService {
       const when = m.expiresAt ?? m.renewalAt;
       if (when) items.push({ type: 'MEMBERSHIP', label: m.name, member: m.member, date: when, valueCents: m.annualValueCents });
     }
-    for (const c of credits) if (c.expiresAt && c.remainingCents > 0) items.push({ type: 'CREDIT', label: `${c.card}: ${c.benefit}`, member: c.member ?? '', date: c.expiresAt, valueCents: c.remainingCents });
+    for (const c of credits) if (c.expiresAt && c.remainingCents > 0) items.push({ type: 'CREDIT', label: `${c.card}: ${c.benefit}`, member: c.member ?? '', date: new Date(c.expiresAt.getTime() - DAY) /* the period ends at the start of the next day */, valueCents: c.remainingCents });
     return buildForecast(items, now);
   }
 
@@ -1095,7 +1096,7 @@ export class LoyaltyService {
   async evaluateTrip(userId: string, dto: AwardTripDto, now = new Date()) {
     const from = new Date(dto.dateFrom);
     const to = new Date(dto.dateTo);
-    if (to < from) throw new BadRequestException('dateTo must not be before dateFrom');
+    if (to < from) throw new BadRequestException('The end date must not be before the start date.');
     const booker = dto.bookerProfileId ? (await this.profile(userId, dto.bookerProfileId)).id : undefined;
     const [accts, cat, certRows, records] = await Promise.all([this.accounts(userId, now), this.travelCatalog(), this.certRows(userId), this.prisma.transferBonusRecord.findMany()]);
     const balances = await this.balancesFor(userId, accts, cat);

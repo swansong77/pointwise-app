@@ -10,6 +10,11 @@ Source: `frontend/src`. App Router; all authenticated pages are client component
 | Auth route | `app/api/auth/[...nextauth]/route.ts` | NextAuth handlers |
 | Route guard | `middleware.ts` | Redirects to `/login` without a session; `/admin/*` requires `role=ADMIN` |
 | App shell | `components/app-shell.tsx`, `components/section-nav.tsx`, `lib/nav.ts` | Header (logo, search, unread badge, avatar, sign-out), a sidebar of 9 sections, the current section's top tabs (and sub-links), a mobile bottom bar (Home, Search, Actions, Copilot, More), skip link. Admin pages appear as Settings tabs for admins only. See `docs/internal/navigation-review.md` |
+| Page titles | `lib/nav.ts` (`pageTitle`), `TabTitle` in `components/app-shell.tsx` | Each page names itself in the browser tab: "Benefits · PointWise" |
+| Wrong address, crash | `app/not-found.tsx`, `app/(app)/error.tsx` | A way back home; the error page can try again |
+| Loading and failure | `Loading` in `components/ui.tsx`, `components/load-problem.tsx` | A page shows `Loading` until its data is there; it turns into a message with **Try again** when the request fails. `LoadProblem`, in the app shell, covers every request a page stays silent about, except 401, 402, 403 and 404 |
+| Removing things | `window.confirm` | Ask before removing anything that is hard to get back |
+| Wording | `lib/format.ts` (`shortDate`, `counted`, `months`); in the API `domain/dates.ts` (`niceDay`) and `domain/words.ts` | Dates read "Dec 31, 2026", counts "1 day" and "2 days". Don't put ISO dates or "(s)" in a sentence |
 | UI kit | `components/ui.tsx` | Button, Field, Input, Select, Panel, Badge, EmptyState, Spinner, ErrorText, ProgressBar, PageHeader |
 | Data hooks | `lib/queries.ts` | Query keys + `useApiMutation` (invalidates keys on success) |
 | API client | `lib/api.ts` | `apiFetch`, `ApiError`, `useApi()` (adds Bearer from session) |

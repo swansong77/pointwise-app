@@ -36,6 +36,8 @@ export interface DomainCard {
   color: string;
   type: CardType;
   annualFeeCents: number;
+  /** the fee for one authorized user; null: not known */
+  authorizedUserFeeCents?: number | null;
   bonusSpendCents: number | null;
   bonusMonths: number | null;
   bonusPoints: number | null;

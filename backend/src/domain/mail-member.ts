@@ -1,10 +1,10 @@
 /**
- * Whose e-mail is it? (docs/architecture/sync-orchestrator.md, "E-mail and household members"). A loyalty or card e-mail that
+ * Whose email is it? (docs/architecture/sync-orchestrator.md, "Email and household members"). A loyalty or card email that
  * arrives at a household-wide address — the owner's forwarding address or a mailbox not assigned to one member — can
  * belong to any member who holds that program. This decides from what the message itself shows, strongest first:
  *  1. the member number or card digits, when they are exactly one member's account or card;
  *  2. the original recipient (To / Delivered-To / X-Original-To, or the "To:" line of a forwarded block), when it is
- *     exactly one member's e-mail address or alias;
+ *     exactly one member's email address or alias;
  *  3. the greeting ("Dear Sam", "Hi Sam,"), when it is exactly one member's first name.
  * Anything else is left to the member (NEEDS_MEMBER). Pure; addresses are compared, never stored here.
  */
@@ -65,7 +65,7 @@ export function resolveMailMember(members: MailMember[], e: MailEvidence): Membe
   if (owners.length === 1) return { profileId: owners[0], why: "The number in the message is this member's." };
   const rec = new Set(e.recipients.map(canonicalAddress));
   const byAddress = members.filter((m) => [m.email, ...m.aliases].filter((a): a is string => !!a).some((a) => rec.has(canonicalAddress(a))));
-  if (byAddress.length === 1) return { profileId: byAddress[0].id, why: "Sent to this member's e-mail address." };
+  if (byAddress.length === 1) return { profileId: byAddress[0].id, why: "Sent to this member's email address." };
   const name = greetingName(e.text);
   if (name) {
     const byName = members.filter((m) => first(m.nickname) === name.toLowerCase());

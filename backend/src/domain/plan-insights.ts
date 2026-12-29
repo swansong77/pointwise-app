@@ -2,6 +2,7 @@
  * What to say about a set of purchase plans (pure): named strategies, what lapses before or soon after the planned date, the best
  * day to buy, and which household member should pay. Reads plans and dated value; invents nothing.
  */
+import { niceDay } from './dates';
 import { Plan } from './purchase-plan';
 import { normalizeDescriptor } from './spend';
 
@@ -106,8 +107,8 @@ export function expiryImpact(items: DatedValue[], plannedFor: Date | null, now: 
       potentialLossCents: it.valueCents,
       lapsesBeforePlanned: before,
       message: before
-        ? `${it.label} ends ${iso(it.endsAt)}, before your planned date. Buy by then to keep ${usd(it.valueCents)}.`
-        : `Purchase before ${iso(it.endsAt)}: ${it.label} expires. Potential loss ${usd(it.valueCents)}.`,
+        ? `${it.label} ends ${niceDay(it.endsAt)}, before your planned date. Buy by then to keep ${usd(it.valueCents)}.`
+        : `Purchase before ${niceDay(it.endsAt)}: ${it.label} expires. Potential loss ${usd(it.valueCents)}.`,
     });
   }
   return out.sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime() || b.potentialLossCents - a.potentialLossCents);
@@ -153,7 +154,7 @@ export function bestTimeToBuy(items: DatedValue[], plannedFor: Date | null, now:
     valueCents: best.v,
     plannedValueCents: plannedValue,
     gainCents: gain,
-    reason: gain > 0 ? `Buying on ${iso(date)} gets ${usd(best.v)} (${names.join(', ')}); your planned day gets ${usd(plannedValue)}.` : `Your planned day already gets the most: ${usd(plannedValue)}${names.length ? ` (${names.join(', ')})` : ''}.`,
+    reason: gain > 0 ? `Buying on ${niceDay(date)} gets ${usd(best.v)} (${names.join(', ')}); your planned day gets ${usd(plannedValue)}.` : `Your planned day already gets the most: ${usd(plannedValue)}${names.length ? ` (${names.join(', ')})` : ''}.`,
   };
 }
 

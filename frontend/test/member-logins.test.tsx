@@ -105,7 +105,7 @@ describe('TC-MEMBER-UI: accepting an invitation', () => {
     wrap(<JoinPage />);
     expect(await screen.findByText('Welcome, Riley')).toBeTruthy();
     expect(screen.getByText(/The Parks/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Your e-mail'), { target: { value: 'riley@example.test' } });
+    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'riley@example.test' } });
     fireEvent.change(screen.getByLabelText('Choose a password'), { target: { value: 'short' } });
     fireEvent.submit(screen.getByTestId('join-form'));
     expect(calls.some((c) => c.url.endsWith('/auth/accept-invite'))).toBe(false);

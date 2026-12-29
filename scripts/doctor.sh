@@ -111,7 +111,7 @@ fi
 
 section "Ports"
 if command -v lsof >/dev/null 2>&1; then
-  for entry in 3000:web 4000:API 4100:LoyaltySync 4200:BenefitSync 5432:Postgres 6379:Redis 1025:MailHog-SMTP 8025:MailHog 5050:pgAdmin; do
+  for entry in 3000:web 4000:API 4100:LoyaltySync 4200:BenefitSync 5432:Postgres 6379:Redis 1025:Mailpit-SMTP 8025:Mailpit 5050:pgAdmin; do
     port="${entry%%:*}" name="${entry#*:}"
     who="$(lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR==2{print $1}')"
     if [ -z "$who" ]; then continue; fi

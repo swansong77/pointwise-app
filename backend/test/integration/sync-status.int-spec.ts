@@ -86,7 +86,7 @@ describe('TC-SYNC: the unified sync status', () => {
     expect(s.targets.find((x: any) => x.id === ownerRow.id)).toBeUndefined();
   });
 
-  it('dispatches due targets through the mailbox (once per pass) and a PointWise Sync hint, then backs off and fails', async () => {
+  it('dispatches due targets through the mailbox (once per pass) and a PointWise Sync hint, then backs off and asks the member', async () => {
     const t0 = new Date(Date.now() + 30 * DAY); // every account is due by then
     mailboxSync.mockClear();
     hint.mockClear();
@@ -100,13 +100,13 @@ describe('TC-SYNC: the unified sync status', () => {
     mailboxSync.mockClear();
     await sync.orchestrate(owner.userId, new Date(t0.getTime() + 30 * 60_000));
     expect(mailboxSync).not.toHaveBeenCalled();
-    // no new data: again after 1 h, 4 h, 12 h, 24 h; then FAILED
+    // no new data: again after 1 h, 4 h, 12 h, 24 h; then the member is asked (the mailbox itself was read without trouble)
     for (const at of [2, 7, 20, 45]) await sync.orchestrate(owner.userId, new Date(t0.getTime() + at * HOUR));
     expect((await byKey(`loyalty:${mailAcct}`)).attempts).toBe(5);
     await sync.orchestrate(owner.userId, new Date(t0.getTime() + 70 * HOUR));
-    const failed = await byKey(`loyalty:${mailAcct}`);
-    expect(failed.status).toBe('FAILED');
-    expect(failed.actionText).toMatch(/automatic refreshes brought no new data/);
+    const quiet = await byKey(`loyalty:${mailAcct}`);
+    expect(quiet.status).toBe('NEEDS_USER');
+    expect(quiet.actionText).toMatch(/No email with a new balance/);
   });
 
   it('retry clears the backoff and dispatches now', async () => {
@@ -251,9 +251,9 @@ describe('TC-SYNC: Refresh runs the account’s own sources (live source + progr
     expect(mailboxSync).toHaveBeenCalled();
     expect(r.results.map((x: any) => x.source)).toEqual(['MAILBOX', 'EXTENSION']);
     expect(r.results[0].outcome).toBe('NONE');
-    expect(r.results[0].message).toMatch(/^No (new )?e-mails (for|from) Marriott/);
+    expect(r.results[0].message).toMatch(/^No (new )?emails (for|from) Marriott/);
     expect(r.extension).toMatchObject({ program: expect.stringContaining('Marriott'), autoLogin: false, storedSignIn: false });
-    expect(r.message).not.toBe('Checked your mailbox for this program’s e-mails.');
+    expect(r.message).not.toBe('Checked your mailbox for this program’s emails.');
   });
 
   it('an e-mail the mailbox brings in that changes the balance is reported with its change', async () => {
@@ -263,7 +263,7 @@ describe('TC-SYNC: Refresh runs the account’s own sources (live source + progr
       return { processed: 1, skipped: 0, status: 'OK', more: false };
     });
     const r = await retry(mailAcct);
-    expect(r.results[0]).toMatchObject({ source: 'MAILBOX', outcome: 'UPDATED', delta: 1_250, message: 'Updated from e-mail (+1,250).' });
+    expect(r.results[0]).toMatchObject({ source: 'MAILBOX', outcome: 'UPDATED', delta: 1_250, message: 'Updated from email (+1,250).' });
     expect(r.dispatched).toBe(true);
   });
 
@@ -283,7 +283,7 @@ describe('TC-SYNC: Refresh runs the account’s own sources (live source + progr
     expect([out.applied, out.kept]).toEqual([0, 1]);
     expect((await prisma.loyaltyAccount.findUniqueOrThrow({ where: { id: mailAcct } })).balance).toBe(before);
     const obs = await prisma.loyaltyObservation.findFirstOrThrow({ where: { accountId: mailAcct, sourceType: 'EMAIL' }, orderBy: { createdAt: 'desc' } });
-    expect([obs.outcome, obs.reason]).toEqual(['KEPT', 'E-mail updates are off for this account.']);
+    expect([obs.outcome, obs.reason]).toEqual(['KEPT', 'Email updates are off for this account.']);
   });
 
   it('typed in by hand (no live source, e-mails off): nothing runs and the page is told to offer the balance field', async () => {

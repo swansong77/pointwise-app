@@ -39,6 +39,13 @@ RUNNING='{"Version":"1.80.0","BackendState":"Running","Self":{"ID":"n1","HostNam
 NOCERT='{"BackendState":"Running","Self":{"DNSName":"home-server.tail1234.ts.net."},"CertDomains":null}'
 STOPPED='{"BackendState":"Stopped","Self":{"DNSName":""}}'
 
+echo "Which tailscale command is used"
+mkdir -p "$TMP/broken"; printf '#!/bin/sh\nexit 133\n' > "$TMP/broken/tailscale"; chmod +x "$TMP/broken/tailscale"
+GOT="$(PATH="$TMP/broken:/usr/bin:/bin" PW_TS_APP="$TMP/bin/tailscale" bash -c '. "$0/deploy/lib.sh"; ts_cli' "$ROOT")"
+check "a command that crashes is passed over for the app's own" '[ "$GOT" = "$TMP/bin/tailscale" ]'
+GOT="$(bash -c '. "$0/deploy/lib.sh"; ts_cli' "$ROOT")"
+check "a working command is used" '[ "$GOT" = tailscale ]'
+
 echo "Push notification keys"
 (
   # shellcheck source=deploy/lib.sh

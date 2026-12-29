@@ -1,6 +1,7 @@
+import { counted } from '../domain/words';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
-import { isoDay } from '../domain/dates';
+import { isoDay, niceDay } from '../domain/dates';
 import { upcomingRenewals } from '../domain/insights';
 import { norm, tokenSimilarity } from '../domain/import';
 import { OffersService } from '../offers/offers.service';
@@ -144,7 +145,7 @@ export class ToolRegistry {
             unknownOpenDate: m.status.unknown.map((c) => c.name),
           }));
           const summary = data
-            .map((d) => `${d.member}: ${d.label}${d.underLimit ? ' (under 5/24)' : ` (at or over 5/24; under again on ${d.nextSlotAt})`}${d.unknownOpenDate.length ? ` — ${d.unknownOpenDate.length} card(s) without an open date` : ''}`)
+            .map((d) => `${d.member}: ${d.label}${d.underLimit ? ' (under 5/24)' : ` (at or over 5/24; under again on ${d.nextSlotAt})`}${d.unknownOpenDate.length ? ` — ${counted(d.unknownOpenDate.length, 'card')} without an open date` : ''}`)
             .join('\n');
           return { summary: summary || 'No household members found.', data };
         },
@@ -221,7 +222,7 @@ export class ToolRegistry {
           const t = p.totals;
           const summary = cardQ
             ? data.map((d) => `${d.card}: fee ${d.annualFee}, benefits used ${d.benefitsUsed} of ${d.benefitFaceValue}, rewards ${d.rewards} → effective value ${d.effectiveValue} (break-even spend ${d.breakEvenSpend}).`).join('\n')
-            : `Household: fees ${$(t.annualFeeCents)}, benefits used ${$(t.realizedBenefitCents)} of ${$(t.faceBenefitCents)}, rewards ${$(t.rewardsCents)}, effective value ${$(t.effectiveValueCents)} across ${data.length} cards.`;
+            : `Household: fees ${$(t.annualFeeCents)}, benefits used ${$(t.realizedBenefitCents)} of ${$(t.faceBenefitCents)}, rewards ${$(t.rewardsCents)}, effective value ${$(t.effectiveValueCents)} across ${counted(data.length, 'card')}.`;
           return { summary, data: { cards: data } };
         },
       },
@@ -276,7 +277,7 @@ export class ToolRegistry {
             annualFees: $(m.totals.annualFeeCents),
             effectiveValue: $(m.totals.effectiveValueCents),
           }));
-          return { summary: data.map((m) => `${m.member} (${m.relationship}): ${m.cards.length} cards, ${m.five24}, fees ${m.annualFees}`).join('\n'), data: { household: d.household.name, members: data } };
+          return { summary: data.map((m) => `${m.member} (${m.relationship}): ${counted(m.cards.length, 'card')}, ${m.five24}, fees ${m.annualFees}`).join('\n'), data: { household: d.household.name, members: data } };
         },
       },
       {
@@ -495,7 +496,7 @@ export class ToolRegistry {
           const memberQ = S(input.member);
           if (memberQ) profileId = fuzzyFind(await this.households.members(ctx.userId), memberQ, (m) => m.nickname)?.id;
           const plan = await this.strategy.plan(ctx.userId, { program: prog.code, points: Math.round(points), profileId }, ctx.now);
-          const steps = plan.steps.map((s, i) => `${i + 1}. ${s.kind === 'TRANSFER' ? `Transfer ${s.pointsUsed.toLocaleString('en-US')} ${s.from} from ${s.member} → ${s.programPoints.toLocaleString('en-US')} ${plan.program.code}${s.transferDays ? ` (up to ${s.transferDays} day(s))` : ' (instant)'}` : `Use ${s.pointsUsed.toLocaleString('en-US')} ${plan.program.code} from ${s.member}`}`);
+          const steps = plan.steps.map((s, i) => `${i + 1}. ${s.kind === 'TRANSFER' ? `Transfer ${s.pointsUsed.toLocaleString('en-US')} ${s.from} from ${s.member} → ${s.programPoints.toLocaleString('en-US')} ${plan.program.code}${s.transferDays ? ` (up to ${counted(s.transferDays, 'day')})` : ' (instant)'}` : `Use ${s.pointsUsed.toLocaleString('en-US')} ${plan.program.code} from ${s.member}`}`);
           return { summary: [`${plan.summary}`, ...steps, ...plan.warnings.map((w) => `⚠ ${w}`)].join('\n'), data: plan };
         },
       },
@@ -508,7 +509,7 @@ export class ToolRegistry {
         handler: async (_ctx, input) => {
           const code = (v: unknown) => S(v, 32)?.toUpperCase().replace(/[^A-Z0-9_]/g, '');
           const r = await this.strategy.partners({ currency: code(input.currency), program: code(input.program) }, _ctx.now);
-          const lines = r.currencies.flatMap((c) => c.options.map((o) => `• ${c.name} → ${o.programName}: ${o.programPointsPerPoint}:1, ~${o.centsPerPoint}¢ per point${o.bonusPercent ? `, ${o.bonusPercent} % bonus` : ''}${o.transferDays ? `, ${o.transferDays} day(s)` : ', instant'}`));
+          const lines = r.currencies.flatMap((c) => c.options.map((o) => `• ${c.name} → ${o.programName}: ${o.programPointsPerPoint}:1, ~${o.centsPerPoint}¢ per point${o.bonusPercent ? `, ${o.bonusPercent} % bonus` : ''}${o.transferDays ? `, ${counted(o.transferDays, 'day')}` : ', instant'}`));
           return { summary: lines.length ? lines.join('\n') : 'No transfer partners match.', data: r };
         },
       },
@@ -560,7 +561,7 @@ export class ToolRegistry {
           const data = (rows as Array<{ title: string; daysLeft: number | null; remainingCents: number; walletCard: { nickname: string | null; card: { name: string } } }>)
             .slice(0, 30)
             .map((o) => ({ offer: o.title, card: o.walletCard.nickname || o.walletCard.card.name, daysLeft: o.daysLeft, valueLeft: $(o.remainingCents) }));
-          return { summary: data.length ? data.map((o) => `• ${o.offer} (${o.card})${o.daysLeft != null ? `, ${o.daysLeft} days left` : ''}`).join('\n') : 'No offers in that status.', data };
+          return { summary: data.length ? data.map((o) => `• ${o.offer} (${o.card})${o.daysLeft != null ? `, ${counted(o.daysLeft, 'day')} left` : ''}`).join('\n') : 'No offers in that status.', data };
         },
       },
       {
@@ -626,7 +627,7 @@ export class ToolRegistry {
           const days = N(input.expiresWithinDays);
           const min = N(input.minValueDollars);
           const r = await this.inventory.list(ctx.userId, { q: S(input.query), states: states?.length ? states : undefined, expiresWithinDays: days != null ? Math.max(0, Math.floor(days)) : undefined, minValueCents: min != null ? Math.round(min * 100) : undefined, sort: days != null ? 'ENDING' : 'EXPECTED', pageSize: 15 }, ctx.now);
-          const lines = r.items.map((o) => `• ${o.merchant?.name ?? o.merchantText} — ${o.cardholder ?? 'no cardholder'}'s ${o.card ?? 'card'}: ${o.title}, ${o.state.toLowerCase().replace(/_/g, ' ')}${o.endsAt ? `, ends ${o.endsAt.toISOString().slice(0, 10)}` : ''}, expected ${$(o.expectedSavingsCents)}`);
+          const lines = r.items.map((o) => `• ${o.merchant?.name ?? o.merchantText} — ${o.cardholder ?? 'no cardholder'}'s ${o.card ?? 'card'}: ${o.title}, ${o.state.toLowerCase().replace(/_/g, ' ')}${o.endsAt ? `, ends ${niceDay(o.endsAt)}` : ''}, expected ${$(o.expectedSavingsCents)}`);
           return { summary: lines.length ? `${r.total} offer${r.total === 1 ? '' : 's'} found (expected ${$(r.summary.expectedCents)} from those still earning).\n${lines.join('\n')}` : 'No offers match.', data: r };
         },
       },
@@ -637,7 +638,7 @@ export class ToolRegistry {
         readOnly: true,
         handler: async (ctx) => {
           const r = await this.dashboards.expirations(ctx.userId, ctx.now);
-          const lines = r.buckets.filter((b) => b.items.length).flatMap((b) => [`${b.label} (${$(b.totalCents)}):`, ...b.items.slice(0, 6).map((i) => `• ${i.label}${i.cardholder ? ` — ${i.cardholder}` : ''}, ends ${i.endsAt.toISOString().slice(0, 10)}, ${$(i.valueCents)}: ${i.action}`)]);
+          const lines = r.buckets.filter((b) => b.items.length).flatMap((b) => [`${b.label} (${$(b.totalCents)}):`, ...b.items.slice(0, 6).map((i) => `• ${i.label}${i.cardholder ? ` — ${i.cardholder}` : ''}, ends ${niceDay(i.endsAt)}, ${$(i.valueCents)}: ${i.action}`)]);
           return { summary: lines.length ? `${r.count} item${r.count === 1 ? '' : 's'} expire within 60 days, about ${$(r.totalCents)} in all (${$(r.urgentCents)} this week).\n${lines.join('\n')}` : 'Nothing is about to expire in the next 60 days.', data: r };
         },
       },
@@ -659,7 +660,7 @@ export class ToolRegistry {
         readOnly: true,
         handler: async (ctx) => {
           const r = await this.offerAnalysis.opportunities(ctx.userId, ctx.now);
-          const lines = r.items.slice(0, 10).map((o) => `• ${o.merchant ?? o.title}: score ${o.score}/100, ${$(o.expectedValueCents)} expected${o.daysLeft != null ? `, ${o.daysLeft} days left` : ''}${o.activated ? '' : ', not activated'} (confidence ${o.confidence}%)`);
+          const lines = r.items.slice(0, 10).map((o) => `• ${o.merchant ?? o.title}: score ${o.score}/100, ${$(o.expectedValueCents)} expected${o.daysLeft != null ? `, ${counted(o.daysLeft, 'day')} left` : ''}${o.activated ? '' : ', not activated'} (confidence ${o.confidence}%)`);
           return { summary: lines.length ? lines.join('\n') : 'No open offers.', data: r };
         },
       },
@@ -670,7 +671,7 @@ export class ToolRegistry {
         readOnly: true,
         handler: async (ctx) => {
           const ev = await this.offerIntel.events(ctx.userId, { limit: 30 });
-          return { summary: ev.length ? ev.map((e) => `• ${e.createdAt.toISOString().slice(0, 10)} ${e.type.toLowerCase()} (${e.actor.toLowerCase()})`).join('\n') : 'No offer events yet.', data: ev };
+          return { summary: ev.length ? ev.map((e) => `• ${niceDay(e.createdAt)} ${e.type.toLowerCase()} (${e.actor.toLowerCase()})`).join('\n') : 'No offer events yet.', data: ev };
         },
       },
       {
@@ -708,7 +709,7 @@ export class ToolRegistry {
           const ids = new Set(rows.map((r) => r.id));
           // the opportunities are already ordered by urgency and value: the first one is the one to use first
           const ops = (await this.loyalty.certificateIntelligence(ctx.userId, [], ctx.now)).filter((o) => ids.has(o.certId));
-          const listed = within != null ? rows.map((c) => `• ${c.member}: ${c.name}${c.quantity > 1 ? ` ×${c.quantity}` : ''}, expires ${c.expiresAt?.toISOString().slice(0, 10) ?? '—'} (${c.view.daysLeft} days)`) : ops.map((o) => `• ${o.message}`);
+          const listed = within != null ? rows.map((c) => `• ${c.member}: ${c.name}${c.quantity > 1 ? ` ×${c.quantity}` : ''}, expires ${(c.expiresAt && niceDay(c.expiresAt)) ?? '—'} (${counted(c.view.daysLeft, 'day')})`) : ops.map((o) => `• ${o.message}`);
           const none = within != null ? `Nothing expires in the next ${within} days.` : 'No unused certificates.';
           return { summary: listed.length ? listed.slice(0, 10).join('\n') : none, data: { opportunities: ops, certificates: rows } };
         },
@@ -808,7 +809,7 @@ export class ToolRegistry {
         handler: async (ctx, input) => {
           const tab = ['new', 'review', 'enrolled', 'auto', 'expiring', 'redeemed', 'history', 'queued'].includes(S(input.tab) ?? '') ? S(input.tab)! : 'new';
           const rows = await this.offerAutomation.inbox(ctx.userId, { tab }, ctx.now);
-          const lines = rows.slice(0, 12).map((o) => `• ${o.merchant} on ${o.card ?? o.holder} (${o.issuer}): $${(o.valueCents / 100).toFixed(0)}, score ${o.score ?? '-'}/100, ${o.decision.toLowerCase().replace('_', ' ')}${o.daysLeft != null ? `, ${o.daysLeft} day(s) left` : ''}${o.reason ? ` - ${o.reason}` : ''}`);
+          const lines = rows.slice(0, 12).map((o) => `• ${o.merchant} on ${o.card ?? o.holder} (${o.issuer}): $${(o.valueCents / 100).toFixed(0)}, score ${o.score ?? '-'}/100, ${o.decision.toLowerCase().replace('_', ' ')}${o.daysLeft != null ? `, ${counted(o.daysLeft, 'day')} left` : ''}${o.reason ? ` - ${o.reason}` : ''}`);
           return { summary: lines.length ? lines.join('\n') : 'No offers in that list.', data: rows.slice(0, 50) };
         },
       },
@@ -819,7 +820,7 @@ export class ToolRegistry {
         readOnly: true,
         handler: async (ctx) => {
           const d = await this.offerAutomation.syncDashboard(ctx.userId);
-          const accts = (d.accounts ?? []).map((a) => `• ${a.holderLabel} (${a.issuer.name}): ${a.syncHealth.toLowerCase().replace('_', ' ')}, last sync ${a.lastSyncAt ? a.lastSyncAt.toISOString().slice(0, 10) : 'never'}`);
+          const accts = (d.accounts ?? []).map((a) => `• ${a.holderLabel} (${a.issuer.name}): ${a.syncHealth.toLowerCase().replace('_', ' ')}, last sync ${a.lastSyncAt ? niceDay(a.lastSyncAt) : 'never'}`);
           return { summary: accts.length ? accts.join('\n') : 'No offer accounts yet.', data: { accounts: d.accounts, runs: d.runs.slice(0, 10), totals: d.totals } };
         },
       },

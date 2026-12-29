@@ -2,6 +2,8 @@
  * Loyalty assets other than points (pure): free night / companion / upgrade certificates and their redemption
  * rules, elite status progress, and memberships. Every judgement carries its reasons so it can be audited.
  */
+import { counted } from './words';
+import { niceDay } from './dates';
 import { daysBetween } from './loyalty-expiration';
 import { Condition, evaluateConditions } from './loyalty-conditions';
 
@@ -135,7 +137,7 @@ export function checkFreeNight(c: Cert, stay: Stay, now: Date): RedemptionCheck 
   if (c.category !== 'FREE_NIGHT') reasons.push('This is not a free night certificate.');
   if (view.effectiveStatus !== 'AVAILABLE') reasons.push(`The certificate is ${view.effectiveStatus.toLowerCase()}.`);
   if (c.quantity < 1) reasons.push('No certificates left.');
-  if (c.expiresAt && stay.checkIn > c.expiresAt) reasons.push(`The stay (${stay.checkIn.toISOString().slice(0, 10)}) is after the certificate expires (${c.expiresAt.toISOString().slice(0, 10)}).`);
+  if (c.expiresAt && stay.checkIn > c.expiresAt) reasons.push(`The stay (${niceDay(stay.checkIn)}) is after the certificate expires (${niceDay(c.expiresAt)}).`);
   if (c.pointCap != null && stay.pointsPerNight > c.pointCap) reasons.push(`The hotel costs ${stay.pointsPerNight.toLocaleString('en-US')} points a night; the certificate covers up to ${c.pointCap.toLocaleString('en-US')}.`);
   if (c.eligible.length) {
     const hay = norm(`${stay.hotel} ${stay.brand ?? ''}`);
@@ -152,7 +154,7 @@ export function checkFreeNight(c: Cert, stay: Stay, now: Date): RedemptionCheck 
   }
   if (c.blackout && !ranges.length) warnings.push(`Blackout rule could not be read automatically: "${c.blackout}". Check it before booking.`);
   if (c.restrictions) warnings.push(`Restrictions: ${c.restrictions}`);
-  if (view.state === 'EXPIRING' && view.daysLeft != null) warnings.push(`Expires in ${view.daysLeft} day(s).`);
+  if (view.state === 'EXPIRING' && view.daysLeft != null) warnings.push(`Expires in ${counted(view.daysLeft, 'day')}.`);
   const ok = reasons.length === 0;
   return { ok, reasons, warnings, valueCents: ok ? stay.cashRateCents : 0 };
 }
@@ -184,8 +186,8 @@ export function certificateOpportunities(certs: Cert[], hotels: Stay[], now: Dat
       }
     const valueCents = best ? best.check.valueCents : c.potentialValueCents;
     const urgency = v.daysLeft != null && v.daysLeft <= 30 ? 'HIGH' : v.daysLeft != null && v.daysLeft <= EXPIRING_SOON_DAYS ? 'MEDIUM' : 'LOW';
-    const when = v.daysLeft != null ? ` expiring in ${v.daysLeft} days` : '';
-    const msg = best ? `You have a ${c.name}${when}. Redeem at ${best.stay.hotel}. Potential value: $${Math.round(valueCents / 100)}.` : `You have a ${c.name}${when}.${valueCents ? ` Potential value: $${Math.round(valueCents / 100)}.` : ''}`;
+    const when = v.daysLeft == null ? 'is ready to use' : v.daysLeft <= 0 ? 'expires today' : `expires in ${counted(v.daysLeft, 'day')}`;
+    const msg = best ? `Your ${c.name} ${when}. Redeem it at ${best.stay.hotel}. Potential value: $${Math.round(valueCents / 100)}.` : `Your ${c.name} ${when}.${valueCents ? ` Potential value: $${Math.round(valueCents / 100)}.` : ''}`;
     out.push({ certId: c.id, name: c.name, member: c.member, daysLeft: v.daysLeft, valueCents, hotel: best?.stay.hotel ?? null, urgency, message: msg, warnings: best?.check.warnings ?? [] });
   }
   return out.sort((a, b) => (a.daysLeft ?? 99_999) - (b.daysLeft ?? 99_999) || b.valueCents - a.valueCents);
@@ -228,7 +230,7 @@ export function eliteView(e: Elite, now: Date): EliteView {
   const label = `${e.program} ${e.level}`;
   if (daysLeft != null && daysLeft < 0 && !e.maintained) return { pct, daysLeft, remaining, renewalLikelihood: 0, risk: 'EXPIRED', headline: `${label}: expired`, actions: ['Ask the program about reinstatement, a status match or a challenge.'] };
   if (e.maintained || (e.required > 0 && remaining === 0))
-    return { pct: 100, daysLeft, remaining: 0, renewalLikelihood: 95, risk: 'NONE', headline: `${label}: maintained${e.expiresAt ? `, through ${e.expiresAt.toISOString().slice(0, 7)}` : ''}`, actions: [] };
+    return { pct: 100, daysLeft, remaining: 0, renewalLikelihood: 95, risk: 'NONE', headline: `${label}: maintained${e.expiresAt ? `, through ${niceDay(e.expiresAt)}` : ''}`, actions: [] };
   // pace: how much has been earned per day since the period began, projected to the deadline
   let likelihood = 50;
   let projected: number | null = null;
@@ -287,9 +289,9 @@ export function membershipView(m: Member, now: Date): MembershipView {
   const date = m.expiresAt ?? m.renewalAt;
   if (!date) return { daysLeft: null, state: 'NO_DATE', renewalEligible: false, headline: `${m.name}: no expiration date recorded` };
   const daysLeft = daysBetween(now, date);
-  if (daysLeft < 0) return { daysLeft, state: 'EXPIRED', renewalEligible: true, headline: `${m.name} expired ${-daysLeft} day(s) ago.` };
+  if (daysLeft < 0) return { daysLeft, state: 'EXPIRED', renewalEligible: true, headline: `${m.name} expired ${counted(-daysLeft, 'day')} ago.` };
   const eligible = daysLeft <= RENEWAL_WINDOW_DAYS[m.kind];
-  const span = daysLeft >= 60 ? `${Math.round(daysLeft / 30.4375)} months` : `${daysLeft} day(s)`;
+  const span = daysLeft >= 60 ? `${Math.round(daysLeft / 30.4375)} months` : `${counted(daysLeft, 'day')}`;
   const auto = m.autoRenew ? ' It renews automatically.' : '';
   return { daysLeft, state: daysLeft <= EXPIRING_SOON_DAYS ? 'EXPIRING' : 'ACTIVE', renewalEligible: eligible, headline: `${m.name} expires in ${span}.${auto}` };
 }

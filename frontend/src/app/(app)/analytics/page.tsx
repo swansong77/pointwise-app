@@ -2,7 +2,7 @@
 
 import { SectionHub } from '@/components/section-hub';
 import { money } from '@/lib/format';
-import type { SavingsSummary } from '@/lib/offer-dashboards';
+import { monthLabel, type SavingsSummary } from '@/lib/offer-dashboards';
 import type { SpendSummary } from '@/lib/spend';
 import { useAuthedQuery } from '@/lib/queries';
 
@@ -17,23 +17,24 @@ export default function AnalyticsHubPage() {
       title="Analytics"
       subtitle="Value created, savings, spending and rewards performance."
       loading={sav.isLoading || spend.isLoading}
+      failed={[sav, spend].find((x) => x.isError)}
       stats={[
         ...(t
           ? [
-              { label: 'Saved with offers', value: money(t.savedCents), href: '/offers/savings' },
-              { label: 'Credits this year', value: money(t.creditsThisYearCents), href: '/benefits' },
-              { label: 'Missed', value: money(t.missedCents), href: '/offers/savings' },
+              { label: 'Saved with offers', value: money(t.actualCents), href: '/offers/savings' },
+              { label: 'Credits used this year', value: money(t.creditsThisYearCents), href: '/benefits' },
+              { label: 'Offers missed', value: money(t.missedCents), href: '/offers/savings', note: 'in the last 12 months' },
             ]
           : []),
         ...(spend.data ? [{ label: 'Spent (30 days)', value: money(spend.data.totalCents), href: '/spending' }] : []),
       ]}
       activity={
-        sav.data && sav.data.byMonth.length > 0 ? (
+        sav.data && sav.data.byMonth.some((m) => m.actualCents > 0) ? (
           <ul className="divide-y divide-slate-100 text-sm">
             {sav.data.byMonth.slice(-6).map((m) => (
               <li key={m.month} className="flex justify-between py-2">
-                <span>{m.month}</span>
-                <span>{money(m.actualCents)} saved</span>
+                <span>{monthLabel(m.month)}</span>
+                <span>{money(m.actualCents)} saved with offers</span>
               </li>
             ))}
           </ul>

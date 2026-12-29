@@ -1,3 +1,4 @@
+import { counted } from './format';
 import type { Tone } from './offer-market';
 
 export type RiskLevel = 'NONE' | 'LOW' | 'MEDIUM' | 'HIGH' | 'EXPIRED';
@@ -279,11 +280,11 @@ export const pointsLabel = (n: number, unit = 'points') => `${n.toLocaleString('
 /** "6 days", "3 months", "in the past" for a number of days. */
 export function daysLabel(days: number | null): string {
   if (days == null) return 'no date';
-  if (days < 0) return `${-days} day(s) ago`;
+  if (days < 0) return `${counted(-days, 'day')} ago`;
   if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
   if (days < 60) return `${days} days`;
-  if (days < 730) return `${Math.round(days / 30.4375)} months`;
+  if (days < 730) return counted(Math.round(days / 30.4375), 'month');
   return `${(days / 365.25).toFixed(1)} years`;
 }
 

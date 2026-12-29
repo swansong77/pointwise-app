@@ -55,7 +55,9 @@ export default function CardsHubPage() {
       }
       health={
         data && [
-          { label: '5/24', ok: data.fiveTwentyFour.underLimit, detail: `${data.fiveTwentyFour.count}/24` },
+          ...((data.fiveTwentyFourByMember?.length ?? 0) > 1
+            ? data.fiveTwentyFourByMember!.map((m) => ({ label: `5/24 · ${m.name}`, ok: m.underLimit, detail: `${m.count}/24` }))
+            : [{ label: '5/24', ok: data.fiveTwentyFour.underLimit, detail: `${data.fiveTwentyFour.count}/24` }]),
           { label: 'Welcome bonuses on track', ok: !data.bonuses.some((b) => b.atRisk), detail: `${data.bonuses.length} in progress` },
         ]
       }

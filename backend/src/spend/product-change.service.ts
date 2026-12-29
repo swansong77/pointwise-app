@@ -1,3 +1,4 @@
+import { niceDay } from "../domain/dates";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { BenefitPeriod, Prisma } from "@prisma/client";
 import { PrismaService } from "../common/prisma.service";
@@ -157,7 +158,7 @@ export class ProductChangeService {
     });
     const released = await this.releaseOutOfRange(walletCardId);
     const rescan = await this.spend.rescan(userId, { walletCardId, days: RESCAN_DAYS }, now);
-    return { ...(await this.history(userId, walletCardId)), rescan, released, catalogBenefits, summary: `${productLabel(from.name)} until ${changedOn.toISOString().slice(0, 10)}, ${productLabel(to.name)} since.` };
+    return { ...(await this.history(userId, walletCardId)), rescan, released, catalogBenefits, summary: `${productLabel(from.name)} until ${niceDay(changedOn)}, ${productLabel(to.name)} since.` };
   }
 
   /**

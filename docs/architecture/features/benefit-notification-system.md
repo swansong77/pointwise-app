@@ -23,7 +23,7 @@ flowchart LR
   W -->|IN_APP: Notification| DB
   W -->|EMAIL / PUSH jobs| Q[(Redis<br/>pointwise-notifications)]
   Q --> N[notification-service<br/>dist/notification.js]
-  N -->|SMTP| M[MailHog / SMTP]
+  N -->|SMTP| M[Mailpit / SMTP]
   N -->|Web Push VAPID| B[Browser push service]
   N -->|success flag| DB
 ```

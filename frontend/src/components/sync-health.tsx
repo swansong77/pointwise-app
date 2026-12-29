@@ -44,7 +44,7 @@ export const STATUS_LABEL: Record<SyncTargetRow['status'], { label: string; tone
 };
 export const KIND_LABEL: Record<SyncTargetRow['kind'], string> = { LOYALTY_ACCOUNT: 'Points', CARD_CREDITS: 'Credits', CARD_OFFERS: 'Offers', CARD_STATEMENT: 'Transactions' };
 export const CHANNEL_LABEL: Record<SyncTargetRow['channel'], string> = { SYNC_SERVICE: 'PointWise Sync', MAILBOX: 'Mailbox', BANK: 'Bank connection', EXTENSION: 'Browser extension', MANUAL: 'By hand' };
-const SOURCE_LABEL: Record<string, string> = { OFFICIAL_API: 'API', AGGREGATOR: 'PointWise Sync', EMAIL: 'e-mail', STATEMENT: 'statement', EXTENSION: 'extension', MANUAL: 'by hand', BENEFITSYNC: 'PointWise Sync', AUTO_CREDIT: 'statement credit', BANK: 'bank', MAILBOX: 'e-mail', SYNC_SERVICE: 'PointWise Sync' };
+const SOURCE_LABEL: Record<string, string> = { OFFICIAL_API: 'API', AGGREGATOR: 'PointWise Sync', EMAIL: 'email', STATEMENT: 'statement', EXTENSION: 'extension', MANUAL: 'by hand', BENEFITSYNC: 'PointWise Sync', AUTO_CREDIT: 'statement credit', BANK: 'bank', MAILBOX: 'email', SYNC_SERVICE: 'PointWise Sync' };
 const EXT_KIND: Record<SyncTargetRow['kind'], ExtensionName> = { LOYALTY_ACCOUNT: 'loyalty', CARD_CREDITS: 'cards', CARD_OFFERS: 'cards', CARD_STATEMENT: 'cards' };
 
 /** Groups rows by member (the household's order), unassigned last. */
@@ -169,9 +169,9 @@ export function SyncHealth() {
                         <Badge tone={STATUS_LABEL[t.status].tone}>{STATUS_LABEL[t.status].label}</Badge>
                       </div>
                       <p className="text-xs text-slate-600">
-                        {t.lastSyncedAt ? `Updated ${shortDate(t.lastSyncedAt)}${t.lastSource ? ` from ${SOURCE_LABEL[t.lastSource] ?? t.lastSource.toLowerCase()}` : ''}` : 'Never updated'} · {CHANNEL_LABEL[t.channel]}
+                        {t.lastSyncedAt ? `Updated ${shortDate(t.lastSyncedAt)}${t.lastSource ? `${t.lastSource === 'MANUAL' ? '' : ' from'} ${SOURCE_LABEL[t.lastSource] ?? t.lastSource.toLowerCase()}` : ''}` : 'Never updated'} · {CHANNEL_LABEL[t.channel]}
                         {t.automatic ? ' (automatic)' : ''}
-                        {t.nextSyncAt && t.status !== 'FAILED' ? ` · next ${shortDate(t.nextSyncAt)}` : ''}
+                        {t.nextSyncAt && t.lastSyncedAt && t.status !== 'FAILED' && new Date(t.nextSyncAt) > new Date() ? ` · next ${shortDate(t.nextSyncAt)}` : ''}
                       </p>
                       {(t.action || t.status === 'FAILED' || t.status === 'QUEUED') && (
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">

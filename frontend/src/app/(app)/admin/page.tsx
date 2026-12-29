@@ -168,7 +168,8 @@ export default function AdminPage() {
       </Panel>
       <OfferForm />
       <Panel title="Users" action={<Input aria-label="Search users" placeholder="Search email" value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />}>
-        <table className="w-full text-sm" data-testid="admin-users">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[40rem] text-sm" data-testid="admin-users">
           <thead>
             <tr className="border-b text-left text-xs uppercase text-slate-500">
               <th className="py-2">Email</th>
@@ -235,6 +236,7 @@ export default function AdminPage() {
             ))}
           </tbody>
         </table>
+        </div>
         <ErrorText error={users.error || setRole.error || confirmEmail.error || resetTwoFactor.error} />
       </Panel>
       <Panel title="Audit log">

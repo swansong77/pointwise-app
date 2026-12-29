@@ -3,6 +3,7 @@
  * one versioned config; each returns its points and a plain reason, so the score can be explained
  * (same style as opportunity-score.ts).
  */
+import { counted } from './words';
 import { Freshness } from './loyalty-refresh';
 import { RiskLevel } from './loyalty-expiration';
 
@@ -70,7 +71,7 @@ export function accountHealth(i: AccountHealthInput, weights = HEALTH_WEIGHTS): 
   f.push(['refresh', refresh, `data is ${i.freshness.toLowerCase()}${i.syncSuccessRate == null ? '' : `, ${Math.round(i.syncSuccessRate * 100)}% of refreshes succeeded`}`]);
   f.push(['expiration', EXPIRY[i.expirationLevel], `expiration risk is ${i.expirationLevel.toLowerCase()}`]);
   f.push(['confidence', clamp(i.refreshConfidence / 100), `refresh confidence ${i.refreshConfidence}%`]);
-  f.push(['certificates', 1 - Math.min(1, i.certificatesExpiring * 0.34), i.certificatesExpiring ? `${i.certificatesExpiring} certificate(s) expire within 90 days` : 'no certificates expiring soon']);
+  f.push(['certificates', 1 - Math.min(1, i.certificatesExpiring * 0.34), i.certificatesExpiring ? `${counted(i.certificatesExpiring, 'certificate')} expire within 90 days` : 'no certificates expiring soon']);
   f.push(['status', i.statusRisk == null ? 1 : STATUS[i.statusRisk], i.statusRisk == null ? 'no elite status to retain' : `status retention risk is ${i.statusRisk.toLowerCase()}`]);
   f.push(['transfer', i.transferOpportunityOpen ? 0.5 : 1, i.transferOpportunityOpen ? 'a transfer bonus is open and unused' : 'no open transfer opportunity']);
   const total = i.currentValueCents + i.expiredValueCents;
@@ -112,7 +113,7 @@ export function householdHealth(accounts: ScoredItem[], extras: HouseholdExtras)
   const cred = extras.creditsTotalCents > 0 ? 1 - clamp(extras.creditsExpiringCents / extras.creditsTotalCents) : 1;
   const score = Math.round(base.score * 0.8 + ((cert + cred) / 2) * 100 * 0.2);
   const reasons: string[] = [];
-  if (extras.certificatesExpiring) reasons.push(`${extras.certificatesExpiring} of ${extras.certificatesTotal} certificates expire within 90 days`);
+  if (extras.certificatesExpiring) reasons.push(`${extras.certificatesExpiring} of ${extras.certificatesTotal} ${extras.certificatesTotal === 1 ? 'certificate expires' : 'certificates expire'} within 90 days`);
   if (extras.creditsExpiringCents) reasons.push(`${usd(extras.creditsExpiringCents)} of travel credits expire within 30 days`);
   const worst = [...accounts].sort((a, b) => a.score - b.score)[0];
   if (worst && worst.score < 80) reasons.push(`${worst.label} is the weakest account (${worst.score})`);

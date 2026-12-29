@@ -73,7 +73,7 @@ function PromptCard({ p, service, onSent }: { p: Prompt; service: Service; onSen
   );
 }
 
-/** The prompts for one service; `interval` is how often to look (fast on the Integrations page). */
+/** The prompts for one service; `interval` is how often to look (fast on the Connections page). */
 export function LivePrompts({ service, interval = 3000 }: { service: Service; interval?: number }) {
   const q = useAuthedQuery<Prompt[]>(['integrations', service, 'prompts'], `/integrations/${service}/prompts`, { refetchInterval: interval });
   // a sent prompt leaves the list at the next look; its confirmation stays for a minute

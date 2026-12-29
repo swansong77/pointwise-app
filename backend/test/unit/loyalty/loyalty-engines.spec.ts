@@ -23,7 +23,7 @@ describe("TC-COND: certificate condition engine", () => {
     expect(explainCondition(by("TRANSFER_RULE"))).toBe("Not transferable.");
     expect(by("CANCELLATION_RULE").group).toBe("CANCELLATION");
     expect(by("EXPIRATION_RULE").group).toBe("EXPIRATION");
-    expect(explainCondition(by("EXPIRATION_RULE"))).toBe("Expires 2027-03-31.");
+    expect(explainCondition(by("EXPIRATION_RULE"))).toBe("Expires Mar 31, 2027.");
     expect(by("USAGE_RULE").group).toBe("USAGE");
     expect(parsed.unparsed).toEqual(["Enjoy your stay!"]);
     expect(parsed.version).toBe("loyalty-conditions/1");
@@ -46,7 +46,7 @@ describe("TC-COND: certificate condition engine", () => {
   it("blackout: ranges, none, and unreadable rules", () => {
     const r = parseConditions("Blackout dates: 2026-12-18..2027-01-02; 2027-03-01 to 2027-03-10.").conditions.find((c) => c.type === "BLACKOUT")!;
     expect((r.params.ranges as unknown[]).length).toBe(2);
-    expect(explainCondition(r)).toBe("Blackout: 2026-12-18 to 2027-01-02; 2027-03-01 to 2027-03-10.");
+    expect(explainCondition(r)).toBe("Blackout: Dec 18, 2026 to Jan 2, 2027; Mar 1, 2027 to Mar 10, 2027.");
     expect(explainCondition(parseConditions("No blackout dates apply.").conditions.find((c) => c.type === "BLACKOUT")!)).toBe("No blackout dates.");
     expect(explainCondition(parseConditions("Blackout dates apply during holidays.").conditions.find((c) => c.type === "BLACKOUT")!)).toMatch(/^Blackout rule:/);
     expect(blackoutRanges("nonsense")).toEqual([]);
@@ -58,7 +58,7 @@ describe("TC-COND: certificate condition engine", () => {
       "Valid only on award bookings.",
       "The hotel is Category 6. Valid for Category 1-4 hotels.",
       "The trip starts in GB. Must originate in the United States.",
-      "The date is after the certificate expires (2027-03-31).",
+      "The date is after the certificate expires (Mar 31, 2027).",
     ]);
     const ok = evaluateConditions(c, { pointsPerNight: 30_000, category: 3, bookingType: "AWARD", originCountry: "us", date: d("2027-01-10") });
     expect(ok.violations).toEqual([]);
@@ -91,9 +91,9 @@ const inp = (o: Partial<RefreshInput> = {}): RefreshInput => ({ balance: 50_000,
 
 describe("TC-REFRESH: priority, schedule, staleness", () => {
   it("critical for expiring points, pending decisions, active bonuses, status risk, expiring certificates", () => {
-    expect(refreshPriority(inp({ daysToExpiry: 12 }))).toEqual({ priority: "CRITICAL", reasons: ["points expire in 12 day(s)"] });
+    expect(refreshPriority(inp({ daysToExpiry: 12 }))).toEqual({ priority: "CRITICAL", reasons: ["points expire in 12 days"] });
     expect(refreshPriority(inp({ daysToExpiry: -3 })).reasons[0]).toBe("points may already have expired");
-    expect(refreshPriority(inp({ pendingObservations: 2 })).reasons[0]).toBe("2 change(s) need your decision");
+    expect(refreshPriority(inp({ pendingObservations: 2 })).reasons[0]).toBe("2 changes need your decision");
     expect(refreshPriority(inp({ transferBonusActive: true })).priority).toBe("CRITICAL");
     expect(refreshPriority(inp({ statusAtRisk: true })).priority).toBe("CRITICAL");
     expect(refreshPriority(inp({ certificateExpiringSoon: true })).priority).toBe("CRITICAL");

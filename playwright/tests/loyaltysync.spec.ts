@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { apiRegister, uiLogin } from './helpers';
 
 /**
- * Settings → Integrations and LoyaltySync. Without the loyaltysync profile the page explains that sync is off; with it
+ * Settings → Connections and LoyaltySync. Without the loyaltysync profile the page explains that sync is off; with it
  * (and the fictional mock provider) a member connects an account on LoyaltySync's own page and the balance arrives in
  * PointWise as a signed event. PointWise never sees the password.
  */
@@ -16,7 +16,7 @@ async function noSeriousA11y(page: Page) {
 }
 
 test.describe('LoyaltySync integrations', () => {
-  test('LS-01 the Integrations page is a real page and says how loyalty data arrives', async ({ page, request }) => {
+  test('LS-01 the Connections page is a real page and says how loyalty data arrives', async ({ page, request }) => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
     await page.goto('/settings/integrations');

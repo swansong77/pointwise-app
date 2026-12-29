@@ -254,6 +254,7 @@ describe('offers, transactions, dashboard & nearby', () => {
     expect(dash.body.plan).toBe('FREE');
     expect(dash.body.bonuses[0]).toMatchObject({ spentCents: 150_000, requiredSpendCents: 600_000, percent: 25 });
     expect(dash.body.fiveTwentyFour.count).toBe(1);
+    expect(dash.body.fiveTwentyFourByMember).toMatchObject([{ count: 1, underLimit: true }]);
     expect(dash.body.bestByCategory.length).toBeGreaterThan(0);
     await api(app).delete(`${V}/transactions/${tx.body.id}`).set(bearer(t)).expect(204);
     const dash2 = await api(app).get(`${V}/dashboard`).set(bearer(t)).expect(200);

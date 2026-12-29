@@ -62,14 +62,14 @@ export interface LoyaltyFacts {
   conflicts: number;
   link?: LinkFacts | null;
   mailbox: boolean;
-  /** the program has e-mail rules (its mail can update the balance) */
+  /** the program has email rules (its mail can update the balance) */
   emailRules: boolean;
   /** the program's extension Refresh may read it on the member's click (refresh.auto) */
   extensionRefresh: boolean;
   accountUrl?: string | null;
   /** the account's live source (credentialMode): the member's browser, a stored sign-in, or none; default EXTENSION */
   liveSource?: LiveSource;
-  /** program e-mails may update the account (LoyaltyAccount.emailUpdates); default true */
+  /** program emails may update the account (LoyaltyAccount.emailUpdates); default true */
   emailUpdates?: boolean;
   /** a stored sign-in with Auto-login on: the extension can sign in by itself */
   autoLogin?: boolean;
@@ -77,7 +77,7 @@ export interface LoyaltyFacts {
 
 export type LiveSource = 'EXTENSION' | 'SERVER_VAULT' | 'NONE';
 
-/** credentialMode as stored → the live source (EMAIL predates the e-mail toggle and means none) */
+/** credentialMode as stored → the live source (EMAIL predates the email toggle and means none) */
 export function liveSourceOf(mode: string | null | undefined): LiveSource {
   return mode === 'SERVER_VAULT' ? 'SERVER_VAULT' : mode === 'MANUAL' || mode === 'EMAIL' ? 'NONE' : 'EXTENSION';
 }
@@ -86,17 +86,17 @@ export function liveSourceOf(mode: string | null | undefined): LiveSource {
 export interface RefreshPlan {
   /** an active PointWise Sync link to hint now */
   syncLinkId: string | null;
-  /** e-mails are on and the program has e-mail rules: read the member's mailbox */
+  /** emails are on and the program has email rules: read the member's mailbox */
   mailbox: boolean;
-  /** a mailbox is connected for the member (else e-mails only arrive by forwarding) */
+  /** a mailbox is connected for the member (else emails only arrive by forwarding) */
   mailboxConnected: boolean;
-  /** program e-mails are on for this account */
+  /** program emails are on for this account */
   email: boolean;
-  /** PointWise has e-mail rules for the program */
+  /** PointWise has email rules for the program */
   emailRules: boolean;
   /** the live source is the member's browser: where to open it, and whether the extension signs in by itself */
   extension: { url: string | null; autoLogin: boolean; storedSignIn: boolean } | null;
-  /** no live source, e-mails off, no link: only the member's own typing updates it */
+  /** no live source, emails off, no link: only the member's own typing updates it */
   manualOnly: boolean;
 }
 
@@ -116,7 +116,7 @@ export function refreshPlan(f: LoyaltyFacts): RefreshPlan {
 }
 
 export function loyaltyTarget(f: LoyaltyFacts): TargetState {
-  // the account's own choices decide: e-mails only when they are on, the browser only when it is the live source
+  // the account's own choices decide: emails only when they are on, the browser only when it is the live source
   const live = f.liveSource ?? 'EXTENSION';
   const channel: TargetChannel =
     f.link?.status === 'ACTIVE' ? 'SYNC_SERVICE' : f.emailUpdates !== false && f.mailbox && f.emailRules ? 'MAILBOX' : live !== 'NONE' && (f.extensionRefresh || live === 'SERVER_VAULT') ? 'EXTENSION' : 'MANUAL';
@@ -128,7 +128,7 @@ export function loyaltyTarget(f: LoyaltyFacts): TargetState {
   if (AUTOMATIC.has(channel)) return { ...base, status: 'DUE', actionKind: null, actionText: null, actionUrl: null };
   return channel === 'EXTENSION'
     ? needsUser(base, 'OPEN_PAGE', `Refresh ${f.program} in the PointWise extension (Refresh selected), or open its page and capture it.`, f.accountUrl ?? null)
-    : needsUser(base, 'OPEN_PAGE', `Open your ${f.program} page and click Capture this page, or forward its statement e-mail.`, f.accountUrl ?? null);
+    : needsUser(base, 'OPEN_PAGE', `Open your ${f.program} page and click Capture this page, or forward its statement email.`, f.accountUrl ?? null);
 }
 
 export interface CreditsFacts {
@@ -153,7 +153,7 @@ export function creditsTarget(f: CreditsFacts, now: Date): TargetState {
   return needsUser(
     base,
     'OPEN_PAGE',
-    f.tracker ? `Open the ${f.issuer} benefits page and click Read credits in the PointWise Cards extension.` : `Open your ${f.issuer} account and click Read credits in the PointWise Cards extension (it fills in a checklist).`,
+    f.tracker ? `Open the ${f.issuer} benefits page and click Read credits in the PointWise extension.` : `Open your ${f.issuer} account and click Read credits in the PointWise extension (it fills in a checklist).`,
     f.creditsUrl,
   );
 }
@@ -175,7 +175,7 @@ export function offersTarget(f: OffersFacts, now: Date): TargetState {
   if (f.syncHealth === 'NEEDS_MFA') return needsUser(base, 'TWO_FACTOR', `${f.issuer} is waiting for a verification code.`, f.offersUrl);
   if (next && next.getTime() > now.getTime()) return { ...base, status: 'OK', actionKind: null, actionText: null, actionUrl: null };
   if (AUTOMATIC.has(channel)) return { ...base, status: 'DUE', actionKind: null, actionText: null, actionUrl: null };
-  return needsUser(base, 'OPEN_PAGE', `Open ${f.issuer} offers and click Read offers in the PointWise Cards extension.`, f.offersUrl);
+  return needsUser(base, 'OPEN_PAGE', `Open ${f.issuer} offers and click Read offers in the PointWise extension.`, f.offersUrl);
 }
 
 export interface StatementFacts {
@@ -195,7 +195,7 @@ export function statementTarget(f: StatementFacts, now: Date): TargetState {
   const last = times.length ? new Date(Math.max(...times.map((d) => d.getTime()))) : null;
   const base = { channel, lastSyncedAt: last, lastSource: f.via === 'MANUAL' ? (f.statementsThrough ? 'STATEMENT' : null) : f.via, nextSyncAt: f.statementDue ? now : after(f.statementsThrough ?? last, 35) };
   if (f.needsReauth) return needsUser({ ...base, channel: 'BANK' }, 'SIGN_IN', `Sign in to ${f.issuer} again in the bank connection to resume syncing.`, '/import');
-  if (f.statementDue) return needsUser(base, 'OPEN_PAGE', `Get the latest ${f.issuer} statement: Import latest statement in the PointWise Cards extension, or drop the file.`, f.statementsUrl);
+  if (f.statementDue) return needsUser(base, 'OPEN_PAGE', `Get the latest ${f.issuer} statement: Import latest statement in the PointWise extension, or drop the file.`, f.statementsUrl);
   return { ...base, status: 'OK', actionKind: null, actionText: null, actionUrl: null };
 }
 
@@ -215,7 +215,7 @@ export const backoffMs = (attempts: number) => BACKOFF_HOURS[Math.min(Math.max(a
 /**
  * Combines what the data says (derived) with what the orchestrator did (prev). New data resets the attempts; a due
  * target that was dispatched waits out its backoff as QUEUED; after MAX_ATTEMPTS dispatches without new data it is
- * FAILED until the member retries.
+ * FAILED until the member retries. A mailbox that was read without trouble is not a failure: the member is asked instead.
  */
 export function mergeDispatch(derived: TargetState, prev: DispatchState | null, now: Date): TargetState & { attempts: number; lastAttemptAt: Date | null; lastError: string | null } {
   const attempts = prev?.attempts ?? 0;
@@ -224,6 +224,9 @@ export function mergeDispatch(derived: TargetState, prev: DispatchState | null, 
   const fresh = !prev?.lastAttemptAt || (derived.lastSyncedAt && derived.lastSyncedAt.getTime() >= prev.lastAttemptAt.getTime());
   if (derived.status !== 'DUE') return { ...derived, ...(fresh || derived.status === 'OK' ? { attempts: 0, lastAttemptAt: keep.lastAttemptAt, lastError: null } : keep) };
   if (fresh) return { ...derived, attempts: 0, lastAttemptAt: keep.lastAttemptAt, lastError: null };
+  // reading the mailbox worked and there was no mail about this account: nothing failed, it needs another way to be read
+  if (attempts >= MAX_ATTEMPTS && derived.channel === 'MAILBOX' && !keep.lastError)
+    return { ...derived, ...keep, status: 'NEEDS_USER', actionKind: 'OPEN_PAGE', actionText: 'No email with a new balance has arrived. Open the account’s page and capture it with the extension, or type the balance.', nextSyncAt: null };
   if (attempts >= MAX_ATTEMPTS) return { ...derived, ...keep, status: 'FAILED', actionKind: 'OPEN_PAGE', actionText: `${attempts} automatic refreshes brought no new data${keep.lastError ? ` (${keep.lastError})` : ''}. Retry, or refresh it yourself.`, nextSyncAt: null };
   const wait = new Date((prev!.lastAttemptAt as Date).getTime() + backoffMs(attempts));
   return wait.getTime() > now.getTime() ? { ...derived, ...keep, status: 'QUEUED', nextSyncAt: wait } : { ...derived, ...keep };

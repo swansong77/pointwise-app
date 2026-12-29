@@ -124,7 +124,7 @@ export function cleanCard(c: Record<string, unknown>): CardInfo | null {
 export async function fetchLoyaltyHousehold(server: string, token: string, now: Date, fetchFn: typeof fetch = fetch): Promise<LoyaltyHouseholdContext | { error: string }> {
   try {
     const r = await fetchFn(`${server}/api/v1/loyalty/ingest/context`, { headers: { authorization: `Bearer ${token}` } });
-    if (r.status === 401) return { error: 'PointWise did not accept the token. Create a Companion token in Settings → Integrations.' };
+    if (r.status === 401) return { error: 'PointWise did not accept the token. Create a Companion token in Settings → Connections.' };
     if (!r.ok) return { error: `PointWise answered ${r.status}.` };
     const body = (await r.json()) as { members?: unknown; accounts?: unknown };
     const members = cleanMembers(body.members);
@@ -138,7 +138,7 @@ export async function fetchLoyaltyHousehold(server: string, token: string, now: 
 export async function fetchCardsContext(server: string, token: string, now: Date, fetchFn: typeof fetch = fetch): Promise<CardsContext | { error: string }> {
   try {
     const r = await fetchFn(`${server}/api/v1/card-extension/context`, { headers: { authorization: `Bearer ${token}` } });
-    if (r.status === 401) return { error: 'PointWise did not accept the token. Create a Companion token in Settings → Integrations.' };
+    if (r.status === 401) return { error: 'PointWise did not accept the token. Create a Companion token in Settings → Connections.' };
     if (!r.ok) return { error: `PointWise answered ${r.status}.` };
     const body = (await r.json()) as { members?: unknown; cards?: unknown };
     const members = cleanMembers(body.members);

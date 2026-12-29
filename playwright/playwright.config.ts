@@ -16,6 +16,8 @@ export default defineConfig({
     baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // colours change at once, so a contrast check never reads a button halfway through a fade
+    contextOptions: { reducedMotion: 'reduce' },
     // Geolocation for the Nearby page (matches seeded demo locations)
     geolocation: { latitude: 37.7749, longitude: -122.4194 },
     permissions: ['geolocation'],

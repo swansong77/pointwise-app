@@ -30,7 +30,7 @@ function Stat({ label, value, hint, tone, testId }: { label: string; value: stri
     <div className="rounded-lg border border-slate-200 p-3" data-testid={testId}>
       <dt className="text-xs text-slate-600">{label}</dt>
       <dd className={clsx('text-lg font-semibold tabular-nums', tone)}>{value}</dd>
-      {hint && <p className="text-xs text-slate-500">{hint}</p>}
+      {hint && <dd className="text-xs text-slate-500">{hint}</dd>}
     </div>
   );
 }

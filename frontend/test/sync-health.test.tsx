@@ -71,7 +71,7 @@ describe('TC-SYNC-UI: Refresh health', () => {
     expect(rows).toHaveLength(3);
     expect(byMember(STATUS).map((g) => g.name)).toEqual(['Alex', 'Riley']);
     expect(within(rows[0]).getByText('Failed')).toBeTruthy();
-    expect(within(rows[1]).getByText(/Updated .* from e-mail · Mailbox \(automatic\)/)).toBeTruthy();
+    expect(within(rows[1]).getByText(/Updated .* from email · Mailbox \(automatic\)/)).toBeTruthy();
     const riley = within(screen.getByRole('region', { name: 'Riley' }));
     expect(riley.getByText('Needs you')).toBeTruthy();
     expect(riley.getByRole('link', { name: 'Open' }).getAttribute('href')).toContain('americanexpress.com');
@@ -133,8 +133,8 @@ describe('TC-SYNC-UI: Refresh health', () => {
   });
 });
 
-describe('TC-MAILMEMBER-UI: whose e-mail?', () => {
-  it('lists loyalty e-mails waiting for a member and applies the one chosen', async () => {
+describe('TC-MAILMEMBER-UI: whose email?', () => {
+  it('lists loyalty emails waiting for a member and applies the one chosen', async () => {
     const capture = {
       inbox: { configured: true, address: 'u-x@in.example.test', enabled: true, received: 1, lastReceivedAt: null, gmailFilter: '', confirmation: null },
       cards: [],

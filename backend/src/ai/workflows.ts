@@ -1,3 +1,5 @@
+import { annualFee } from '../domain/calculator';
+import { counted } from '../domain/words';
 import { PrismaService } from '../common/prisma.service';
 import { BenefitAuditService } from '../benefit-audit/benefit-audit.module';
 import { Composed, WorkflowDef } from '../domain/orchestration';
@@ -53,7 +55,7 @@ async function portfolioStep(d: WfDeps, ctx: WfCtx): Promise<PortfolioSummary> {
   const [cards, util, rec] = await Promise.all([
     d.prisma.walletCard.findMany({
       where: { wallet: { userId: ctx.userId }, status: 'APPROVED' },
-      select: { annualFeeOverrideCents: true, card: { select: { annualFeeCents: true } } },
+      select: { annualFeeOverrideCents: true, cardholder: true, card: { select: { annualFeeCents: true, authorizedUserFeeCents: true } } },
     }),
     d.benefits.rollupView(ctx.userId, 'household', ctx.now).catch(() => null),
     d.benefits.reconciliation(ctx.userId, ctx.now).catch(() => null),
@@ -61,7 +63,7 @@ async function portfolioStep(d: WfDeps, ctx: WfCtx): Promise<PortfolioSummary> {
   const g = util?.groups[0];
   return {
     activeCards: cards.length,
-    annualFeesCents: cards.reduce((n, c) => n + (c.annualFeeOverrideCents ?? c.card.annualFeeCents), 0),
+    annualFeesCents: cards.reduce((n, c) => n + annualFee(c), 0),
     benefitUtilizationPct: g && g.allocatedCents > 0 ? g.utilizationPct : null,
     unusedCents: rec?.totals.unusedCents ?? 0,
   };
@@ -168,7 +170,7 @@ export function purchasePlanWorkflow(d: WfDeps): WorkflowDef<WfCtx> {
       lines.push(...best.justification.slice(0, 4));
       for (const a of best.actions) lines.push(`Do first: ${a}`);
       for (const w of best.warnings.slice(0, 3)) lines.push(`Note: ${w}`);
-      lines.push(`Evidence: ${best.evidence.length} item(s) recorded in the audit trail.`);
+      lines.push(`Evidence: ${counted(best.evidence.length, 'item')} recorded in the audit trail.`);
       lines.push('This is general information, not financial advice.');
       return { answer: lines.join('\n'), highlights: best.legs.map((l) => l.cardName) };
     },
@@ -204,9 +206,9 @@ export function offerReviewWorkflow(d: WfDeps): WorkflowDef<WfCtx> {
       const top = (opp?.items ?? []).filter((o) => !o.activated).slice(0, 3);
       if (top.length) {
         lines.push('Offers worth acting on:');
-        for (const o of top) lines.push(`• ${o.merchant ?? o.title}: score ${o.score}/100, ${usd(o.expectedValueCents)} expected${o.daysLeft != null ? `, ${o.daysLeft} day(s) left` : ''} (confidence ${o.confidence}%).`);
+        for (const o of top) lines.push(`• ${o.merchant ?? o.title}: score ${o.score}/100, ${usd(o.expectedValueCents)} expected${o.daysLeft != null ? `, ${counted(o.daysLeft, 'day')} left` : ''} (confidence ${o.confidence}%).`);
       } else lines.push('No open offers need action right now.');
-      if (missed?.items.length) lines.push(`Missed in the last year: ${usd(missed.totalLostCents)} across ${missed.items.length} offer(s); the biggest was ${missed.items[0].offer.merchant ?? 'an offer'} (${missed.items[0].cause.toLowerCase().replace(/_/g, ' ')}).`);
+      if (missed?.items.length) lines.push(`Missed in the last year: ${usd(missed.totalLostCents)} across ${counted(missed.items.length, 'offer')}; the biggest was ${missed.items[0].offer.merchant ?? 'an offer'} (${missed.items[0].cause.toLowerCase().replace(/_/g, ' ')}).`);
       if (audit && Object.keys(audit.last30Days).length) lines.push(`Audit trail, last 30 days: ${Object.entries(audit.last30Days).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`);
       lines.push('This is general information, not financial advice.');
       return { answer: lines.join('\n'), highlights: top.map((o) => o.merchant ?? o.title) };

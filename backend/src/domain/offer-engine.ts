@@ -3,6 +3,8 @@
  * (offer id, transaction ids, amounts), a confidence capped by the offer's source reliability, and a plain
  * reason. No model is involved (ADR-012).
  */
+import { counted } from './words';
+import { niceDay } from './dates';
 import { confidenceCap, OfferSourceKind, VerificationKind } from './offer-import';
 
 export const OFFER_ENGINE_VERSION = 'offer-engine/1';
@@ -111,7 +113,7 @@ export function detectMissed(holdings: OfferHolding[], txns: Txn[], now: Date): 
       const late = end ? atMerchant.filter((t) => t.date > end && t.date.getTime() - end.getTime() <= GRACE_DAYS * 86_400_000) : [];
       if (!end || !late.length) continue;
       const spend = sum(late);
-      out.push(finding(o, 'EXPIRED_BEFORE_PURCHASE', spend, null, late, cap, [`offer ended ${day(end)}`, `${late.length} purchase(s) within ${GRACE_DAYS} days after, ${usd(spend)}`], 'Check the offers page earlier or set an expiry reminder; the same merchant may run it again.'));
+      out.push(finding(o, 'EXPIRED_BEFORE_PURCHASE', spend, null, late, cap, [`offer ended ${niceDay(end)}`, `${counted(late.length, 'purchase')} within ${GRACE_DAYS} days after, ${usd(spend)}`], 'Check the offers page earlier or set an expiry reminder; the same merchant may run it again.'));
       continue;
     }
     const eligible = new Set(h.eligibleWalletCardIds);
@@ -119,7 +121,7 @@ export function detectMissed(holdings: OfferHolding[], txns: Txn[], now: Date): 
     if (!onEligible.length) {
       if (!eligible.size) continue; // the user has no card this offer works on
       const spend = sum(inWindow);
-      out.push(finding(o, 'WRONG_CARD', spend, null, inWindow, cap, [`${inWindow.length} purchase(s) at the merchant, ${usd(spend)}, on cards without this offer`], 'Use the card that holds this offer for this merchant.'));
+      out.push(finding(o, 'WRONG_CARD', spend, null, inWindow, cap, [`${counted(inWindow.length, 'purchase')} at the merchant, ${usd(spend)}, on cards without this offer`], 'Use the card that holds this offer for this merchant.'));
       continue;
     }
     const byCard = new Map<string, Txn[]>();
@@ -128,13 +130,13 @@ export function detectMissed(holdings: OfferHolding[], txns: Txn[], now: Date): 
     const spend = sum(cardTx);
     const uo = h.userOffers.find((u) => u.walletCardId === cardId);
     if (!uo) {
-      out.push(finding(o, 'NOT_ADDED', spend, cardId, cardTx, cap, ['offer available on this card, not added', `${cardTx.length} purchase(s), ${usd(spend)}`], 'Add the offer to the card before the next purchase.'));
+      out.push(finding(o, 'NOT_ADDED', spend, cardId, cardTx, cap, ['offer available on this card, not added', `${counted(cardTx.length, 'purchase')}, ${usd(spend)}`], 'Add the offer to the card before the next purchase.'));
     } else if (o.enrollmentRequired && uo.activationStatus !== 'ACTIVATED' && uo.activationStatus !== 'NOT_REQUIRED') {
-      out.push(finding(o, 'NOT_ACTIVATED', spend, cardId, cardTx, cap, ['offer added but not activated', `${cardTx.length} purchase(s), ${usd(spend)}`], 'Activate the offer on the issuer’s offers page, then mark it activated here.'));
+      out.push(finding(o, 'NOT_ACTIVATED', spend, cardId, cardTx, cap, ['offer added but not activated', `${counted(cardTx.length, 'purchase')}, ${usd(spend)}`], 'Activate the offer on the issuer’s offers page, then mark it activated here.'));
     } else if (o.minSpendCents != null && spend < o.minSpendCents && (!o.endsAt || o.endsAt >= now)) {
       // not a loss yet: the offer is live and the minimum is not met, so it is reported while it can still be earned
       out.push({
-        ...finding(o, 'BELOW_MIN_SPEND', spend, cardId, cardTx, cap, [`spent ${usd(spend)} of ${usd(o.minSpendCents)} required`], `Spend ${usd(o.minSpendCents - spend)} more on this card before ${o.endsAt ? day(o.endsAt) : 'it ends'}.`),
+        ...finding(o, 'BELOW_MIN_SPEND', spend, cardId, cardTx, cap, [`spent ${usd(spend)} of ${usd(o.minSpendCents)} required`], `Spend ${usd(o.minSpendCents - spend)} more on this card before ${o.endsAt ? niceDay(o.endsAt) : 'it ends'}.`),
         lostCents: o.valueCents,
       });
     }

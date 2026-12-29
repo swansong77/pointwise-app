@@ -90,8 +90,8 @@ export const LOYALTY_KINDS = ['LOYALTY', 'MEMBERSHIP', 'CERTIFICATE', 'CREDIT', 
 /** How a row is named in messages: its sheet and spreadsheet row. */
 const label = (sheet: string, row: number) => `${sheet} row ${row}`;
 const money = (cents: number | null | undefined) => `$${((cents ?? 0) / 100).toFixed(2)}`;
-/** said on a row whose Account Number was a sign-in e-mail */
-const EMAIL_NOTE = ' · the e-mail in Account Number is not kept';
+/** said on a row whose Account Number was a sign-in email */
+const EMAIL_NOTE = ' · the email in Account Number is not kept';
 const MEMBERSHIP_LABEL: Record<MembershipKind, string> = { CLEAR: 'CLEAR', TSA_PRECHECK: 'TSA PreCheck', GLOBAL_ENTRY: 'Global Entry', NEXUS: 'NEXUS', SENTRI: 'SENTRI', PASSPORT: 'Passport', PRIORITY_PASS: 'Priority Pass', DRAGONPASS: 'DragonPass', AIRLINE_CLUB: 'Airline club', HOTEL: 'Hotel membership', OTHER: 'Other' };
 const day = (d: Date | null | undefined) => (d ? new Date(d).toISOString().slice(0, 10) : null);
 const SHEET_HOSTS = /^(docs\.google\.com|[a-z0-9-]+\.googleusercontent\.com)$/;

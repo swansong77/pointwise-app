@@ -107,7 +107,7 @@ describe('TC-COMPOSE: the answer', () => {
       plans: [{ legs: [{ walletCardId: 'w1', cardName: 'Amex Platinum', member: 'Alex', amountCents: 120_000 }], justification: ['Amex Platinum returns $60.00 on $1200.00.'], evidence: ['card earn: Amex Platinum — 5x'], warnings: ['note'], actions: ['Activate "Hilton offer"'], confidence: 85 }],
       strategies: [{ key: 'BEST', label: 'Best strategy', why: 'x' }, { key: 'CONSERVATIVE', label: 'Conservative strategy', why: 'only dependable value' }],
       household: { options: [{}, {}], reason: 'Alex holds the offer.' },
-      expiryImpact: [{ message: 'Purchase before 2026-12-15: Hilton offer expires.' }],
+      expiryImpact: [{ message: 'Purchase before Dec 15, 2026: Hilton offer expires.' }],
       bestTimeToBuy: { reason: 'Buy on Dec 1.', gainCents: 500 },
     };
     const a = composeAnswer(q, routeFor(q), [step('plan_purchase', 'Best: Amex Platinum for $1200. Expected return $90.\nAmex Platinum returns $60.00', data)]);

@@ -418,7 +418,7 @@ export class CaptureService {
     return { accepted: true, kind: "LOYALTY", status: "PROCESSED" };
   }
 
-  /** The member a household-wide loyalty e-mail is for, from what it shows (domain/mail-member.ts); null when unclear. */
+  /** The member a household-wide loyalty email is for, from what it shows (domain/mail-member.ts); null when unclear. */
   private async mailMember(ownerId: string, programCode: string, digits: string | null, headerValues: string[], text: string): Promise<string | null> {
     const p = catalogByCode(programCode);
     const codes = p ? codesOf(p) : [programCode.toUpperCase()];
@@ -456,12 +456,12 @@ export class CaptureService {
     return true;
   }
 
-  /** The member picked whose a NEEDS_MEMBER e-mail is: its stored facts go through the same funnel, once. */
+  /** The member picked whose a NEEDS_MEMBER email is: its stored facts go through the same funnel, once. */
   async assignMember(channelUserId: string, id: string, profileId: string, now = new Date()) {
     const scope = await channelScope(this.prisma, channelUserId);
     const item = await this.prisma.inboundEmail.findFirst({ where: { id, userId: channelUserId } });
     if (!item) throw new NotFoundException("Item not found");
-    if (item.status !== "NEEDS_MEMBER" || !item.pending) throw new BadRequestException("Only e-mails waiting for a member can be assigned");
+    if (item.status !== "NEEDS_MEMBER" || !item.pending) throw new BadRequestException("Only emails waiting for a member can be assigned");
     const member = await this.prisma.profile.findFirst({ where: { id: profileId, userId: scope.ownerId, ...(scope.profileId && { id: scope.profileId }) }, select: { id: true } });
     if (!member) throw new NotFoundException("Member not found");
     const p = item.pending as unknown as { programCode: string; sourceType: "EMAIL" | "STATEMENT"; method: string; evidenceHash: string; memberDigits: string | null; observations: ParsedObservation[] };
@@ -785,7 +785,7 @@ export class CaptureService {
           credit: i.credit,
           note: i.note,
         })),
-      // who a waiting loyalty e-mail can be given to: the household, or only the member signed in
+      // who a waiting loyalty email can be given to: the household, or only the member signed in
       members: items.some((i) => i.status === "NEEDS_MEMBER")
         ? (await this.prisma.profile.findMany({ where: { userId: scope.ownerId, ...(scope.profileId && { id: scope.profileId }) }, select: { id: true, nickname: true }, orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] })).map((m) => ({ id: m.id, name: m.nickname }))
         : [],

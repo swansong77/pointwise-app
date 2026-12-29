@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { GuideLink } from '@/components/guide-link';
 import { Badge, Button, ErrorText, Panel, Select, Spinner } from '@/components/ui';
 import { WalletCardArt } from '@/components/card-bits';
 import { BrandLogo } from '@/components/brand-logo';
@@ -73,12 +74,12 @@ export function AutoCapture({ member = false }: { member?: boolean }) {
         <p className="font-medium text-slate-900">Forward card alerts</p>
         {!s.inbox.configured ? (
           <p className="mt-1 text-slate-600">
-            Alert forwarding isn&apos;t set up on this server (INBOUND_EMAIL_DOMAIN and an inbound mail provider — see docs/architecture/features/auto-capture.md). Use a bank connection instead.
+            Alert forwarding isn&apos;t set up on this server. Whoever runs it can <GuideLink doc="docs/architecture/features/auto-capture.md">turn it on</GuideLink>. Until then, connect a mailbox or drop in statements.
           </p>
         ) : (
           <>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <code className="rounded bg-slate-100 px-2 py-1 text-xs" data-testid="inbox-address">
+              <code className="min-w-0 break-all rounded bg-slate-100 px-2 py-1 text-xs" data-testid="inbox-address">
                 {s.inbox.address}
               </code>
               <Button variant="secondary" onClick={() => copy(s.inbox.address ?? '', 'address')}>
@@ -178,8 +179,8 @@ export function AutoCapture({ member = false }: { member?: boolean }) {
 
       {(s.needsMember?.length ?? 0) > 0 && (
         <div className="mt-4" data-testid="needs-member">
-          <p className="text-sm font-medium text-slate-900">Whose e-mail? ({s.needsMember!.length})</p>
-          <p className="text-xs text-slate-600">More than one person in the household has this program, and the e-mail does not say whose it is. Add their other e-mail addresses on the Household page so the next one is matched by itself.</p>
+          <p className="text-sm font-medium text-slate-900">Whose email? ({s.needsMember!.length})</p>
+          <p className="text-xs text-slate-600">More than one person in the household has this program, and the email does not say whose it is. Add their other email addresses on the Household page so the next one is matched by itself.</p>
           <ul className="divide-y divide-slate-100 text-sm">
             {s.needsMember!.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-2 py-2">

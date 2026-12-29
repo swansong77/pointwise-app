@@ -43,8 +43,8 @@ export class LoyaltyAutomationService {
    * account's name), the balance, when and how it was last read, and whether readings wait for the member. Account
    * numbers are cut to the last 4 characters.
    */
-  async extensionContext(userId: string) {
-    const [members, accounts, open] = await Promise.all([
+  async extensionContext(userId: string, only: string | null = null) {
+    const [household, all, open] = await Promise.all([
       this.householdMembers(userId),
       this.prisma.loyaltyAccount.findMany({
         where: { userId, active: true },
@@ -54,6 +54,10 @@ export class LoyaltyAutomationService {
       this.prisma.loyaltyObservation.groupBy({ by: ['accountId'], where: { userId, outcome: { in: ['CONFLICT', 'PENDING'] }, resolvedAt: null }, _count: { _all: true } }),
     ]);
     const review = new Map(open.map((o) => [o.accountId, o._count._all]));
+    // a member's own browser gets that member and their accounts, nobody else's
+    const primaryId = household.find((m) => m.isPrimary)?.id ?? null;
+    const members = only ? household.filter((m) => m.id === only) : household;
+    const accounts = only ? all.filter((a) => (a.profileId ?? primaryId) === only) : all;
     return {
       members: members.map((m) => ({ id: m.id, name: m.nickname, role: memberRole(m), isPrimary: m.isPrimary })),
       accounts: accounts.map((a) => {

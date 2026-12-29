@@ -1,3 +1,4 @@
+import { appVersion } from '../common/version';
 import { counted } from '../domain/words';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -82,7 +83,7 @@ export class UserBundleService {
     const order = insertOrder(all, DATA_RULES).order;
     const exported = userModels(order);
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, countryCode: true } });
-    const bundle: UserBundle = { format: BUNDLE_FORMAT, version: BUNDLE_VERSION, appVersion: process.env.APP_VERSION ?? '0.1.0', migration: await this.migration(), exportedAt: new Date().toISOString(), user: { name: user.name ?? null, countryCode: user.countryCode ?? null }, models: {}, catalog: {}, needsReconnect: [], counts: {} };
+    const bundle: UserBundle = { format: BUNDLE_FORMAT, version: BUNDLE_VERSION, appVersion: appVersion(), migration: await this.migration(), exportedAt: new Date().toISOString(), user: { name: user.name ?? null, countryCode: user.countryCode ?? null }, models: {}, catalog: {}, needsReconnect: [], counts: {} };
     const rowsByModel = new Map<string, Record<string, unknown>[]>();
     for (const model of exported) {
       const meta = metas.get(model)!;

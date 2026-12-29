@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { buildInfo } from '../common/version';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsHexColor, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { CardNetwork, CardType, OfferKind, Role, CreditBand } from '@prisma/client';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
@@ -235,6 +236,12 @@ export class AdminService {
     return this.prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, include: { actor: { select: { email: true } } }, ...paginate(q) });
   }
 
+  /** The number, commit and build time of this server, and its newest database change. */
+  async version() {
+    const rows = await this.prisma.$queryRaw<Array<{ migration_name: string }>>`SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name DESC LIMIT 1`;
+    return { ...buildInfo(), migration: rows[0]?.migration_name ?? null };
+  }
+
   stats() {
     return this.analytics.summary(30);
   }
@@ -252,6 +259,8 @@ export class AdminController {
   ) {}
 
   @Get('stats') stats() { return this.admin.stats(); }
+  /** Which PointWise this server runs. */
+  @Get('version') version() { return this.admin.version(); }
   @Post('rotating-categories') @HttpCode(200) rotating(@CurrentUser() u: AuthUser, @Body() dto: RotatingQuarterInput) { return this.admin.setRotating(u.sub, dto); }
   @Get('rotating-categories') rotatingStatus() { return this.admin.rotatingStatus(); }
   @Get('rotating-categories/settings') rotatingSettings() { return this.admin.rotatingSettings(); }

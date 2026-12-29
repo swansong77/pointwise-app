@@ -208,7 +208,10 @@ services:
       retries: 20
 
   backend:
-    build: { context: ./backend, target: runtime }
+    build:
+      context: ./backend
+      target: runtime
+      args: { PW_COMMIT: "${PW_COMMIT:-}", PW_BUILT_AT: "${PW_BUILT_AT:-}" }
     image: pointwise/backend:local
     environment:
       <<: *backend-env
@@ -267,6 +270,7 @@ services:
   frontend:
     build:
       context: ./frontend
+      additional_contexts: { companion: ./extension-companion }
       args:
         NEXT_PUBLIC_API_URL: http://localhost:4000
     image: pointwise/frontend:local

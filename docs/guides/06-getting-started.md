@@ -20,7 +20,7 @@ Nothing in this guide needs the password of your bank, card issuer or airline ac
 | | Bank connection | not in the free setup | yes, and it is a paid service |
 | **Loyalty points, status, certificates** | Connect a mailbox: program emails ("your balance is…", "miles will expire") are read by themselves | same mailbox as above | partly |
 | | Upload a program's PDF statement | 2 minutes per statement | no |
-| | PointWise Companion, the browser extension: on your click it reads the program page you are looking at | 10 minutes once, then one click per capture | no |
+| | PointWise Companion, the browser extension: on your click it reads the program page you are looking at | 3 minutes once, then one click per capture | no |
 | **Offers** (card-linked deals) | PointWise Companion: one click reads your issuer's offers page, and one more adds the offers you tick | same extension as above | no |
 | Cards and loyalty accounts only | Type it in | seconds each | no |
 
@@ -188,10 +188,14 @@ Open **Loyalty**. You will see your balances, what expires in the next 30 days, 
 2. **Let program emails do the updating.** If a mailbox is connected (Step 3, method 3), emails such as "your balance is 85,400", "25,000 miles will expire on …", "you reached Gold status" or "you earned a free night award" update the account by themselves: balance, expiry dates, status and certificates. Anything it cannot match to one account is listed, not guessed.
 3. **Upload a program statement** (PDF) under **Sync & Imports**: PointWise reads the balance and activity and checks that the numbers add up.
 4. **Use PointWise Companion**, the browser extension, for programs that send little email. It reads the visible text of the account page **only when you click**, never form fields or passwords, and sends it to **your own** server:
-   - The server owner builds it once with `make companion-build`. Load the folder `extension-companion/dist` in Chrome or Edge as an unpacked extension ([steps and other browsers](../../extension-companion/README.md)). Keep that folder where it is: the browser loads the extension from there every time.
-   - In PointWise, open **Settings**, **Connections** and press **Create Companion token** (shown once). Put your server's address and the token into the extension's **Settings** tab.
+   - **Get a setup link.** The household owner makes one in **Settings**, **Connections**: choose whose browser it is, press **Make a Setup Link** and send it to that person. With your own sign-in, look under **My settings**, **Browser extension**.
+   - **Open it on your computer**, in Chrome or Edge, and follow the page. You download a file, turn on one switch, drag the file onto the browser's extensions page and click **Connect**. It takes about three minutes, with nothing to type.
+   - A browser set up for a member shows and changes only that member's cards, points and offers.
+
+   ![The setup page: five numbered steps, from downloading the extension to clicking Connect](../images/extension-setup.png)
+
    - Open the program's own page while signed in, then press **Capture Balance & Cards** in the extension's **This Site** tab. If the page shows one card at a time, switch to the next card and capture again.
-   - After the server is updated, the owner builds the extension again, and you press the reload arrow on its card at `chrome://extensions`.
+   - When the extension says that a new version is ready, click **Update** and drag the new file onto the extensions page. You stay connected.
    - Read each program's terms: a few restrict automated tools. The extension acts only on your click.
 5. **Type it in** when nothing else fits. A hand-typed value is trusted least: a later email or statement will correct it, and PointWise will tell you when they disagree.
 
@@ -255,6 +259,8 @@ Open **Benefits**. The chart below the totals, **Your credits in 2026** (or whic
 | PointWise Companion finds nothing on a page | wait until the page shows your balance and capture again. If that doesn't help, open **Capture debug details** under the button and send it to the server owner. When nothing was found, every digit in it is hidden |
 | An offer is "not added" | the reason stands next to it. Most often the bank's page doesn't have the offer loaded: open the full list, or scroll until it shows, and try again |
 | The extension asks which card the page is for | some banks don't show it. Choose the card at the top of the panel, then read again |
+| Dropping the extension's file does nothing | turn on **Developer mode** on the extensions page, reload that page and try again. **Something didn't work** on the setup page has a second way |
+| The extension says PointWise no longer knows this browser | it was disconnected, or not used for 90 days. Ask the household owner for a new setup link |
 | A member's link says it is not valid | it expired (7 days), was already used, or was replaced by a newer one. Make a new invitation in Household. |
 
 ## Your data and privacy

@@ -13,6 +13,7 @@ import { ISSUERS } from './issuers.generated.js';
 import { analyzeRewardsExtraction, checkCapture } from './loyalty-capture.js';
 import { MERCHANTS } from './merchants.generated.js';
 import { PROGRAMS } from './programs.generated.js';
+import { setupLink } from './setup.js';
 import { CARD_CAT_LABEL, detectSiteContext, PROGRAM_CATEGORY_LABEL } from './view-model.js';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -30,8 +31,13 @@ async function load() {
   $('who').textContent = member ? `for ${memberLabel(member)}` : '';
   const card = $('card');
 
+  if (setupLink(tab?.url)) {
+    card.innerHTML = '<p><strong>Connect this browser to PointWise</strong></p><button id="connect" type="button" class="primary">Connect</button>';
+    $('connect').addEventListener('click', () => void chromeApi().tabs.create({ url: chromeApi().runtime.getURL('connect.html'), active: true }));
+    return;
+  }
   if (!s.servers.length || !s.token) {
-    card.innerHTML = `<p>Connect your PointWise server and Companion token in the panel Settings.</p><p class="muted small">${MERCHANTS.length} merchants · ${ISSUERS.length} banks · ${PROGRAMS.length} loyalty programs.</p>`;
+    card.innerHTML = '<p><strong>Not connected yet</strong></p><p class="muted">Open the setup link you were sent, then click this icon again.</p>';
     return;
   }
 

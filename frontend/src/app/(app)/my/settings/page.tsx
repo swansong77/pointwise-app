@@ -1,5 +1,6 @@
 'use client';
 
+import { MyBrowserSetup } from '@/components/extension-setup';
 import { EmailConfirmation } from '@/components/email-confirmation';
 import { TwoFactorSettings } from '@/components/two-factor-settings';
 import { PasskeySettings } from '@/components/passkey-settings';
@@ -28,6 +29,7 @@ export default function MySettingsPage() {
       )}
       {me.data && <PasskeySettings />}
       {me.data && <TwoFactorSettings account={me.data.email} />}
+      {me.data?.canEdit && <MyBrowserSetup />}
       <AppearancePanel />
       <NotificationPrefs member />
     </div>

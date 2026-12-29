@@ -81,12 +81,11 @@ export class SyncStatusExtensionController {
   ) {}
 
   private async scope(auth: string | undefined): Promise<{ scope: Scope; kinds: Array<'LOYALTY_ACCOUNT' | 'CARD_CREDITS' | 'CARD_OFFERS' | 'CARD_STATEMENT'> }> {
-    const token = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : undefined;
-    const loyalty = await this.tokens.verify(token, LOYALTY_SCOPE);
-    const cards = loyalty ? null : await this.tokens.verify(token, CARDS_SCOPE);
+    const loyalty = await this.tokens.extension(auth, LOYALTY_SCOPE);
+    const cards = loyalty ? null : await this.tokens.extension(auth, CARDS_SCOPE);
     const id = loyalty ?? cards;
     if (!id) throw new UnauthorizedException('A valid PointWise extension token is required.');
-    const s = await channelScope(this.prisma, id);
+    const s = await channelScope(this.prisma, id.userId, id.profileId);
     return { scope: { ownerId: s.ownerId, profileId: s.profileId }, kinds: loyalty ? ['LOYALTY_ACCOUNT'] : ['CARD_CREDITS', 'CARD_OFFERS', 'CARD_STATEMENT'] };
   }
 

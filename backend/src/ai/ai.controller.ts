@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpException, Injectable, NotFoundException, Param, ParseUUIDPipe, Post, Put, Res } from '@nestjs/common';
 import { PAT_PREFIX, hashToken } from '../common/pat';
+import { bearer, extensionUser, withinReach, type ExtensionUser } from '../common/extension-token';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
@@ -164,11 +165,20 @@ export class TokensService {
     if (r.count === 0) throw new NotFoundException('Token not found');
   }
 
+  /** For the endpoints an extension uses: also says which member the token is limited to. */
+  extension(auth: string | undefined, scopes: string | string[]) {
+    return extensionUser(this.prisma, bearer(auth), scopes);
+  }
+  reach(who: ExtensionUser, profileId: string | null) {
+    return withinReach(this.prisma, who, profileId);
+  }
+
   /** Resolves a bearer token to a user id (or null). Updates lastUsedAt at most once a minute. */
   async verify(token: string | undefined, scope = 'mcp:read'): Promise<string | null> {
     if (!token || !token.startsWith(PAT_PREFIX) || token.length > 200) return null;
     const row = await this.prisma.personalAccessToken.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { select: { deletedAt: true } } } });
     if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date()) || row.user.deletedAt || !row.scopes.includes(scope)) return null;
+    if (row.profileId) return null; // one member's extension token (common/extension-token.ts) opens nothing here
     if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000) {
       await this.prisma.personalAccessToken.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } });
     }

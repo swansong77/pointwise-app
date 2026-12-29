@@ -73,3 +73,5 @@ backend/data/awardwallet-catalog*.json
 
 # written by Playwright runs; the pictures in the documentation are in docs/images
 screenshots/
+# the packed browser extension (make companion-build; the web app's image makes its own)
+frontend/public/downloads/

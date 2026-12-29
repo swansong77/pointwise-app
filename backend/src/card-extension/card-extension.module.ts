@@ -9,6 +9,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { Public } from '../common/decorators';
+import { ownMember, type ExtensionUser } from '../common/extension-token';
 import { TokensService } from '../ai/ai.controller';
 import { SpendCoreModule } from '../spend/spend.module';
 import { MAX_PDF_BYTES } from '../spend/spend.service';
@@ -64,42 +65,49 @@ export class CardExtensionController {
     private readonly tokens: TokensService,
   ) {}
 
-  private async user(auth: string | undefined): Promise<string> {
-    const token = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : undefined;
-    const id = await this.tokens.verify(token, CARDS_SCOPE);
+  private async who(auth: string | undefined): Promise<ExtensionUser> {
+    const id = await this.tokens.extension(auth, CARDS_SCOPE);
     if (!id) throw new UnauthorizedException('A valid PointWise Cards extension token is required (Offers → Automation → Browser extension → New token).');
     return id;
   }
 
+  /** The owner's id, once the member the request names is one this token may act for. */
+  private async user(auth: string | undefined, dto: { householdMemberId: string }): Promise<string> {
+    const who = await this.who(auth);
+    ownMember(who, dto.householdMemberId);
+    return who.userId;
+  }
+
   @Get('context') async context(@Headers('authorization') auth: string | undefined) {
-    return this.svc.context(await this.user(auth));
+    const who = await this.who(auth);
+    return this.svc.context(who.userId, who.profileId);
   }
 
   @Post('statements/preview')
   @HttpCode(200)
   @UseInterceptors(upload())
   async preview(@Headers('authorization') auth: string | undefined, @Body() dto: StatementUploadDto, @UploadedFile() file?: Upload) {
-    return this.svc.previewStatement(await this.user(auth), dto, file);
+    return this.svc.previewStatement(await this.user(auth, dto), dto, file);
   }
 
   @Post('statements')
   @HttpCode(200)
   @UseInterceptors(upload())
   async import(@Headers('authorization') auth: string | undefined, @Body() dto: StatementUploadDto, @UploadedFile() file?: Upload) {
-    return this.svc.importStatement(await this.user(auth), dto, file);
+    return this.svc.importStatement(await this.user(auth, dto), dto, file);
   }
 
   @Post('benefits/snapshot')
   @HttpCode(200)
   async benefits(@Headers('authorization') auth: string | undefined, @Body() dto: BenefitSnapshotDto) {
-    return this.svc.benefitSnapshot(await this.user(auth), dto);
+    return this.svc.benefitSnapshot(await this.user(auth, dto), dto);
   }
 
   /** The member's own amounts for a card's credits (banks without a tracker page: the checklist). */
   @Post('benefits/manual')
   @HttpCode(200)
   async manual(@Headers('authorization') auth: string | undefined, @Body() dto: ManualCreditsDto) {
-    return this.svc.manualCredits(await this.user(auth), dto);
+    return this.svc.manualCredits(await this.user(auth, dto), dto);
   }
 }
 

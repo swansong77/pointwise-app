@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { AppVersion } from '@/components/app-version';
 import { Badge, Button, ErrorText, Field, Input, Panel, PageHeader, Select, Spinner } from '@/components/ui';
 import { useApiMutation, useAuthedQuery, useCardSearch, useMerchantSearch } from '@/lib/queries';
 import { dollarsToCents, shortDate } from '@/lib/format';
@@ -132,6 +133,7 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Admin portal" subtitle="Catalog management, users and background jobs." />
+      <AppVersion />
       {stats.isLoading ? (
         <Spinner />
       ) : (

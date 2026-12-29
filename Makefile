@@ -57,8 +57,9 @@ build: ## build the API, the web app, both sync services, PointWise Sync and Poi
 	cd benefitsync && npm run build
 	cd sync-runner && npm run build
 	bash extension-companion/build.sh
-companion-build: ## build the unified PointWise Companion browser extension (dist & dist-firefox)
+companion-build: ## build PointWise Companion (dist, dist-firefox) and pack it for download from the web app
 	bash extension-companion/build.sh
+	node extension-companion/scripts/pack.mjs frontend/public/downloads
 typecheck: ## tsc --noEmit in every package (what each package's `npm run lint` does)
 	@set -e; for p in $(TSC_PACKAGES); do echo "== $$p"; (cd $$p && npm run -s lint); done
 	cd sync-runner && npx tsc -p tsconfig.json --noEmit

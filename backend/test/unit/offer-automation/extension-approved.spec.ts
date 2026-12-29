@@ -43,7 +43,7 @@ describe('OPP-CITI-TYP-001: OfferExtensionController approved / queue / results 
       markEnrolled: jest.fn(async () => ({ result: 'ENROLLED' })),
     };
     const svc = new OfferAutomationService(prisma, {} as never, sync, enrollment, {} as never);
-    jest.spyOn(svc, 'verifyToken').mockImplementation(async (tok) => (tok === 'pw_pat_valid' ? userId : null));
+    jest.spyOn(svc, 'extensionWho').mockImplementation(async (auth) => (auth === 'Bearer pw_pat_valid' ? { userId, profileId: null } : null));
     const ctrl = new OfferExtensionController(svc);
     return { ctrl, prisma, sync, enrollment };
   }

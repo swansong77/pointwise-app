@@ -64,3 +64,9 @@ It warns when a waiting migration drops or empties a table or column.
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`, `develop`, `pointwise-v2` and `feature/**`: type checks, copy and documentation checks, unit tests, builds, integration tests with Postgres and Redis, a dependency audit, and the deploy scripts' branch and timer tests. The other script tests need Docker: `make test-deploy`.
+
+## Which version runs
+
+**Settings**, **Admin** shows the version, the commit, when it was built, when it started, the newest database change and the extension's version (`GET /admin/version`). The number is the one in `backend/package.json`. It is the same in `frontend/package.json` and is the newest numbered heading in the changelog, and a test compares the three. The commit and build time are put into the API's image by the build arguments `PW_COMMIT` and `PW_BUILT_AT`, which `deploy/lib.sh`, `scripts/promote-to-prod.sh`, `start.sh` and the deploy workflow set. An image built by hand without them says "Not recorded".
+
+The web app's image needs Docker Compose 2.17 or later, for the named build context that brings the extension in.

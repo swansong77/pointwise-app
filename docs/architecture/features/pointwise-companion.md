@@ -2,7 +2,7 @@
 
 One browser extension (`extension-companion/`, Manifest V3, plain TypeScript, no bundler, no remote code) for loyalty balances, card offers, statements, benefit credits and advice at checkout. It took over from two older ones, `extension/` ([loyalty](loyalty-extension.md)) and `extension-offers/` ([cards](cards-extension.md)). Those still build and are still tested, but new work goes here. To install and use it, see the [extension's README](../../../extension-companion/README.md).
 
-Decisions: ADR-019, ADR-031 to ADR-034, ADR-037 and ADR-038 in the [decision log](../decisions.md).
+Decisions: ADR-019, ADR-031 to ADR-034, ADR-037 to ADR-039 in the [decision log](../decisions.md).
 
 ## Parts
 
@@ -14,16 +14,28 @@ Decisions: ADR-019, ADR-031 to ADR-034, ADR-037 and ADR-038 in the [decision log
 | Offers, statements and benefit credits | `src/cards-capture.ts`, `src/statements.ts` |
 | Advice at checkout | `src/checkout-advisor.ts` |
 | Optional sign-in filling, which never submits the form | `src/autologin.ts` |
+| Connecting with a link | `connect.html`, `src/connect.ts`, `src/setup.ts` |
 | Lists of programs, banks and stores | `src/*.generated.ts`, written by `scripts/gen-*.ts` from the backend's own lists |
 
 `src/common/` is a copy of what the older extensions share through `extension-common/src/`. **Change both.** Reading rules live in the backend (`domain/loyalty-email.ts`), so most programs improve without a new version of the extension.
 
 ## Access
 
-- **One token** per browser, made in **Settings**, **Connections** (`POST /companion/tokens`). It may send loyalty readings, offers and cards, and ask for checkout advice, nothing else. Filling in a saved sign-in is a separate scope that the member turns on. Tokens can be revoked.
+- **One token** per browser, made by a setup link (below). It may send loyalty readings, offers and cards, and ask for checkout advice, nothing else. Filling in a saved sign-in is a separate scope that the member turns on. It can be revoked, and ends after 90 days without use.
+- **A token may be limited to one member** (`PersonalAccessToken.profileId`). `common/extension-token.ts` resolves every token an extension uses, and `ownMember` and `withinReach` keep a member's token to that member: contexts are filtered, naming another member is refused, and another member's account looks like one that doesn't exist. What is assigned to nobody belongs to the primary member. Every other use of a token refuses a limited one. `test/integration/extension-setup.int-spec.ts` goes through every endpoint.
 - **Sites are asked for one by one.** The extension starts without access to any website. The browser asks when you first use it on a site.
 - **It reads on a click**, visible text only. Form fields and passwords are removed before the text leaves the page. The server keeps the values and a hash, not the text.
 - **Checkout advice looks the store up locally first.** Only when the site is in the built-in list of stores does the extension ask your server (`GET /companion/recommend`). Other browsing is never sent. The advice is drawn in a closed shadow root with `textContent` only, so the store's page can neither read nor change it.
+
+## Installing and connecting
+
+1. `POST /companion/setup-links` (the owner, for a member or for the household) or `POST /companion/my-setup-link` (a member who may edit) makes a one-time code. It is stored as a hash in `ExtensionSetup` and lasts seven days. It travels in the link's fragment, `/extension#code`, so it isn't in server logs.
+2. `/extension` (`components/extension-install.tsx`) is public. It shows the steps for the browser it is opened in, and offers `/downloads/pointwise-companion.zip`. The web app's image builds that file from `extension-companion/` through the named build context `companion` (`frontend/Dockerfile`, `scripts/pack.mjs`).
+3. Chrome and Edge unpack a ZIP that is dropped on their extensions page while Developer mode is on, and keep the files themselves. The packed manifest carries a fixed public key, so every copy has the same ID and a newer file replaces the older one.
+4. When it is installed, the extension looks for an open setup page and opens `connect.html`. **Connect** asks for permission for that one server and exchanges the code at `POST /companion/setup/claim` (ten tries a minute). The setup page asks `POST /companion/setup/status` until it can say that the browser is connected.
+5. The panel compares its version with `/downloads/companion.json` and offers the update.
+
+A link from a stranger could try to connect a browser to a stranger's server. That's why the extension names the server and connects only on a click.
 
 ## Capturing a balance
 

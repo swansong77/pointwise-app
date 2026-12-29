@@ -32,7 +32,7 @@ flowchart TB
   end
 
   subgraph Data["Stateful Infrastructure"]
-    PG[("PostgreSQL 16.4\n(pointwise: 123, loyaltysync: 23, benefitsync: 24)")]
+    PG[("PostgreSQL 16.4\n(pointwise: 125, loyaltysync: 24, benefitsync: 24)")]
     Redis[("Redis 7.4\n(Queues, Throttle, Pacing, Search Cache)")]
   end
 
@@ -83,7 +83,7 @@ flowchart TB
 
 ## 3. Data Topology (`prisma/schema.prisma`)
 
-- **Core `pointwise` (`backend/prisma/schema.prisma` & `database/schema.prisma`):** `124` models verified 1:1 against `DATA_RULES` (`backend/src/domain/data-registry.ts`) and synchronized via `make prisma-sync` / `make prisma-check`.
+- **Core `pointwise` (`backend/prisma/schema.prisma` & `database/schema.prisma`):** `125` models verified 1:1 against `DATA_RULES` (`backend/src/domain/data-registry.ts`) and synchronized via `make prisma-sync` / `make prisma-check`.
 - **`loyaltysync` (`loyaltysync/prisma/schema.prisma`):** `24` models (`18` shared `sync-platform` models + `LoyaltyAccount`, `SubAccountSnapshot`, `BalanceSnapshot`, `StatusSnapshot`, `Certificate`, `CashbackAccount`).
 - **`benefitsync` (`benefitsync/prisma/schema.prisma`):** `24` models (`18` shared `sync-platform` models + `BenefitDefinition`, `CardAccount`, `BenefitInstance`, `BenefitUsageEvent`, `MerchantOffer`, `OfferEnrollmentRequest`).
 

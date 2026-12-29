@@ -14,6 +14,7 @@ How PointWise protects a household's data, and what it doesn't do yet. For peopl
 - Every request is checked against the owner of the data.
 - A household member with their own sign-in reaches only pages meant for members, and only their own data unless the owner shares the overview.
 - Access tokens for the extension and other apps can do only what they were made for, and can be revoked.
+- A browser connected for a household member reaches only that member's cards, points and offers, whatever the extension asks for. Setup links work once, for seven days, and are stored as hashes.
 - The extension presses a bank's own Add button only for offers you ticked, and nothing else on a bank's page. It presses nothing at Chase or Capital One, and the server refuses to approve offers for the extension there.
 - **Whoever controls the server can read its database.** Encryption protects the items below, not everything.
 

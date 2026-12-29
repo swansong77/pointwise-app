@@ -4,6 +4,7 @@ import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundEx
 import { OfferConnectorKind, OfferEventType, Prisma } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PAT_PREFIX, hashToken } from '../common/pat';
+import { bearer, extensionUser, withinReach, type ExtensionUser } from '../common/extension-token';
 import { PrismaService } from '../common/prisma.service';
 import { daysLeft, duplicateCounts } from '../domain/offer-smart-enroll';
 import { InvItem } from '../domain/offer-snapshot-diff';
@@ -320,13 +321,15 @@ export class OfferAutomationService {
     return { id: row.id, name: row.name, token, expiresAt: row.expiresAt, scopes: row.scopes };
   }
 
-  /** Resolves an offers:ingest bearer token to its owner, or null. Updates lastUsedAt at most once a minute. */
-  async verifyToken(token: string | undefined): Promise<string | null> {
-    if (!token || !token.startsWith(PAT_PREFIX) || token.length > 200) return null;
-    const row = await this.prisma.personalAccessToken.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { select: { deletedAt: true } } } });
-    if (!row || row.revokedAt || (row.expiresAt && row.expiresAt < new Date()) || row.user.deletedAt || !row.scopes.includes(EXTENSION_SCOPE)) return null;
-    if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000) await this.prisma.personalAccessToken.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } });
-    return row.userId;
+  /** Whose extension token this is, and which one member it is limited to (if any). */
+  extensionWho(auth: string | undefined): Promise<ExtensionUser | null> {
+    return extensionUser(this.prisma, bearer(auth), EXTENSION_SCOPE);
+  }
+
+  /** An offer account outside the reach of a member's token looks like one that doesn't exist. */
+  async assertOwnAccount(who: ExtensionUser, accountId: string) {
+    const a = await this.prisma.offerAccount.findFirst({ where: { id: accountId, userId: who.userId }, select: { profileId: true } });
+    if (!a || !(await withinReach(this.prisma, who, a.profileId))) throw new NotFoundException('Offer account not found');
   }
 
   extensionTokens(userId: string) {
@@ -505,7 +508,7 @@ export class OfferAutomationService {
   }
 
   /** Resolves an existing offer account by explicit accountId or by issuer name/aliases + optional household member. */
-  private async findExtensionAccount(userId: string, opts: { accountId?: string; issuer?: string; householdMemberId?: string }) {
+  private async findExtensionAccount(userId: string, opts: { accountId?: string; issuer?: string; householdMemberId?: string; onlyOwn?: true }) {
     if (opts.accountId) {
       await this.sync.loadAccount(userId, opts.accountId);
       return opts.accountId;
@@ -513,7 +516,9 @@ export class OfferAutomationService {
     if (!opts.issuer?.trim()) return null;
     const cat = issuerForName(opts.issuer.trim());
     const names = cat ? [cat.name, ...cat.aliases] : [opts.issuer.trim()];
-    const profileFilter = opts.householdMemberId ? { OR: [{ profileId: opts.householdMemberId }, { profileId: null }] } : {};
+    // an account without a member is the primary member's: a member's own token must not reach it
+    const unassigned = !opts.onlyOwn || (await withinReach(this.prisma, { userId, profileId: opts.householdMemberId ?? null }, null));
+    const profileFilter = opts.householdMemberId ? { OR: [{ profileId: opts.householdMemberId }, ...(unassigned ? [{ profileId: null }] : [])] } : {};
     const found = await this.prisma.offerAccount.findFirst({
       where: {
         userId,

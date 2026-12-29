@@ -316,3 +316,15 @@ Format: Context · Options · Decision · Consequences · Status. Evidence and i
   4. An offer counts as added only after a second look at the page.
 - **Consequences.** A stolen extension token could mark offers as approved. It can't press anything at a bank, and approved offers cost nothing.
 - **Status:** accepted (2026-12-29).
+
+## ADR-039 — Household members install the extension from a link, and get a token of their own (amends ADR-024, ADR-031)
+
+- **Problem.** Installing the extension took a build, a folder that had to stay in place, an address and a token. That is too much for most household members. The token also opened the whole household, so giving it to a member would have shown them everyone's cards.
+- **Decision.**
+  1. Each server hands out the extension itself, and a one-time link installs and connects it, with nothing to type.
+  2. A token can be limited to one member. The server enforces that on every endpoint an extension uses, and refuses a limited token everywhere else.
+  3. A member may make a link for themselves only while the owner lets them edit their own cards and points. When the owner takes that back, the browser stops at once.
+  4. A token renews with use and ends after 90 days without it.
+- **Not chosen.** The Chrome Web Store would make this a single click and update by itself. It costs a one-time fee and a review of each version, and belongs to whoever publishes it. The connecting part works the same with a copy from a store, so this stays open.
+- **Consequences.** Browsers still ask for Developer mode, and updates need the file once more.
+- **Status:** accepted (2026-12-29).

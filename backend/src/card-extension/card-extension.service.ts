@@ -103,10 +103,12 @@ export class CardExtensionService {
    * For the extension's member picker and card list: members with their role, and every open card with its member,
    * catalog issuer, last digits, latest statement and this period's credit progress. Nothing else about the card.
    */
-  async context(userId: string, now = new Date()) {
-    const members = await this.members(userId);
-    const primaryId = members.find((m) => m.isPrimary)?.id ?? members[0]?.id ?? null;
-    const cards = await this.openCards(userId);
+  async context(userId: string, only: string | null = null, now = new Date()) {
+    const household = await this.members(userId);
+    const primaryId = household.find((m) => m.isPrimary)?.id ?? household[0]?.id ?? null;
+    // a member's own browser gets that member and their cards, nobody else's
+    const members = only ? household.filter((m) => m.id === only) : household;
+    const cards = (await this.openCards(userId)).filter((c) => !only || (c.profileId ?? primaryId) === only);
     const ids = cards.map((c) => c.id);
     const [imports, benefits, offerAccounts] = await Promise.all([
       this.prisma.statementImport.findMany({ where: { walletCardId: { in: ids } }, orderBy: { createdAt: 'desc' }, select: { walletCardId: true, periodStart: true, periodEnd: true, createdAt: true, channel: true, validation: { select: { status: true } } } }),

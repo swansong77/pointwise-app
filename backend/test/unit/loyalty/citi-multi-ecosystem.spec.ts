@@ -155,7 +155,7 @@ describe('OPP-CITI-TYP-001: Citi mixed-ecosystem card routing, balance reconcili
         accounts: [],
       })),
     };
-    const tokens: any = { verify: jest.fn(async () => userId) };
+    const tokens: any = { extension: jest.fn(async () => ({ userId, profileId: null })) };
     const ctrl = new LoyaltyIngestController(ingest, auto, tokens, {} as never);
 
     const res: any = await ctrl.snapshot('Bearer pw_pat_ok', {
@@ -218,7 +218,7 @@ describe('OPP-CITI-TYP-001: Citi mixed-ecosystem card routing, balance reconcili
       loyaltyEvent: { create: jest.fn(async () => ({})), aggregate: jest.fn(async () => ({ _sum: { points: 0 } })) },
     };
     const ingest = new LoyaltyIngestService(prisma);
-    const ctrl = new LoyaltyIngestController(ingest, { accountInHousehold: jest.fn(async () => null) } as never, { verify: jest.fn(async () => userId) } as never, {} as never);
+    const ctrl = new LoyaltyIngestController(ingest, { accountInHousehold: jest.fn(async () => null) } as never, { extension: jest.fn(async () => ({ userId, profileId: null })) } as never, {} as never);
 
     // Without confirmOverride: triggers provenance CONFLICT + detailed pendingConflicts
     const first: any = await ctrl.snapshot('Bearer pw_pat_ok', {

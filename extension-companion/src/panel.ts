@@ -42,6 +42,7 @@ import {
 import { ISSUERS } from './issuers.generated.js';
 import { analyzeRewardsExtraction, maskedRewardLines, checkCapture } from './loyalty-capture.js';
 import { MERCHANTS } from './merchants.generated.js';
+import { newVersion, setupLink } from './setup.js';
 import { PROGRAMS } from './programs.generated.js';
 import { addSummary, ago, counted, detectSiteContext, forCard, groupOffers, isRecommended, offersRead, offerTerms, type OpenOffer } from './view-model.js';
 
@@ -88,6 +89,14 @@ function renderMembers() {
   sel.disabled = !members.length;
 }
 
+/** A newer version on the household's own server: one line with a link to the page that explains it. */
+async function offerUpdate(from: string) {
+  const v = await newVersion(from, chromeApi().runtime.getManifest().version);
+  const box = $('update');
+  box.hidden = !v;
+  if (v) box.innerHTML = `Version ${esc(v)} is ready. <a href="${esc(`${from}/extension`)}" target="_blank" rel="noopener noreferrer">Update</a>`;
+}
+
 async function connect(loud: boolean) {
   if (!savedState) return;
   $('conn').className = 'conn';
@@ -114,19 +123,26 @@ async function connect(loud: boolean) {
   member = defaultMember(savedState.cardsHousehold ?? savedState.loyaltyHousehold, member?.id ?? savedState.memberId);
   if (member) await chromeApi().storage.local.set({ memberId: member.id });
   renderMembers();
+  void offerUpdate(server);
   await render();
   if (loud) say(`Connected to ${server}.`, 'ok');
 }
 
 async function renderSiteView() {
   const root = $('view-site');
-  if (!savedState || !savedState.servers.length || !tokenLooksValid(savedState.token)) {
-    root.innerHTML = `<div class="card"><p><strong>Welcome to PointWise Companion</strong></p><p class="muted">Configure your PointWise server URL and paste your Companion token (Settings) to enable Checkout Advisor, Card Offers, Statements, and Loyalty Sync.</p><button id="go-settings" type="button" class="primary">Open Settings</button></div>`;
+  if (setupLink((await currentTab())?.url)) savedState ??= await loadSaved();
+  else if (!savedState || !savedState.servers.length || !tokenLooksValid(savedState.token)) {
+    root.innerHTML = `<div class="card"><p><strong>Welcome to PointWise Companion</strong></p><p class="muted">Not connected yet. Open the setup link you were sent, or make one in PointWise under Settings, Connections. This page then offers to connect.</p><button id="go-settings" type="button" class="secondary">Enter an Address and Token Instead</button></div>`;
     root.querySelector('#go-settings')?.addEventListener('click', () => setView('settings'));
     return;
   }
 
   tab = await currentTab();
+  if (setupLink(tab?.url)) {
+    root.innerHTML = '<div class="card"><p><strong>Connect this browser</strong></p><p class="muted">A PointWise setup page is open.</p><button id="go-connect" type="button" class="primary">Connect</button></div>';
+    root.querySelector('#go-connect')?.addEventListener('click', () => void chromeApi().tabs.create({ url: chromeApi().runtime.getURL('connect.html'), active: true }));
+    return;
+  }
   const ctx = detectSiteContext(tab?.url, ISSUERS, PROGRAMS, MERCHANTS, savedState.links);
 
   if (ctx.kind === 'merchant') {
@@ -584,6 +600,16 @@ $('member').addEventListener('change', (e) => {
   void chromeApi().storage.local.set({ memberId: member?.id ?? null });
   void render();
 });
+// connected on the page that opens after installing, while this panel is open
+chromeApi().storage.onChanged.addListener((c) => {
+  if (!('token' in c)) return;
+  void loadSaved().then((s) => {
+    if (s.token === savedState?.token) return;
+    savedState = s;
+    member = null;
+    return connect(false);
+  });
+});
 chromeApi().tabs.onActivated.addListener(() => {
   if (view === 'site' && !adding) void renderSiteView();
 });
@@ -597,7 +623,7 @@ void (async () => {
   member = defaultMember(savedState.cardsHousehold ?? savedState.loyaltyHousehold, savedState.memberId);
   renderMembers();
   if (!savedState.servers.length || !tokenLooksValid(savedState.token)) {
-    setView('settings');
+    setView('site');
   } else {
     await connect(false);
   }

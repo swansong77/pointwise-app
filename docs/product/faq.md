@@ -28,7 +28,10 @@ PointWise installs from the browser on iPhone and Android and can send notificat
 Yes. Open the account menu (your initials) and choose **Light**, **Dark** or **Match device**.
 
 **Is the browser extension in the Chrome store?**
-Not yet. You [build it and load it yourself](../../extension-companion/README.md), and reload it after an update.
+Not yet. Your own PointWise hands it out: the household owner sends a link, and the page behind it explains each step. It takes about three minutes, with nothing to type. [Details](../../extension-companion/README.md).
+
+**Does a family member see everything through the extension?**
+No. A browser connected for a member shows and changes only that member's cards, points and offers.
 
 **Does it work outside the United States?**
 The card catalog, 5/24 and credit reports are for the US, and amounts are in dollars. You can add other cards by hand.

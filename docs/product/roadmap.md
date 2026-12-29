@@ -9,7 +9,7 @@ The aim is that someone who has never met us can install PointWise and trust wha
 - Confirm the most-used loyalty and issuer recipes with real accounts
 - Confirm adding card offers on each bank's real page
 - Re-check the most-held cards against the issuers' own pages
-- Publish PointWise Companion in the browser stores
+- Publish PointWise Companion in the browser stores, so it installs with one click and updates by itself
 - Numbered releases with upgrade notes
 
 ## Next: more useful every day

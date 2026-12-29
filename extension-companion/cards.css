@@ -47,3 +47,7 @@ a.button-link { display: inline-flex; align-items: center; justify-content: cent
 #offer-list .main { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
 #offer-list .check input { width: 16px; height: 16px; margin-top: 1px; }
 #offer-list details .list { margin-top: 6px; }
+
+.update { padding: 8px 12px; background: var(--info-bg); border-bottom: 1px solid var(--line); }
+.update[hidden] { display: none; }
+.update a { color: var(--brand); font-weight: 600; }

@@ -1,5 +1,5 @@
 import {
-  Bell, Bed, Building, CalendarClock, Car, ChartLine, CircleHelp, CloudSun, Compass, CreditCard, Film, Fuel, Gift, Hammer, History, Hourglass, House, Hotel, Inbox, Landmark, Map as MapIcon, MapPin, Menu, Monitor, Newspaper, Pencil, Phone,
+  Bell, Bed, Building, CalendarClock, Car, ChartLine, CircleHelp, CloudSun, Compass, CreditCard, Download, Film, Fuel, Gift, Hammer, History, Hourglass, House, Hotel, Inbox, Landmark, Map as MapIcon, MapPin, Menu, Monitor, Newspaper, Pencil, Phone,
   Pill, Plane, PlaneTakeoff, Search, Settings, Ship, ShoppingBag, ShoppingCart, Sparkles, Tag, Target, Ticket, TrainFront, Tv, Users, Utensils, Warehouse, Zap, type LucideIcon,
 } from 'lucide-react';
 
@@ -7,7 +7,7 @@ import {
 const ICONS: Record<string, LucideIcon> = {
   home: House, cards: CreditCard, loyalty: Plane, certificates: Ticket, planning: MapIcon, analytics: ChartLine, copilot: Compass, household: Users, settings: Settings,
   search: Search, actions: Zap, bell: Bell, briefings: Newspaper, mail: Inbox, menu: Menu,
-  offer: Tag, gift: Gift, expiring: Hourglass, deadline: CalendarClock, target: Target, tasks: Landmark, pin: MapPin, ai: Sparkles, help: CircleHelp, history: History, edit: Pencil,
+  offer: Tag, gift: Gift, expiring: Hourglass, deadline: CalendarClock, target: Target, tasks: Landmark, pin: MapPin, ai: Sparkles, help: CircleHelp, download: Download, history: History, edit: Pencil,
   utensils: Utensils, 'shopping-cart': ShoppingCart, fuel: Fuel, plane: Plane, 'plane-takeoff': PlaneTakeoff, bed: Bed, car: Car, train: TrainFront, monitor: Monitor, pill: Pill, tv: Tv, film: Film,
   hammer: Hammer, warehouse: Warehouse, phone: Phone, building: Building, hotel: Hotel, ship: Ship, bag: ShoppingBag, weather: CloudSun,
 };

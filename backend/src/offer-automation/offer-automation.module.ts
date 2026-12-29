@@ -10,6 +10,7 @@ import { BenefitSyncClient, benefitSyncConfigured } from '../benefitsync/benefit
 import { BenefitSyncRemote, OFFER_REMOTE } from './remote';
 import { MockConnector } from './mock-connector';
 import { CreateOfferAccountDto, EnrollResultsDto, ExtensionApproveDto, IngestSnapshotDto, InboxQuery, ItemIdsDto, PasteDto, PolicyDto, RuleDto, SyncDto, UpdateOfferAccountDto } from './offer-automation.dto';
+import { ownMember } from '../common/extension-token';
 import { OfferAutomationService } from './offer-automation.service';
 import { OfferAutomationJobs } from './offer-automation.jobs';
 import { CONNECTORS, OfferSyncService } from './offer-sync.service';
@@ -129,16 +130,21 @@ export class OfferAutomationController {
 export class OfferExtensionController {
   constructor(private readonly svc: OfferAutomationService) {}
 
-  private async user(req: Request): Promise<string> {
-    const auth = req.headers.authorization;
-    const token = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : undefined;
-    const id = await this.svc.verifyToken(token);
-    if (!id) throw new UnauthorizedException('A valid offers extension token is required');
-    return id;
+  /** The token's owner, after limiting the request to the one member the token is for (if it is for one). */
+  private async user(req: Request, ask: { accountId?: string; householdMemberId?: string }): Promise<string> {
+    const who = await this.svc.extensionWho(req.headers.authorization);
+    if (!who) throw new UnauthorizedException('A valid offers extension token is required');
+    if (who.profileId) {
+      ask.householdMemberId = ownMember(who, ask.householdMemberId);
+      if (ask.accountId) await this.svc.assertOwnAccount(who, ask.accountId);
+      else ask.accountId = undefined;
+      (ask as { onlyOwn?: true }).onlyOwn = true;
+    }
+    return who.userId;
   }
 
   @Post('snapshot') async snapshot(@Req() req: Request, @Body() dto: IngestSnapshotDto) {
-    return this.svc.ingestSnapshot(await this.user(req), dto, 'EXTENSION');
+    return this.svc.ingestSnapshot(await this.user(req, dto), dto, 'EXTENSION');
   }
   @Get('queue') async queue(
     @Req() req: Request,
@@ -147,7 +153,8 @@ export class OfferExtensionController {
     @Query('cardKey') cardKey?: string,
     @Query('householdMemberId', new ParseUUIDPipe({ optional: true })) householdMemberId?: string,
   ) {
-    return this.svc.approvedForExtension(await this.user(req), { accountId, issuer, cardKey: cardKey || undefined, householdMemberId });
+    const ask = { accountId, issuer, cardKey: cardKey || undefined, householdMemberId };
+    return this.svc.approvedForExtension(await this.user(req, ask), ask);
   }
   /** The offers read from the bank's page that aren't on the card yet, for the panel's list. */
   @Get('offers') async offers(
@@ -156,11 +163,12 @@ export class OfferExtensionController {
     @Query('issuer') issuer?: string,
     @Query('householdMemberId', new ParseUUIDPipe({ optional: true })) householdMemberId?: string,
   ) {
-    return this.svc.openForExtension(await this.user(req), { accountId, issuer, householdMemberId });
+    const ask = { accountId, issuer, householdMemberId };
+    return this.svc.openForExtension(await this.user(req, ask), ask);
   }
   /** The member ticked these offers in the panel and pressed Add: that is the approval. Returns what the panel may press. */
   @Post('approve') async approve(@Req() req: Request, @Body() dto: ExtensionApproveDto) {
-    return this.svc.approveFromExtension(await this.user(req), dto);
+    return this.svc.approveFromExtension(await this.user(req, { accountId: dto.accountId }), dto);
   }
   @Get('approved') async approved(
     @Req() req: Request,
@@ -169,13 +177,13 @@ export class OfferExtensionController {
     @Query('cardKey') cardKey?: string,
     @Query('householdMemberId', new ParseUUIDPipe({ optional: true })) householdMemberId?: string,
   ) {
-    return this.svc.approvedForExtension(await this.user(req), { accountId, issuer, cardKey: cardKey || undefined, householdMemberId });
+    return this.queue(req, accountId, issuer, cardKey, householdMemberId);
   }
   @Post('enroll-results') async enrollResults(@Req() req: Request, @Body() dto: EnrollResultsDto) {
-    return this.svc.enrollResults(await this.user(req), dto);
+    return this.svc.enrollResults(await this.user(req, dto), dto);
   }
   @Post('results') async results(@Req() req: Request, @Body() dto: EnrollResultsDto) {
-    return this.svc.enrollResults(await this.user(req), dto);
+    return this.enrollResults(req, dto);
   }
 }
 

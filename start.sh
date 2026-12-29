@@ -122,7 +122,7 @@ if [ "$MODE" = "up" ]; then
   # ── 3. build and start ───────────────────────────────────────────────────────
   if [ "$BUILD" = "1" ]; then
     say "Building (the first build takes 5–15 minutes; later ones reuse the cache)"
-    docker compose build
+    PW_COMMIT="$(git rev-parse HEAD 2>/dev/null || true)" PW_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" docker compose build
   fi
   say "Starting"
   if [ "$DEMO_ON" = "1" ]; then docker compose up -d --remove-orphans; else docker compose up -d --remove-orphans --scale loyaltysync-mock=0 --scale benefitsync-mock=0; fi

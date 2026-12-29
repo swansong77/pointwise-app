@@ -76,6 +76,7 @@
 | admin | GET | /api/v1/admin/stats | Bearer + ADMIN | — | — | 200 |
 | admin | GET | /api/v1/admin/transfer-partners | Bearer + ADMIN | — | — | 200 |
 | admin | GET | /api/v1/admin/users | Bearer + ADMIN | — | `page`, `pageSize`, `q` | 200 |
+| admin | GET | /api/v1/admin/version | Bearer + ADMIN | — | — | 200 |
 | admin | PATCH | /api/v1/admin/ai/agents/{key} | Bearer + ADMIN | AgentUpdateDto | — | 200 |
 | admin | PATCH | /api/v1/admin/ai/models/{id} | Bearer + ADMIN | UpdateModelDto | — | 200 |
 | admin | PATCH | /api/v1/admin/ai/providers/{id} | Bearer + ADMIN | UpdateProviderDto | — | 200 |
@@ -194,8 +195,8 @@
 | benefits | GET | /api/v1/benefits | Bearer | — | `profileId`, `walletCardId`, `status`, `expiringDays` | 200 |
 | benefits | GET | /api/v1/benefits/catalog | Bearer | — | `cardId` | 200 |
 | benefits | GET | /api/v1/benefits/categories | Bearer | — | — | 200 |
-| benefits | GET | /api/v1/benefits/year | Bearer | — | — | 200 |
 | benefits | GET | /api/v1/benefits/summary | Bearer | — | `profileId`, `walletCardId`, `status`, `expiringDays` | 200 |
+| benefits | GET | /api/v1/benefits/year | Bearer | — | — | 200 |
 | benefits | PATCH | /api/v1/benefits/{id} | Bearer | UpdateBenefitDto | — | 200 |
 | benefits | POST | /api/v1/benefits | Bearer | CreateBenefitDto | — | 201 |
 | benefits | POST | /api/v1/benefits/apply-templates/{walletCardId} | Bearer | — | — | 201 |
@@ -253,6 +254,10 @@
 | companion | DELETE | /api/v1/companion/tokens/{id} | Bearer | — | — | 204 |
 | companion | GET | /api/v1/companion/recommend | Own token | — | `host`, `amountCents` | 200 |
 | companion | GET | /api/v1/companion/tokens | Bearer | — | — | 200 |
+| companion | POST | /api/v1/companion/my-setup-link | Bearer | — | — | 201 |
+| companion | POST | /api/v1/companion/setup-links | Bearer | SetupLinkDto | — | 201 |
+| companion | POST | /api/v1/companion/setup/claim | Public | ClaimSetupDto | — | 200 |
+| companion | POST | /api/v1/companion/setup/status | Public | ClaimSetupDto | — | 200 |
 | companion | POST | /api/v1/companion/tokens | Bearer | CreateCompanionTokenDto | — | 201 |
 | connections | DELETE | /api/v1/connections/{id} | Bearer | — | — | 204 |
 | connections | GET | /api/v1/connections | Bearer | — | — | 200 |

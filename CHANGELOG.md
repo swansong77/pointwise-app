@@ -1,8 +1,10 @@
 # Changelog
 
-What changed for people who use or run PointWise. A server follows the `main` branch, and **Unreleased** is what `main` has gained since the last numbered release.
+What changed for people who use or run PointWise. A server follows the `main` branch, and **Unreleased**, when it is there, is what `main` has gained since the last numbered release. The admin page shows which version a server runs.
 
-## Unreleased
+## 2.1.0 (2026-12-29)
+
+After this update, copies of PointWise Companion that were loaded from the source code keep working. New ones are installed with a link.
 
 ### A clearer app
 - **Home** opens with the three most urgent things, then **Which card to use**. New users get a first step instead of a page of zeros.
@@ -17,6 +19,9 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - On a phone, **Wallet**, **Portfolio**, **Spending** and **Loyalty** are readable without scrolling sideways.
 
 ### Added
+- **Install the browser extension from a link.** In **Settings**, **Connections**, make a setup link and send it to anyone in the household. The page behind it explains each step, and there is nothing to type. The extension says when a new version is ready.
+- **A browser for one household member** shows and changes only that member's cards, points and offers. Until now, an extension's token opened the whole household.
+- The admin page shows the version, commit and build time of your server.
 - **Add offers from PointWise Companion.** After reading a bank's offers page, tick the offers you want in the panel, or **Select All**, and press Add. It used to say "No approved offers", because they could be approved only in PointWise, under Offers, Automation.
 - **Dark mode.** Choose **Light**, **Dark** or **Match device** in the account menu or in **Settings**, **Appearance**. Each browser remembers its own choice.
 - **Benefits** shows your year: every credit's periods as used, missed, still open or not started, with a line at today.
@@ -26,11 +31,12 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - Each page has its own name in the browser tab. A wrong address and a crashed page each show a way back.
 
 ### Changed
+- PointWise Companion stays connected as long as it's used. It used to stop after 90 days.
 - PointWise presses no buttons at Chase, whose terms forbid scripts, or at Capital One. It lists the offers, and you add them there.
 - The app follows your device's "reduce motion" setting.
 - The days left on a credit count to its last usable day on every page. The card page used to show one day more.
 - Reminder buttons next to an item say only when they remind you.
-- The published API description lists all 539 operations. It had fallen behind at 242.
+- The published API description lists all 544 operations. It had fallen behind at 242.
 - PointWise asks before it deletes a backup, an account, a membership or a trip, disconnects a mailbox, bank or sync, or revokes a token.
 - Home and Cards show 5/24 for each person. They used to add the household together, a number no bank uses.
 - Dates in messages read "Dec 31, 2026", and counts read "1 day" or "2 days".

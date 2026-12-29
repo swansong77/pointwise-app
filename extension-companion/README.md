@@ -2,26 +2,38 @@
 
 One browser extension for the things PointWise can't get by itself: card offers, statements, benefit credits and loyalty balances from the page you have open, and advice on which card to use in a store's checkout. It reads a page only when you click, and sends what it read to **your own** server.
 
-It replaces the two older extensions in `extension/` and `extension-offers/`. It isn't in the browser stores yet, so you build it and load it yourself.
+It replaces the two older extensions in `extension/` and `extension-offers/`. It isn't in the browser stores, so each PointWise server hands out its own copy.
 
-## Install
+## Install, for everyone
 
-1. Build it, from the top folder of the repository:
+1. The household owner opens **Settings**, **Connections** in PointWise, chooses whose browser it is, presses **Make a Setup Link** and sends the link to that person.
+2. That person opens the link in Chrome or Edge on their computer. The page there explains each step: download the file, turn on **Developer mode** on the browser's extensions page, and drag the file onto it. There is nothing to unpack.
+3. A page opens by itself. They click **Connect**, then **Allow**.
 
-   ```bash
-   make companion-build
-   ```
+There is no address, password or token to type. A link works once, for seven days. A browser connected for a household member shows and changes **only that member's** cards, points and offers, and the server enforces it. **Mine, for the whole household** is for the owner's own browser.
 
+A member with their own sign-in, whom the owner lets edit their own cards and points, can also start this themselves: **My settings**, **Browser extension**.
+
+The other computer must be able to open the PointWise address: on the home network, or through Tailscale. The extension doesn't work on phones, and Chrome and Edge are the only browsers it installs in this way.
+
+## Update
+
+After the server was updated, the extension's panel says that a new version is ready. Its **Update** link opens the same steps: download, and drag the new file onto the extensions page. It takes the old one's place, and the browser stays connected.
+
+A connected browser stays connected as long as it's used at least once in 90 days. **Settings**, **Connections** lists the connected browsers and can disconnect each one.
+
+## Install from the source code
+
+For developers, or to use Firefox or Safari.
+
+1. From the top folder of the repository, run `make companion-build`.
 2. Load it:
    - **Chrome or Edge:** open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the folder `extension-companion/dist`. Leave the folder where it is, because the browser loads the extension from there every time.
    - **Firefox:** open `about:debugging`, **This Firefox**, **Load Temporary Add-on**, and pick `extension-companion/dist-firefox/manifest.json`. Firefox forgets it when it closes.
    - **Safari:** run `xcrun safari-web-extension-converter extension-companion/dist` on a Mac with Xcode. This hasn't been tested.
-3. In PointWise, open **Settings**, **Connections** and press **Create Companion token**. It is shown once.
-4. In the extension's **Settings** tab, enter your server's address and the token, then press **Save & Connect**.
+3. Connect it with a setup link, as above. Or press **Create Companion token** in **Settings**, **Connections**, under **For developers**, and enter it with your server's address in the extension's **Settings** tab.
 
-## Update
-
-After an update of PointWise, run `make companion-build` again and press the reload arrow on the extension's card at `chrome://extensions`. The version is shown there. Your address and token stay.
+To update, build again and press the reload arrow on the extension's card. This copy and the downloaded one are two different extensions to the browser. Use one of them.
 
 ## Use
 

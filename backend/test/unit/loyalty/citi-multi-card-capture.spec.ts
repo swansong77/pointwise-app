@@ -112,7 +112,7 @@ describe('OPP-CITI-TYP-002: Citi ThankYou multi-card capture, sequential aggrega
         accounts: [],
       })),
     };
-    const ctrl = new LoyaltyIngestController(ingest, auto, { verify: jest.fn(async () => userId) } as never, {} as never);
+    const ctrl = new LoyaltyIngestController(ingest, auto, { extension: jest.fn(async () => ({ userId, profileId: null })) } as never, {} as never);
 
     // Step 1: Capture only card ending in 4202 (2,415 pts) from switcher view
     const cap1: any = await ctrl.snapshot('Bearer pw_pat_ok', {
@@ -372,7 +372,7 @@ describe('OPP-CITI-TYP-002: Citi ThankYou multi-card capture, sequential aggrega
         accounts: [],
       })),
     };
-    const ctrl = new LoyaltyIngestController(ingest, auto, { verify: jest.fn(async () => userId) } as never, {} as never);
+    const ctrl = new LoyaltyIngestController(ingest, auto, { extension: jest.fn(async () => ({ userId, profileId: null })) } as never, {} as never);
 
     // 1. Live Citi snapshot even with NO dto.cards (server fallback parses both ThankYou & Available Miles!)
     const okRes: any = await ctrl.snapshot('Bearer pw_pat_ok', {

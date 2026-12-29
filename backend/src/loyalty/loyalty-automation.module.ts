@@ -1,6 +1,6 @@
 import { niceDay } from '../domain/dates';
 import { createHash } from 'crypto';
-import { Body, Controller, Delete, Get, Headers, HttpCode, Injectable, Module, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Injectable, Module, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors, BadRequestException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { ObservationOutcome } from '@prisma/client';
@@ -8,6 +8,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { AuthUser, CurrentUser, Public } from '../common/decorators';
 import { PrismaService } from '../common/prisma.service';
+import { ownMember, type ExtensionUser } from '../common/extension-token';
 import { TokensService } from '../ai/ai.controller';
 import { AUTOLOGIN_SCOPE, LoyaltyCredentialsService } from './loyalty-credentials.service';
 import { BenefitAuditModule, BenefitAuditService } from '../benefit-audit/benefit-audit.module';
@@ -142,21 +143,23 @@ export class LoyaltyIngestController {
   @Public()
   @Get('ingest/credential/:accountId')
   async autoLogin(@Headers('authorization') auth: string | undefined, @Param('accountId', ParseUUIDPipe) accountId: string) {
-    const token = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : undefined;
-    const userId = await this.tokens.verify(token, AUTOLOGIN_SCOPE);
-    if (!userId) throw new UnauthorizedException('An extension token with auto-login is required');
-    return this.credentials.use(userId, accountId, 'extension');
+    const who = await this.tokens.extension(auth, AUTOLOGIN_SCOPE);
+    if (!who) throw new UnauthorizedException('An extension token with auto-login is required');
+    if (who.profileId) {
+      const account = await this.auto.accountInHousehold(who.userId, accountId);
+      if (!account || !(await this.tokens.reach(who, account.profileId))) throw new NotFoundException('Account not found');
+    }
+    return this.credentials.use(who.userId, accountId, 'extension');
   }
 
   /**
    * Called by the browser extension with a `loyalty:ingest` token. The page text is parsed with the same rules as
    * emails and then discarded; only a hash and the observations are kept (source EXTENSION).
    */
-  private async extensionUser(auth: string | undefined): Promise<string> {
-    const token = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : undefined;
-    const userId = await this.tokens.verify(token, EXTENSION_SCOPE);
-    if (!userId) throw new UnauthorizedException('A valid PointWise extension token is required');
-    return userId;
+  private async extensionUser(auth: string | undefined): Promise<ExtensionUser> {
+    const who = await this.tokens.extension(auth, EXTENSION_SCOPE);
+    if (!who) throw new UnauthorizedException('A valid PointWise extension token is required');
+    return who;
   }
 
   /**
@@ -166,7 +169,8 @@ export class LoyaltyIngestController {
   @Public()
   @Get('ingest/context')
   async context(@Headers('authorization') auth: string | undefined) {
-    return this.auto.extensionContext(await this.extensionUser(auth));
+    const who = await this.extensionUser(auth);
+    return this.auto.extensionContext(who.userId, who.profileId);
   }
 
   /**
@@ -181,7 +185,9 @@ export class LoyaltyIngestController {
   @Post('ingest/snapshot')
   @HttpCode(200)
   async snapshot(@Headers('authorization') auth: string | undefined, @Body() dto: SnapshotDto) {
-    const userId = await this.extensionUser(auth);
+    const who = await this.extensionUser(auth);
+    const { userId } = who;
+    dto.householdMemberId = ownMember(who, dto.householdMemberId);
     // an account the extension chose (a custom program, or one of several): it must be this household's
     const target = dto.accountId ? await this.auto.accountInHousehold(userId, dto.accountId) : null;
     if (dto.accountId && !target) throw new BadRequestException('That account is not in your household. Reload the household in the extension.');

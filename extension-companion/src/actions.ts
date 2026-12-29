@@ -49,10 +49,11 @@ export interface ChromeApi {
   runtime: {
     sendMessage(m: unknown): Promise<{ started?: boolean; reason?: string } | undefined>;
     getURL(p: string): string;
+    getManifest(): { version: string };
   };
   tabs: {
     get(id: number): Promise<Tab>;
-    query(q: { active: boolean; currentWindow?: boolean; lastFocusedWindow?: boolean }): Promise<Tab[]>;
+    query(q: { active?: boolean; currentWindow?: boolean; lastFocusedWindow?: boolean }): Promise<Tab[]>;
     create(o: { url: string; active?: boolean }): Promise<Tab>;
     update(id: number, o: { url: string }): Promise<Tab>;
     onActivated: { addListener(f: () => void): void };
@@ -370,7 +371,7 @@ export type ApiResult<T> = { ok: true; body: T } | { ok: false; status: number; 
 
 async function answer<T>(r: Response): Promise<ApiResult<T>> {
   const body = (await r.json().catch(() => ({}))) as T & { message?: string | string[] };
-  if (r.status === 401) return { ok: false, status: 401, message: 'PointWise did not accept the token. Create a Companion token in Settings → Connections.' };
+  if (r.status === 401) return { ok: false, status: 401, message: 'PointWise no longer knows this browser. Ask the household owner for a new setup link (Settings, Connections).' };
   if (!r.ok) return { ok: false, status: r.status, message: (Array.isArray(body.message) ? body.message.join('; ') : body.message) ?? `PointWise answered ${r.status}.` };
   return { ok: true, body };
 }

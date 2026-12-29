@@ -67,6 +67,7 @@ model User {
   aiUsage              AiUsage[]
   aiPendingActions     AiPendingAction[]
   accessTokens         PersonalAccessToken[]
+  extensionSetups      ExtensionSetup[]
   subscription         Subscription?
   notifications        Notification[]
   notificationPrefs    NotificationPreference?
@@ -274,6 +275,8 @@ model Profile {
   household            Household?               @relation(fields: [householdId], references: [id], onDelete: SetNull)
   loginUser            User?                    @relation("ProfileLogin", fields: [loginUserId], references: [id], onDelete: SetNull)
   invites              MemberInvite[]
+  extensionTokens      PersonalAccessToken[]
+  extensionSetups      ExtensionSetup[]
   cashbackAccounts     UserCashbackAccount[]
   mailboxes            Mailbox[]
   cards                WalletCard[]
@@ -1557,7 +1560,28 @@ model PersonalAccessToken {
   expiresAt  DateTime?
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
+  /// limits an extension's token to one household member's cards, points and offers; null = the whole household
+  profileId  String?
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile    Profile?  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One-time link that connects a browser extension (docs/architecture/features/pointwise-companion.md). Only the SHA-256 of the code is stored.
+model ExtensionSetup {
+  id          String    @id @default(uuid())
+  userId      String
+  /// the member the browser is for; null = the whole household (the owner's own browser)
+  profileId   String?
+  /// made by the member from their own sign-in, not by the owner
+  selfService Boolean   @default(false)
+  codeHash    String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile     Profile?  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }

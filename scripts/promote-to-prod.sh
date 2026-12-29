@@ -143,7 +143,7 @@ fi
 
 # ── 5. deploy ───────────────────────────────────────────────────────────────────
 say "5/6 Deploying on the server (backup, build, restart, health checks; rolls back by itself on failure)"
-if ! rrun "${PW_PROMOTE_DEPLOY_CMD:-bash deploy/deploy.sh --no-pull$DEPLOY_OPTS}"; then
+if ! rrun "PW_COMMIT='$COMMIT' ${PW_PROMOTE_DEPLOY_CMD:-bash deploy/deploy.sh --no-pull$DEPLOY_OPTS}"; then
   die "The deploy did not come up healthy and went back to the previous containers (above). The files are $SHORT; to match the running version: bash scripts/promote-to-prod.sh --to $HOST --dir $DIR --ref ${OLD:-<previous commit>} --skip-checks (add --skip-migrate-check if the new database migrations already ran and the old code works with them)"
 fi
 rrun "printf '%s\n' '$COMMIT' > .pointwise-commit"

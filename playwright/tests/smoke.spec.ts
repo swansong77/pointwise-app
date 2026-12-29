@@ -5,7 +5,7 @@ import { freshUserWithCards } from './helpers';
 /** Critical-path smoke + accessibility checks (also run on a mobile viewport). */
 test.describe('Smoke & accessibility', () => {
   test('PW-SMK-01 public pages render and have no serious a11y violations', async ({ page }) => {
-    for (const path of ['/', '/login', '/signup', '/forgot-password', '/pricing', '/privacy', '/terms', '/support']) {
+    for (const path of ['/', '/login', '/signup', '/forgot-password', '/pricing', '/privacy', '/terms', '/support', '/extension']) {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
       const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');

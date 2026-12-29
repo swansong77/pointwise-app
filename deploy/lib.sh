@@ -15,6 +15,12 @@ die()  { printf '\033[1;31mfail\033[0m %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is required but was not found. $2"; }
 
 # docker compose against the production file and settings, from any folder
+# Which code is being built, for the admin page: given by promote-to-prod.sh, else read from the checkout, else what was deployed.
+if [ -z "${PW_COMMIT:-}" ] && [ -e "$PW_ROOT/.git" ]; then PW_COMMIT="$(git -C "$PW_ROOT" rev-parse HEAD 2>/dev/null || true)"; fi
+if [ -z "${PW_COMMIT:-}" ]; then PW_COMMIT="$(cat "$PW_ROOT/.pointwise-commit" 2>/dev/null || true)"; fi
+PW_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+export PW_COMMIT PW_BUILT_AT
+
 pw_compose() {
   docker compose \
     --project-directory "$PW_ROOT" \

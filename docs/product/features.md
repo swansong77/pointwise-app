@@ -79,7 +79,8 @@
 | Web app, desktop and phone | Available | |
 | Light and dark mode | Available | or match the device. Each browser remembers its own choice |
 | Installable phone app with notifications | Available | needs an HTTPS address |
-| Browser extension (PointWise Companion) | Preview | you build and load it yourself. It isn't in the browser stores |
+| Browser extension (PointWise Companion) | Preview | for Chrome and Edge on a computer. A link from your own server installs and connects it. It isn't in the browser stores |
+| A browser connected for one household member | Available | shows and changes only that member's cards, points and offers |
 | Stores near you | Preview | your server needs store locations; none are included |
 | Native iPhone and Android apps | Not planned | the web app installs on both |
 
@@ -87,6 +88,7 @@
 
 | Feature | Status | Notes |
 |---|---|---|
+| Version and build on the admin page | Available | |
 | One-command install and updates | Available | with a backup, health check and rollback |
 | Encrypted nightly backups | Available | |
 | Passkeys and two-step sign-in | Available | |

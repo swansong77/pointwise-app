@@ -6,6 +6,7 @@
  *  - Loyalty Sync extension (program auto-capture, Refresh workflow, due target refresh)
  * Guarded with optional chaining for Chrome, Edge, Firefox, and Safari Web Extensions.
  */
+import { setupLink } from './setup.js';
 import { joinFrames, pageTextScript as cardsTextScript, hostMatches, type IssuerInfo, type PageRead } from './cards-capture.js';
 import { buildOverlaySpec, companionTooltip, findMerchantForHost, injectCheckoutOverlayScript, type CompanionAdvice } from './checkout-advisor.js';
 import { bridgeMatches, parsePageRequest, senderAllowed, targetsToRefresh } from './common/bridge-protocol.js';
@@ -47,8 +48,9 @@ declare const chrome: {
     onStartup: { addListener(f: () => void): void };
     onInstalled: { addListener(f: () => void): void };
     getManifest(): { version: string };
+    getURL(p: string): string;
   };
-  tabs: { create(o: { url: string; active: boolean }): Promise<Tab>; get(id: number): Promise<Tab>; update(id: number, o: { active?: boolean; url?: string }): Promise<Tab>; remove(id: number): Promise<void>; onUpdated: { addListener(f: (id: number, info: { status?: string }, tab: Tab) => void): void } };
+  tabs: { query(q: { active?: boolean }): Promise<Tab[]>; create(o: { url: string; active: boolean }): Promise<Tab>; get(id: number): Promise<Tab>; update(id: number, o: { active?: boolean; url?: string }): Promise<Tab>; remove(id: number): Promise<void>; onUpdated: { addListener(f: (id: number, info: { status?: string }, tab: Tab) => void): void } };
   windows: { update(id: number, o: { focused: boolean }): Promise<unknown> };
   scripting: {
     executeScript<A extends unknown[], R>(o: { target: { tabId: number; allFrames?: boolean }; func: (...a: A) => R; args?: A }): Promise<Array<{ result?: Awaited<R> }>>;
@@ -115,7 +117,13 @@ async function syncBridge() {
   }
 }
 chrome.runtime.onStartup.addListener(() => void syncBridge());
-chrome.runtime.onInstalled.addListener(() => void syncBridge());
+chrome.runtime.onInstalled.addListener(() => {
+  void syncBridge();
+  // installed from a setup page that is still open: go straight to the one button that connects (an update stays quiet)
+  void Promise.all([chrome.tabs.query({}), chrome.storage.local.get(['token'])]).then(([tabs, saved]) => {
+    if (!saved.token && tabs.some((t) => setupLink(t.url))) return chrome.tabs.create({ url: chrome.runtime.getURL('connect.html'), active: true });
+  });
+});
 chrome.permissions.onAdded.addListener(() => void syncBridge());
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && ('servers' in changes || 'server' in changes)) void syncBridge();

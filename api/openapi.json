@@ -3464,6 +3464,25 @@
         ]
       }
     },
+    "/api/v1/admin/version": {
+      "get": {
+        "operationId": "AdminController_version",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/rotating-categories": {
       "post": {
         "operationId": "AdminController_rotating",
@@ -4076,16 +4095,7 @@
     "/api/v1/admin/jobs/{name}": {
       "post": {
         "operationId": "JobsController_enqueue",
-        "parameters": [
-          {
-            "name": "name",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "202": {
             "description": ""
@@ -4104,16 +4114,7 @@
     "/api/v1/admin/jobs/{name}/run": {
       "post": {
         "operationId": "JobsController_run",
-        "parameters": [
-          {
-            "name": "name",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "201": {
             "description": ""
@@ -15198,6 +15199,102 @@
         ]
       }
     },
+    "/api/v1/companion/setup-links": {
+      "post": {
+        "operationId": "CompanionController_setupLink",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "companion"
+        ]
+      }
+    },
+    "/api/v1/companion/my-setup-link": {
+      "post": {
+        "operationId": "CompanionController_mySetupLink",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "companion"
+        ]
+      }
+    },
+    "/api/v1/companion/setup/status": {
+      "post": {
+        "operationId": "CompanionController_setupStatus",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimSetupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "companion"
+        ]
+      }
+    },
+    "/api/v1/companion/setup/claim": {
+      "post": {
+        "operationId": "CompanionController_claim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimSetupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "companion"
+        ]
+      }
+    },
     "/api/v1/companion/recommend": {
       "get": {
         "operationId": "CompanionController_recommend",
@@ -20436,6 +20533,30 @@
             "type": "boolean"
           }
         }
+      },
+      "SetupLinkDto": {
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "description": "the household member the browser is for: it then sees and changes only their cards, points and offers. Left out: the whole household"
+          }
+        }
+      },
+      "ClaimSetupDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "browser": {
+            "type": "string",
+            "example": "Chrome on Windows"
+          }
+        },
+        "required": [
+          "code"
+        ]
       }
     }
   }

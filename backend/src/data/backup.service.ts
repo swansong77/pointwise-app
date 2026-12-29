@@ -1,3 +1,4 @@
+import { appVersion } from '../common/version';
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync, chmodSync } from 'fs';
@@ -83,7 +84,7 @@ export class BackupService {
   }
 
   appVersion(): string {
-    return process.env.APP_VERSION ?? '0.1.0';
+    return appVersion();
   }
 
   // ───────────── files

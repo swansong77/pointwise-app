@@ -32,7 +32,7 @@ describe('CompanionService (PointWise Companion API)', () => {
     };
 
     const svc = new CompanionService(prisma as never, recommendations as never, cashback as never);
-    const res = await svc.recommendForHost('u-1', 'https://www.amazon.com/checkout', 10_000);
+    const res = await svc.recommendForHost({ userId: 'u-1', profileId: null }, 'https://www.amazon.com/checkout', 10_000);
 
     expect(res).toMatchObject({
       matched: true,
@@ -46,7 +46,7 @@ describe('CompanionService (PointWise Companion API)', () => {
   it('returns { matched: false } for non-merchant domains without error', async () => {
     const prisma = { merchant: { findFirst: jest.fn().mockResolvedValue(null) } };
     const svc = new CompanionService(prisma as never, {} as never, {} as never);
-    expect(await svc.recommendForHost('u-1', 'example.org')).toEqual({ matched: false, merchant: null });
+    expect(await svc.recommendForHost({ userId: 'u-1', profileId: null }, 'example.org')).toEqual({ matched: false, merchant: null });
   });
 });
 

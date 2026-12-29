@@ -185,7 +185,10 @@ services:
       retries: 20
 
   backend:
-    build: { context: ./backend, target: runtime }
+    build:
+      context: ./backend
+      target: runtime
+      args: { PW_COMMIT: "${PW_COMMIT:-}", PW_BUILT_AT: "${PW_BUILT_AT:-}" }
     image: ${PW_BACKEND_IMAGE:-pointwise/backend:prod}
     restart: unless-stopped
     logging: *logging
@@ -296,6 +299,7 @@ services:
   frontend:
     build:
       context: ./frontend
+      additional_contexts: { companion: ./extension-companion }
       args:
         API_INTERNAL_URL: http://backend:4000
     image: ${PW_FRONTEND_IMAGE:-pointwise/frontend:prod}

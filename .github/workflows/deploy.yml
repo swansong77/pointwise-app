@@ -120,6 +120,8 @@ jobs:
         with:
           context: ./backend
           target: runtime
+          build-args: |
+            PW_COMMIT=${{ needs.plan.outputs.sha }}
           push: true
           tags: ghcr.io/${{ needs.plan.outputs.owner }}/pointwise-backend:${{ needs.plan.outputs.tag }}
           cache-from: type=gha,scope=backend
@@ -127,6 +129,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ./frontend
+          build-contexts: companion=./extension-companion
           build-args: API_INTERNAL_URL=http://backend:4000
           push: true
           tags: ghcr.io/${{ needs.plan.outputs.owner }}/pointwise-frontend:${{ needs.plan.outputs.tag }}

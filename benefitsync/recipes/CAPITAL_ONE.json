@@ -4,7 +4,8 @@
   "service": "benefitsync",
   "name": "Capital One",
   "hosts": [
-    "capitalone.com"
+    "capitalone.com",
+    "capitaloneoffers.com"
   ],
   "defaultEngine": "LOCAL",
   "verified": false,
@@ -53,7 +54,7 @@
     },
     {
       "name": "offers",
-      "url": "https://myaccounts.capitalone.com/offers",
+      "url": "https://capitaloneoffers.com/feed",
       "record": "OFFER",
       "optional": true,
       "constants": {

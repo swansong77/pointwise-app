@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { actionable, approveSummary, centsText, decisionPhrase, describeRule, dollarsToCents, progressLine, RULE_EXAMPLES, scoreTone, syncFinished } from '@/lib/offer-automation';
 import { checkPage, hostMatches, issuerForHost, joinFrames, lastDigits, normalizeServer, pageAddScript, pageTextScript, sha256Hex, statementLinksScript, tokenLooksValid, trimText } from '../../extension-offers/src/capture';
-import { pageAddScript as companionAdd } from '../../extension-companion/src/cards-capture';
-import { addSummary, forCard, groupOffers, offersRead } from '../../extension-companion/src/view-model';
+import { pageAddScript as companionAdd, pageTextScript as companionText } from '../../extension-companion/src/cards-capture';
+import { addSummary, forCard, groupOffers, maskedOfferLines, offersRead } from '../../extension-companion/src/view-model';
 import { ISSUERS } from '../../extension-offers/src/issuers.generated';
 
 describe('offer automation helpers', () => {
@@ -238,6 +238,25 @@ describe('adding offers from PointWise Companion', () => {
     expect(companionAdd([{ ...req('Hilton'), cardLastFour: '71005' }])[0]).toMatchObject({ outcome: 'FAILURE', message: 'Switch to card \u202671005 before adding this offer.' });
     expect(presses).toBe(0);
     expect(companionAdd([{ ...req('Hilton'), cardLastFour: '31009' }])[0].outcome).toBe('SUCCESS');
+  });
+
+  it('shows an offers page\'s layout without digits, balances or greetings', () => {
+    const page = ['Welcome back, Sam', 'Venture X ending in 1234', 'Available balance', '$5,432.10', 'Search', 'Example Outfitters', 'Up to 8X miles', 'Get this deal', 'Help'].join('\n');
+    const out = maskedOfferLines(page);
+    expect(out).toEqual(expect.arrayContaining(['Example Outfitters', 'Up to #X miles', 'Get this deal']));
+    expect(out.join(' ')).not.toMatch(/\d|Sam|1234|balance/i);
+  });
+
+  it('reads a store that is only a logo on Capital One\'s offers site, and no pictures elsewhere', () => {
+    document.body.innerHTML = '<div><img alt="Example Outfitters logo"><span>Up to 8X miles</span></div><img alt=""><img alt="x">';
+    expect(companionText().text).toBe('Up to 8X miles');
+    const real = window.location;
+    Object.defineProperty(window, 'location', { configurable: true, value: { hostname: 'capitaloneoffers.com', pathname: '/feed' } });
+    try {
+      expect(companionText().text).toBe('Example Outfitters\nUp to 8X miles');
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: real });
+    }
   });
 
   it('shows the chosen card\'s offers, and says when the page names no card', () => {

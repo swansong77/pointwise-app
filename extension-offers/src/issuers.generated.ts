@@ -63,14 +63,15 @@ export const ISSUERS: IssuerInfo[] = [
     "name": "Capital One",
     "category": "BANK",
     "domains": [
-      "capitalone.com"
+      "capitalone.com",
+      "capitaloneoffers.com"
     ],
     "aliases": [
       "CapOne",
       "Capital One Bank"
     ],
     "creditsUrl": "https://myaccounts.capitalone.com/accountSummary",
-    "offersUrl": "https://myaccounts.capitalone.com/offers",
+    "offersUrl": "https://capitaloneoffers.com/feed",
     "statementsUrl": "https://myaccounts.capitalone.com/accountSummary",
     "termsNote": "Capital One's website terms had no bot clause when last read; offers-specific terms were not checked. Turning this on is your decision, for your own account.",
     "scripted": false,

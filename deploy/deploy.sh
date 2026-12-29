@@ -284,6 +284,10 @@ fi
 pw_compose up -d --remove-orphans || rollback
 wait_healthy backend 300 || rollback
 wait_healthy frontend 180 || rollback
+if ! caddy_settings_current; then
+  say "The web server's settings changed: starting it again"
+  pw_compose up -d --no-deps --force-recreate caddy || rollback
+fi
 wait_healthy caddy 60 || rollback
 wait_healthy loyaltysync 180 || warn "LoyaltySync is not healthy. See: docker compose -p $COMPOSE_PROJECT_NAME logs loyaltysync"
 wait_healthy benefitsync 180 || warn "BenefitSync is not healthy. See: docker compose -p $COMPOSE_PROJECT_NAME logs benefitsync"

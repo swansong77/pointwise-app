@@ -326,6 +326,6 @@ Format: Context · Options · Decision · Consequences · Status. Evidence and i
   3. A member may make a link for themselves only while the owner lets them edit their own cards and points. When the owner takes that back, the browser stops at once.
   4. A token renews with use and ends after 90 days without it.
   5. Without a link, the extension can look for servers on the home network, on request only. Servers answer extensions and nobody else.
-- **Not chosen.** The Chrome Web Store would make this a single click and update by itself. It costs a one-time fee and a review of each version, and belongs to whoever publishes it. The connecting part works the same with a copy from a store, so this stays open.
+- **Not chosen.** The Chrome Web Store would make this a single click and update by itself. It costs a one-time fee and a review of each version, and belongs to whoever publishes it. The connecting part works the same with a copy from a store, so this can still be done later. Decided on 2026-12-29: not for now.
 - **Consequences.** Browsers still ask for Developer mode, and updates need the file once more.
 - **Status:** accepted (2026-12-29).

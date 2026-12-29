@@ -91,7 +91,7 @@ function choose(saved: Saved) {
     const ctl = (search = new AbortController());
     say('');
     find.textContent = 'Stop Looking';
-    $('finding').textContent = 'Looking for PointWise on your network…';
+    $('finding').textContent = 'Looking for PointWise on your network. This takes about 15 seconds…';
     $('looking').hidden = false;
     list([]);
     void (async () => {

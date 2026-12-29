@@ -44,7 +44,7 @@ import { analyzeRewardsExtraction, maskedRewardLines, checkCapture } from './loy
 import { MERCHANTS } from './merchants.generated.js';
 import { newVersion, setupLink } from './setup.js';
 import { PROGRAMS } from './programs.generated.js';
-import { addSummary, ago, counted, detectSiteContext, forCard, groupOffers, isRecommended, offersRead, offerTerms, type OpenOffer } from './view-model.js';
+import { addSummary, ago, counted, detectSiteContext, forCard, groupOffers, isRecommended, maskedOfferLines, offersRead, offerTerms, type OpenOffer } from './view-model.js';
 
 type View = 'site' | 'cards' | 'loyalty' | 'activity' | 'settings';
 
@@ -226,6 +226,7 @@ async function renderSiteView() {
           <button id="read-credits" type="button" class="secondary">Read Benefit Credits</button>
         </div>
         <div id="offer-list" class="stack"></div>
+        <div id="offer-layout"></div>
       </div>`;
     root.innerHTML = ctx.preferLoyalty ? `${loyaltyCard}${issuerCard}` : `${issuerCard}${loyaltyCard}`;
     root.querySelector('#cap-loyalty')?.addEventListener('click', () => { if (linkedProg) void runLoyaltyCapture(linkedProg.code, progAcct?.accountId); });
@@ -327,6 +328,15 @@ async function runReadBank(issuer: IssuerInfo, kind: 'offers' | 'credits', walle
     void chromeApi().storage.local.set({ cardFor: savedState.cardFor });
   }
   await renderSiteView();
+  showLayout(text);
+}
+
+/** Offers missed? The page's layout, without a single digit, to send along. */
+function showLayout(text: string) {
+  const box = document.getElementById('offer-layout');
+  if (!box) return;
+  const lines = maskedOfferLines(text);
+  box.innerHTML = `<details><summary>Offers missing? Page layout (digits hidden)</summary><pre class="layout">${esc([`${text.length} characters read`, ...(lines.length ? lines : ['no reward lines'])].join('\n'))}</pre></details>`;
 }
 
 /** The card the member chose for this bank, or their only one there. */

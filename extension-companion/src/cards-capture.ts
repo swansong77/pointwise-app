@@ -98,6 +98,8 @@ export function pageTextScript(): PageRead {
   const nl = () => {
     if (parts.length && parts[parts.length - 1] !== '\n') parts.push('\n');
   };
+  // Capital One's offers show the store as a logo only: its description is the name. Elsewhere pictures say nothing new.
+  const logos = /(^|\.)capitaloneoffers\.com$/i.test(location.hostname);
   const walk = (node: Node, folded: boolean): void => {
     if (node.nodeType === Node.TEXT_NODE) {
       const t = node.nodeValue ?? '';
@@ -107,6 +109,15 @@ export function pageTextScript(): PageRead {
     if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
     const el = node as Element;
     if (node.nodeType === Node.ELEMENT_NODE) {
+      if (logos && el.tagName === 'IMG') {
+        const name = (el.getAttribute('alt') ?? '').replace(/\s+/g, ' ').replace(/\s*\b(?:merchant |brand |company )?(?:logo|image|icon)\b\s*$/i, '').trim();
+        if (name.length >= 2 && name.length <= 60) {
+          nl();
+          parts.push(name);
+          nl();
+        }
+        return;
+      }
       if (SKIP.has(el.tagName.toUpperCase()) || el.getAttribute('type') === 'password' || (el as HTMLElement).isContentEditable) return;
       // an account picker shows the chosen card: read that option's label, never the other options
       if (el.tagName.toUpperCase() === 'SELECT') {

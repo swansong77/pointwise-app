@@ -2,6 +2,16 @@
 
 What changed for people who use or run PointWise. A server follows the `main` branch, and **Unreleased**, when it is there, is what `main` has gained since the last numbered release. The admin page shows which version a server runs.
 
+## 2.2.1 (2026-12-29)
+
+### Added
+- After reading an offers page, PointWise Companion can show how the page is laid out, with every digit hidden, for when offers are missing.
+
+### Fixed
+- Capital One's offers are read from its own offers site, capitaloneoffers.com. PointWise Companion didn't know that site.
+- PointWise Companion finds a server on another computer every time. It missed it in some searches.
+- An update also restarts the web server when its settings changed. It used to keep the old ones, and the next certificate renewal would have failed.
+
 ## 2.2.0 (2026-12-29)
 
 ### Added

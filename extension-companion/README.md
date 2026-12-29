@@ -20,7 +20,7 @@ The other computer must be able to open the PointWise address: on the home netwo
 
 For your own computer, or to change the server: open the extension's **Settings** tab and press **Find Servers on My Network**. This page also opens by itself after installing.
 
-1. The extension looks for PointWise on the home network and lists what it finds. That takes about ten seconds. Pick yours, or type its address instead.
+1. The extension looks for PointWise on the home network and lists what it finds. That takes about 15 seconds. Pick yours, or type its address instead.
 2. Press **Continue**, choose **Allow**, sign in to PointWise if it asks, and press **Connect This Browser**.
 
 Pick only a server you know, because you sign in there next. A server that is reached only through Tailscale or the internet can't be found this way, so type its address. If the list says that this computer can't open the address, sign in to Tailscale on it first.
@@ -63,9 +63,11 @@ To update, build again and press the reload arrow on the extension's card. This 
 | Bank | Adding |
 |---|---|
 | American Express, Citi, Bank of America, Wells Fargo, U.S. Bank | by the extension, for the offers you ticked |
-| Chase, Capital One | by you. The extension reads the list but presses nothing. Add an offer on the bank's page, read again, and PointWise marks it |
+| Chase, Capital One (`capitaloneoffers.com`) | by you. The extension reads the list but presses nothing. Add an offer on the bank's page, read again, and PointWise marks it |
 
 The extension reads and adds from the **whole page**, not only what is on your screen. It can't see what the bank hasn't loaded yet. If the list grows as you scroll, or has a **View all** or **Load more** button, use that first. Offers behind another tab need that tab open. If the bank changes its page, adding may stop working until the extension is updated.
+
+**Offers missing?** After reading, open **Offers missing? Page layout** below the list. It shows how the page writes its offers, with every digit hidden, so you can add it to a bug report.
 
 ## When a capture finds nothing
 

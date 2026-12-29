@@ -49,7 +49,11 @@
 # http://192.168.1.x and any other plain-http request: to the one https address (sign-in only works there)
 http:// {
 	# the browser extension looks for PointWise on the home network (frontend/src/lib/discover.ts): it is told the https address
-	handle /discover {
+	@search {
+		method POST
+		path /discover
+	}
+	handle @search {
 		reverse_proxy frontend:3000
 	}
 	handle {

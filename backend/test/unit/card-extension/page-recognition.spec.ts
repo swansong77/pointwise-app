@@ -1,3 +1,4 @@
+import { issuerForHost } from "../../../src/domain/issuer-catalog";
 import { parseCreditPage, usedFromTracker } from "../../../src/domain/benefit-tracker";
 import { statementDigits } from "../../../src/domain/email-alerts";
 import { parseOfferPage, isBankBanner } from "../../../src/domain/offer-page";
@@ -163,6 +164,26 @@ describe("other banks' offers and credits pages (public wording; not checked aga
     expect(isBankBanner("Create & Manage Virtual Cards", "Earn up to $1,500")).toBe(true);
     expect(isBankBanner("Back to top", "Back to top: Etsy8% cash back")).toBe(true);
     expect([isBankBanner("Walmart", "Walmart: $5 Back"), isBankBanner("Best Buy", "Best Buy: 10% back"), isBankBanner("Bonus Books", "Bonus Books: 5% back")]).toEqual([false, false, false]);
+  });
+
+  it("Capital One's own offers site: rates in miles, plain miles, and stores that are only a logo", () => {
+    const page = ["Capital One Offers", "Search", "Example Outfitters", "Up to 8X miles", "Get this deal", "Example Hotels", "5,000 miles", "Up to 12% back", "Example Flowers", "Shop online", "Example Shoes", "3.5X miles", "Exclusions apply"].join("\n");
+    const read = (offersPage: boolean) => parseOfferPage(page, { issuerCode: "CAPITAL_ONE", now: NOW, offersPage }).offers.map((o) => [o.merchantText, o.offerType, o.points, o.percent, o.terms]);
+    expect(read(true)).toEqual([
+      ["Example Outfitters", "POINTS_BONUS", null, null, "Up to 8X miles"],
+      ["Example Hotels", "POINTS_BONUS", 5000, null, "5,000 miles"],
+      ["Example Flowers", "CASHBACK_PERCENT", null, 12, "Up to 12% back"],
+      ["Example Shoes", "POINTS_BONUS", null, null, "3.5X miles"],
+    ]);
+    // elsewhere a bare number of miles is a banner
+    expect(read(false).map((o) => o[0])).not.toContain("Example Hotels");
+  });
+
+  it("Capital One's offers site belongs to Capital One, and is its offers page", () => {
+    expect(issuerForHost("capitaloneoffers.com")?.code).toBe("CAPITAL_ONE");
+    expect(issuerForHost("notcapitaloneoffers.com")).toBeUndefined();
+    expect(issuerForHost("capitaloneoffers.com")?.offersUrl).toBe("https://capitaloneoffers.com/feed");
+    expect(issuerForHost("capitaloneoffers.com")?.scripted).toBe(false);
   });
 
   it("Citi: a list of several hundred is read to the end", () => {

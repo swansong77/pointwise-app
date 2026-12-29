@@ -63,9 +63,32 @@ describe('searching the home network', () => {
   });
   it('stops when told to', async () => {
     const stop = new AbortController();
-    let knocks = 0;
-    const list = await findServers([], placesAround(['192.168.7.20', '10.0.0.2']), { fetchFn: network({}), stop: stop.signal, knockFn: async () => { if (++knocks === 5) stop.abort(); return false; } });
-    expect(list).toEqual([]);
-    expect(knocks).toBeLessThanOrEqual(128);
+    const f = network({});
+    const run = findServers([], placesAround(['192.168.7.20', '10.0.0.2']), { fetchFn: f, stop: stop.signal, knockFn: () => new Promise(() => undefined) });
+    setTimeout(() => stop.abort(), 10);
+    expect(await run).toEqual([]); // at once, not when the last knock gives up
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('asks a few at a time, and gives up when too many stay silent: each blocks a slot of the whole browser', async () => {
+    let clock = 0;
+    let open = 0;
+    let most = 0;
+    let asked = 0;
+    const silent = (async () => {
+      asked++;
+      most = Math.max(most, ++open);
+      await Promise.resolve();
+      clock += 1000;
+      open--;
+      throw new TypeError('timed out');
+    }) as unknown as typeof fetch;
+    await findServers([], placesAround(['192.168.7.20', '10.0.0.2']), { fetchFn: silent, knockFn: async () => true, now: () => clock });
+    expect(most).toBeLessThanOrEqual(24);
+    expect(asked).toBeLessThan(230);
+  });
+  it('waits longer for a knock than Chrome holds it back', async () => {
+    const waits = new Set<number>();
+    await findServers([], placesAround(['192.168.7.20']), { fetchFn: network({}), knockFn: async (_, ms) => { waits.add(ms); return false; } });
+    expect(Math.min(...waits)).toBeGreaterThan(6000);
   });
 });

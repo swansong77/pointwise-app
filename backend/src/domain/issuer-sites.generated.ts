@@ -117,10 +117,11 @@ export const ISSUER_SITES: IssuerSite[] = [
     "code": "CAPITAL_ONE",
     "name": "Capital One",
     "hosts": [
-      "capitalone.com"
+      "capitalone.com",
+      "capitaloneoffers.com"
     ],
     "creditsUrl": "https://myaccounts.capitalone.com/accountSummary",
-    "offersUrl": "https://myaccounts.capitalone.com/offers",
+    "offersUrl": "https://capitaloneoffers.com/feed",
     "termsNote": "Capital One's website terms had no bot clause when last read; offers-specific terms were not checked. Turning this on is your decision, for your own account.",
     "prohibited": false,
     "method": "manual"

@@ -42,8 +42,8 @@ A link from a stranger could try to connect a browser to a stranger's server. Th
 `connect.html` opens by itself after installing, and from the Settings tab. Without a setup page in another tab, it lets the person pick a server or type an address (`src/find.ts`, `src/connect.ts`). It searches only when the button is pressed.
 
 1. **Where.** The browser's own list for calls (WebRTC, nothing is sent) gives the computer's addresses. For each home network that means 254 addresses, on port 80. Docker's and Tailscale's ranges are left out. PointWise pages that are open, and this computer, are asked first.
-2. **A knock.** A WebSocket is tried at each address, 128 at a time, to see whether anything reacts. Ordinary requests must not be used here. In Chrome 159, an unanswered request keeps its slot for about half a minute after it was cancelled, and with all 256 taken, no tab loads anything. WebSockets have slots of their own. With them, two networks took 8 seconds and other requests stayed under 15 ms.
-3. **The question.** Only those that reacted are asked `POST /discover`. The web app answers with its address (`NEXTAUTH_URL`), and only when the asker is a browser extension. A web page gets a 404, so no website can find out that PointWise runs in someone's home. It is a POST because browsers always name the asker on those, but not on a GET from an extension that may already open the server.
+2. **A knock.** A WebSocket is tried at every address of a network at once, to see whether anything reacts. Ordinary requests must not be used here. In Chrome 159, an unanswered request keeps its slot for about half a minute after it was cancelled, and with all 256 taken, no tab loads anything. WebSockets have slots of their own. After about 16 failures Chrome holds each new WebSocket back for 1 to 5 seconds, so a knock waits 7 seconds. A shorter wait misses servers.
+3. **The question.** Those that reacted are asked `POST /discover`, 24 at a time, for a second each. It stops after 200 without an answer. The web app answers with its address (`NEXTAUTH_URL`), and only when the asker is a browser extension. A web page gets a 404, so no website can find out that PointWise runs in someone's home. It is a POST because browsers always name the asker on those, but not on a GET from an extension that may already open the server.
 4. **Can it be opened?** The extension asks the address it was given as well, and says when this computer can't reach it.
 5. **Connecting.** `/extension/new` needs a sign-in. The owner chooses whose browser it is, and a member gets their own. It makes a one-time code as above, and the waiting extension takes it from that tab, for the chosen server only.
 
@@ -69,6 +69,8 @@ Some pages show a balance without a label, such as "12,345 miles" alone. A progr
 6. It looks again after about one and four seconds. An offer whose Add button is still there counts as not added. The results go to `POST /offer-automation/extension/enroll-results`.
 
 A later reading can correct this. If the page tells added offers apart and still lists one as not added, it becomes available again. An added offer that is missing from a page read in the browser stays added, because the page may show one tab only.
+
+Capital One's offers are on a site of their own, `capitaloneoffers.com`. There a store may be a logo only, so the picture's description is read as its name, on that site alone. Rates such as "Up to 8X miles" are kept as text, because they aren't a number of miles. This was built from public descriptions, not from a capture.
 
 **Checked on real pages:** reading, for American Express, Chase and Citi. Pressing has only been tested on copies made for the tests.
 

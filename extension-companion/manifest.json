@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PointWise Companion",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Shopping Advisor, Best Card, Offer Enrollment, Cashback Portals, Statements, Benefit Credits & Loyalty Sync in one privacy-first extension.",
   "action": {
     "default_popup": "popup.html",

@@ -50,6 +50,8 @@ const TERMS = [
   /\b(spend|earn|get|receive|save|enjoy)\b[^.]*?(\$\s?\d|\d+(?:\.\d+)?\s*%|\d[\d,]*\s*(?:bonus\s+)?(?:points|miles|pts)\b)/i,
   /\d+(?:\.\d+)?\s*%\s*(?:back|cash ?back|off)\b/i,
   /\$\s?\d[\d,]*(?:\.\d{2})?\s*(?:back|off|cash ?back|statement credit)\b/i,
+  // Capital One: "Up to 8X miles", "5,000 miles"
+  /^(?:up to\s+)?(?:\d{1,3}(?:\.\d+)?\s*x|\d[\d,]*)\s*(?:bonus\s+)?(?:points|pts|miles)(?:\s+back)?$/i,
 ];
 const isTerms = (l: string) => TERMS.some((r) => r.test(l));
 /** the bank's own products, not a merchant offer */
@@ -93,7 +95,7 @@ interface Group {
   section: string | null;
 }
 
-export function parseOfferPage(text: string, opts: { issuerCode?: string | null; hints?: PageHints; now?: Date; max?: number } = {}): { offers: PageOffer[]; diagnostics: OfferDiagnostics } {
+export function parseOfferPage(text: string, opts: { issuerCode?: string | null; hints?: PageHints; now?: Date; max?: number; offersPage?: boolean } = {}): { offers: PageOffer[]; diagnostics: OfferDiagnostics } {
   const hints = opts.hints ?? pageHintsFor(opts.issuerCode);
   const now = opts.now ?? new Date();
   const max = opts.max ?? 1000; // Citi lists several hundred
@@ -142,7 +144,7 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
     const parsed = terms.length ? parseOfferLine(`X: ${termsText}`) : null;
     const reward = !!parsed && !parsed.issues.includes('reward not found');
     const productish = PRODUCT.test(all);
-    const pointsBanner = reward && parsed!.offerType === 'POINTS_BONUS' && parsed!.minSpendCents == null && POINTS_ONLY.test(termsText);
+    const pointsBanner = reward && parsed!.offerType === 'POINTS_BONUS' && parsed!.points != null && parsed!.minSpendCents == null && !opts.offersPage && POINTS_ONLY.test(termsText);
     if (!merchant || merchant.length < 2 || NOT_A_STORE.test(merchant)) {
       if (terms.length) unread.push(...terms.map((t) => maskLine(t).slice(0, 100)));
       return;

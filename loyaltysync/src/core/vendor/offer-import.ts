@@ -105,6 +105,8 @@ export function parseOfferLine(line: string): ParsedOffer | null {
   const pct = /(\d{1,3}(?:\.\d+)?)\s*%/.exec(terms);
   const cap = /(?:up to(?: a total of)?|max(?:imum)?|capped at|total of)\s*\$\s?([\d,]+(?:\.\d{2})?)/i.exec(terms);
   const pts = /([\d,]+)\s*(?:bonus\s+)?(?:points|pts|miles)\b/i.exec(terms);
+  // "up to 8X miles": a rate, not a number of miles
+  const rate = /\b\d{1,3}(?:\.\d+)?\s*x\s*(?:bonus\s+)?(?:points|pts|miles)\b/i.test(terms);
   const flat = /(?:get|earn|receive|save|credit(?:ed)?)\D{0,12}\$\s?([\d,]+(?:\.\d{2})?)(?!\s*\+)/i.exec(terms) ?? /\$\s?([\d,]+(?:\.\d{2})?)\s*(?:back|credit|off|cash ?back|statement credit)/i.exec(terms);
 
   let offerType: OfferTypeKind = 'STATEMENT_CREDIT';
@@ -117,6 +119,8 @@ export function parseOfferLine(line: string): ParsedOffer | null {
     percent = Number(pct[1]);
     maxReward = cap ? money(cap[1]) : null;
     valueCents = maxReward ?? 0;
+  } else if (rate) {
+    offerType = 'POINTS_BONUS';
   } else if (pts) {
     offerType = 'POINTS_BONUS';
     points = Number(pts[1].replace(/,/g, ''));
@@ -126,9 +130,9 @@ export function parseOfferLine(line: string): ParsedOffer | null {
   }
   if (/\bcoupon|promo code\b/i.test(raw)) offerType = 'COUPON';
   if (!merchant) issues.push('merchant not found');
-  if (!pct && !pts && !flat) issues.push('reward not found');
+  if (!pct && !pts && !flat && !rate) issues.push('reward not found');
   if (!endsAt) issues.push('no expiry date');
-  if (!merchant || (!pct && !pts && !flat)) return issues.length ? { merchantText: merchant, offerType, valueCents, percent, maxRewardCents: maxReward, points, minSpendCents: minSpend ? money(minSpend[1]) : null, endsAt, raw, issues } : null;
+  if (!merchant || (!pct && !pts && !flat && !rate)) return issues.length ? { merchantText: merchant, offerType, valueCents, percent, maxRewardCents: maxReward, points, minSpendCents: minSpend ? money(minSpend[1]) : null, endsAt, raw, issues } : null;
   return { merchantText: merchant, offerType, valueCents, percent, maxRewardCents: maxReward, points, minSpendCents: minSpend ? money(minSpend[1]) : null, endsAt, raw, issues };
 }
 

@@ -2,11 +2,12 @@
  * Looks for PointWise on the home network, only when the person presses the button. A browser extension can't listen for
  * announcements, so it goes through every address of the network the computer is on (254 of them), in two steps:
  *
- *  1. A knock: does anything react there? This uses a WebSocket on purpose. Most addresses have no device, and Chrome keeps the
- *     slot of an unanswered request for half a minute even after it was cancelled. With ordinary requests all 256 slots fill up
- *     and the whole browser stops loading pages (measured in Chrome 159). WebSockets have slots of their own.
- *  2. The few that reacted are asked for /discover. A PointWise answers extensions there with its address; a web page would be
- *     told nothing.
+ *  1. A knock at the whole network at once: does anything react? This uses a WebSocket on purpose. Most addresses have no
+ *     device, and Chrome keeps the slot of an unanswered request for half a minute even after it was cancelled. With ordinary
+ *     requests all 256 slots fill up and the whole browser stops loading pages (measured in Chrome 159). WebSockets have
+ *     slots of their own. After some failures Chrome holds each new one back for 1 to 5 seconds, so a knock waits longer.
+ *  2. Those that reacted are asked for /discover, a few at a time. (An address without a device may "react" with a quick
+ *     failure.) A PointWise answers extensions there with its address; a web page would be told nothing.
  *
  * Pure, apart from the functions passed in.
  */
@@ -108,35 +109,64 @@ export interface FindOptions {
   onFound?: (list: FoundServer[]) => void;
   progress?: (done: number, all: number) => void;
   stop?: AbortSignal;
+  /** for the tests */
+  now?: () => number;
 }
 
-const KNOCKS_AT_ONCE = 128;
-const KNOCK_MS = 1500;
-const ANSWER_MS = 5000;
+/** One network: Chrome allows 255 WebSockets that are still connecting. */
+const KNOCKS_AT_ONCE = 254;
+/** Chrome's longest delay (5 s) and time for the answer. */
+const KNOCK_MS = 7000;
+/** A server on the home network answers within 50 ms. */
+const ANSWER_MS = 1000;
+/** Its real address may be further away (Tailscale). */
+const OPEN_MS = 5000;
+const ASK_AT_ONCE = 24;
+/** A stop for a network where everything reacts and nothing answers: each silence may hold one of the browser's 256 slots. */
+const MAX_SILENT = 200;
 
 /** Reports servers as they turn up, and checks that this computer can open the address each one gives. */
 export async function findServers(nearby: string[], around: string[], o: FindOptions = {}): Promise<FoundServer[]> {
-  const { fetchFn = fetch, knockFn = knock, stop } = o;
+  const { fetchFn = fetch, knockFn = knock, stop, now = () => performance.now() } = o;
   const found = new Map<string, FoundServer>();
-  const ask = async (at: string) => {
-    const a = await askOne(at, fetchFn, ANSWER_MS, stop);
+  let silent = 0;
+  const ask = async (at: string, ms = ANSWER_MS) => {
+    const t = now();
+    const a = await askOne(at, fetchFn, ms, stop);
+    if (!a && now() - t >= ms) silent++;
     if (!a || found.has(a.address)) return;
     const f: FoundServer = { address: a.address, at, opens: a.address === at };
     found.set(a.address, f);
-    if (!f.opens) f.opens = (await askOne(a.address, fetchFn, ANSWER_MS, stop))?.address === a.address;
+    if (!f.opens) f.opens = (await askOne(a.address, fetchFn, OPEN_MS, stop))?.address === a.address;
     if (!stop?.aborted) o.onFound?.([...found.values()]);
   };
-  const asked: Array<Promise<void>> = nearby.map(ask);
-  let next = 0;
-  let done = 0;
-  const knocker = async () => {
-    while (next < around.length && !stop?.aborted) {
-      const place = around[next++];
-      if (await knockFn(place, KNOCK_MS)) asked.push(ask(place));
-      o.progress?.(++done, around.length);
+  const queue: string[] = [];
+  let asking = 0;
+  let idle: (() => void) | null = null;
+  const pump = () => {
+    while (asking < ASK_AT_ONCE && queue.length && silent < MAX_SILENT && !stop?.aborted) {
+      asking++;
+      void ask(queue.shift()!).finally(() => {
+        asking--;
+        pump();
+      });
     }
+    if (!asking) idle?.();
   };
-  await Promise.all(Array.from({ length: Math.min(KNOCKS_AT_ONCE, around.length) }, knocker));
-  await Promise.all(asked);
+  let done = 0;
+  const first = Promise.all(nearby.map((at) => ask(at, OPEN_MS)));
+  for (let i = 0; i < around.length && !stop?.aborted; i += KNOCKS_AT_ONCE) {
+    const knocks = around.slice(i, i + KNOCKS_AT_ONCE).map(async (place) => {
+      if (await knockFn(place, KNOCK_MS)) {
+        queue.push(place);
+        pump();
+      }
+      o.progress?.(++done, around.length);
+    });
+    // Stop doesn't wait for the last knocks
+    await Promise.race([Promise.all(knocks), new Promise((r) => stop?.addEventListener('abort', r, { once: true }))]);
+  }
+  await first;
+  if (asking && !stop?.aborted) await new Promise<void>((r) => { idle = r; pump(); });
   return [...found.values()];
 }

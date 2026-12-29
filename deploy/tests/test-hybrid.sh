@@ -108,11 +108,23 @@ if docker run -d --name "$CT" --network "$NET" -p 127.0.0.1::80 -p 127.0.0.1::44
   check "http://192.168.1.20 is redirected to the https name, keeping the path" '[ "$R" = "308 https://$NAME/login?x=1" ]'
   CERT="$(echo | openssl s_client -connect "127.0.0.1:$SP" -servername "$NAME" 2>/dev/null | openssl x509 -noout -subject 2>/dev/null)"
   check "https serves Tailscale's certificate for the name" '[[ "$CERT" == *"$NAME"* ]]'
-  F="$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" -H "Host: 192.168.1.20" "http://127.0.0.1:$HP/discover")"
+  F="$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" -X POST -H "Host: 192.168.1.20" "http://127.0.0.1:$HP/discover")"
   check "a search of the home network is answered, not redirected (502 here: there is no web app behind it)" '[ "$F" = "502 " ]'
   C="$(curl -sk -o /dev/null -w "%{http_code}" --resolve "$NAME:$SP:127.0.0.1" "https://$NAME:$SP/login")"
   check "https requests reach the proxy (502 here: no web app in this test)" '[ "$C" = 502 ]'
   D="$(curl -sk -o /dev/null -w "%{http_code}" --resolve "$NAME:$SP:127.0.0.1" "https://$NAME:$SP/api/docs")"
+  # a deploy copies the release over the files that are there; the container then has to be started again to see new settings
+  D3="$TMP/swap"; mkdir -p "$D3/deploy"; cp "$ROOT/deploy/Caddyfile.hybrid" "$D3/deploy/"
+  current() { bash -c '. "$1/deploy/lib.sh"; PW_ROOT="$2"; env_get() { echo Caddyfile.hybrid; }; pw_compose() { shift 3; docker exec "$CT3" "$@"; }; caddy_settings_current' _ "$ROOT" "$D3"; }
+  export CT3="$CT-swap"
+  docker run -d --name "$CT3" -e PW_TAILSCALE_HOST="$NAME" -v "$D3/deploy/Caddyfile.hybrid:/etc/caddy/Caddyfile:ro" -v "$D1/deploy/certs:/certs:ro" caddy:2.8-alpine >/dev/null
+  check "a web server with the present settings is left alone" 'current'
+  mkdir "$D3/new"; { cat "$ROOT/deploy/Caddyfile.hybrid"; echo "# next release"; } > "$D3/new/Caddyfile.hybrid"; tar -cf - -C "$D3/new" . | tar -xf - -C "$D3/deploy"
+  check "after a release with other settings it is found out of date" '! current'
+  docker rm -f "$CT3" >/dev/null
+  docker run -d --name "$CT3" -e PW_TAILSCALE_HOST="$NAME" -v "$D3/deploy/Caddyfile.hybrid:/etc/caddy/Caddyfile:ro" -v "$D1/deploy/certs:/certs:ro" caddy:2.8-alpine >/dev/null
+  check "and started again it has them" 'current'
+  docker rm -f "$CT3" >/dev/null
   check "the API reference stays hidden" '[ "$D" = 404 ]'
 else
   fail "Caddy did not start (docker run caddy:2.8-alpine)"

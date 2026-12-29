@@ -41,6 +41,18 @@ export function groupOffers(offers: OpenOffer[]): { main: OpenOffer[]; rest: Ope
   return { main: offers.filter((o) => o.decision !== 'IGNORED'), rest: offers.filter((o) => o.decision === 'IGNORED') };
 }
 
+/**
+ * How an offers page is laid out, for when offers were missed: the lines about rewards with the two lines before and after
+ * them, digits replaced by #. No balance, card number or greeting is in it, so it can be sent when asking for help.
+ */
+export function maskedOfferLines(text: string, max = 60): string[] {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const reward = (l: string) => l.length <= 140 && /%|\$\s?\d|\d\s*x\b|\b(?:miles?|points?|pts|cash ?back|expires?|ends)\b/i.test(l) && !/\b(?:balance|available credit|payment|account ending|ending in)\b/i.test(l);
+  const keep = new Set<number>();
+  lines.forEach((l, i) => { if (reward(l)) for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < lines.length) keep.add(k); });
+  return [...keep].sort((a, b) => a - b).map((i) => lines[i]).filter((l) => !/\b(?:hi|hello|welcome|balance|available credit|payment|ending in|@)\b|@/i.test(l)).slice(0, max).map((l) => l.slice(0, 140).replace(/\d/g, '#'));
+}
+
 export const counted = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
 
 /** The offers of one card, and those the page did not tie to a card. No card chosen: all of them. */

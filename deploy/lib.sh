@@ -29,6 +29,14 @@ pw_compose() {
     -f "$PW_COMPOSE_FILE" "$@"
 }
 
+# The web server's settings file is mounted into its container. Copying a release replaces that file, and the container keeps
+# running with the old one, which it can't even read any more: the next certificate renewal fails. Compose doesn't notice.
+caddy_settings_current() {
+  local f; f="$(env_get PW_CADDYFILE)"; f="$PW_ROOT/deploy/${f:-Caddyfile}"
+  [ -f "$f" ] || return 0
+  pw_compose exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - "$f"
+}
+
 # ── branches and environments ──────────────────────────────────────────────────
 # One folder holds one environment: its code, its settings file, its Docker project, its databases and its image names.
 # A folder is production unless its settings file says PW_ENVIRONMENT=<name> (docs/architecture/deployment-framework.md).

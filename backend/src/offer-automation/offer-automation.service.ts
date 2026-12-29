@@ -362,8 +362,8 @@ export class OfferAutomationService {
    * is on the card already, the bank's own product banners dropped. The key is the merchant and the expiry (with the
    * card), so an "Added to Card" offer first seen without its terms stays the same offer when its terms show.
    */
-  parsePage(text: string, cardKey: string, issuerCode?: string | null, now = new Date()) {
-    const { offers, diagnostics } = parseOfferPage(text, { issuerCode, now });
+  parsePage(text: string, cardKey: string, issuerCode?: string | null, now = new Date(), offersPage = false) {
+    const { offers, diagnostics } = parseOfferPage(text, { issuerCode, now, offersPage });
     const seen = new Set<string>();
     const items: InvItem[] = [];
     for (const p of offers) {
@@ -473,7 +473,8 @@ export class OfferAutomationService {
     let diagnostics: ReturnType<OfferAutomationService['parsePage']>['diagnostics'] | null = null;
     let enrolledCount = 0;
     if (via === 'EXTENSION') {
-      const page = this.parsePage(dto.text, cardKey, cat?.code);
+      // the bank's offers page itself: "5,000 miles" next to a store is an offer there, and a banner elsewhere
+      const page = this.parsePage(dto.text, cardKey, cat?.code, new Date(), !!cat?.offersUrl && !!dto.pagePath && new URL(cat.offersUrl).pathname === dto.pagePath);
       items = page.items;
       diagnostics = page.diagnostics;
       enrolledCount = page.enrolled;

@@ -144,7 +144,8 @@ else
   docker run -d --name "$HAPP" --network "$HNET" --network-alias frontend -v "$TMP/app.Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.8-alpine >/dev/null
   docker run -d --name "$HCADDY" --network "$HNET" -p 127.0.0.1:80:80 -p 127.0.0.1:443:443 -e PW_TAILSCALE_HOST="$NAME" \
     -v "$SRV2/deploy/Caddyfile.hybrid:/etc/caddy/Caddyfile:ro" -v "$SRV2/deploy/certs:/certs:ro" caddy:2.8-alpine >/dev/null
-  for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1/ && break; sleep 1; done
+  # both ports, all the way to the stub: on a busy machine Docker opens them well before they answer
+  for _ in $(seq 1 90); do curl -s -o /dev/null --max-time 5 http://127.0.0.1/ && curl -sfk -o /dev/null --max-time 5 --resolve "$NAME:443:127.0.0.1" "https://$NAME/login" && break; sleep 1; done
   echo v4 > "$REPO/version.txt"; git -C "$REPO" -c user.name=t -c user.email=t@t commit -qam fourth; C4="$(git -C "$REPO" rev-parse HEAD)"
   # curl verifies certificates as usual; it is told to trust this test certificate (the real one is from Let's Encrypt)
   OUT="$(CURL_CA_BUNDLE="$SRV2/deploy/certs/ts.crt" PW_LAN_IP=127.0.0.1 PW_PROMOTE_DEPLOY_CMD=true bash "$REPO/scripts/promote-to-prod.sh" --to tester@server --dir "$SRV2" --ref "$C4" --skip-checks --yes 2>&1)"; RC=$?

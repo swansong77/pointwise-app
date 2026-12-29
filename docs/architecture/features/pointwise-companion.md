@@ -14,7 +14,7 @@ Decisions: ADR-019, ADR-031 to ADR-034, ADR-037 to ADR-039 in the [decision log]
 | Offers, statements and benefit credits | `src/cards-capture.ts`, `src/statements.ts` |
 | Advice at checkout | `src/checkout-advisor.ts` |
 | Optional sign-in filling, which never submits the form | `src/autologin.ts` |
-| Connecting with a link | `connect.html`, `src/connect.ts`, `src/setup.ts` |
+| Finding a server, and connecting | `connect.html`, `src/connect.ts`, `src/setup.ts`, `src/find.ts` |
 | Lists of programs, banks and stores | `src/*.generated.ts`, written by `scripts/gen-*.ts` from the backend's own lists |
 
 `src/common/` is a copy of what the older extensions share through `extension-common/src/`. **Change both.** Reading rules live in the backend (`domain/loyalty-email.ts`), so most programs improve without a new version of the extension.
@@ -36,6 +36,18 @@ Decisions: ADR-019, ADR-031 to ADR-034, ADR-037 to ADR-039 in the [decision log]
 5. The panel compares its version with `/downloads/companion.json` and offers the update.
 
 A link from a stranger could try to connect a browser to a stranger's server. That's why the extension names the server and connects only on a click.
+
+## Finding a server
+
+`connect.html` opens by itself after installing, and from the Settings tab. Without a setup page in another tab, it lets the person pick a server or type an address (`src/find.ts`, `src/connect.ts`). It searches only when the button is pressed.
+
+1. **Where.** The browser's own list for calls (WebRTC, nothing is sent) gives the computer's addresses. For each home network that means 254 addresses, on port 80. Docker's and Tailscale's ranges are left out. PointWise pages that are open, and this computer, are asked first.
+2. **A knock.** A WebSocket is tried at each address, 128 at a time, to see whether anything reacts. Ordinary requests must not be used here. In Chrome 159, an unanswered request keeps its slot for about half a minute after it was cancelled, and with all 256 taken, no tab loads anything. WebSockets have slots of their own. With them, two networks took 8 seconds and other requests stayed under 15 ms.
+3. **The question.** Only those that reacted are asked `POST /discover`. The web app answers with its address (`NEXTAUTH_URL`), and only when the asker is a browser extension. A web page gets a 404, so no website can find out that PointWise runs in someone's home. It is a POST because browsers always name the asker on those, but not on a GET from an extension that may already open the server.
+4. **Can it be opened?** The extension asks the address it was given as well, and says when this computer can't reach it.
+5. **Connecting.** `/extension/new` needs a sign-in. The owner chooses whose browser it is, and a member gets their own. It makes a one-time code as above, and the waiting extension takes it from that tab, for the chosen server only.
+
+In hybrid access, `Caddyfile.hybrid` answers `/discover` on plain http and sends everything else to https. With Tailscale access or a public domain, the server doesn't answer on the home network, and the address must be typed.
 
 ## Capturing a balance
 

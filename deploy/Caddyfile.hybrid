@@ -48,5 +48,11 @@
 
 # http://192.168.1.x and any other plain-http request: to the one https address (sign-in only works there)
 http:// {
-	redir https://{$PW_TAILSCALE_HOST}{uri} 308
+	# the browser extension looks for PointWise on the home network (frontend/src/lib/discover.ts): it is told the https address
+	handle /discover {
+		reverse_proxy frontend:3000
+	}
+	handle {
+		redir https://{$PW_TAILSCALE_HOST}{uri} 308
+	}
 }

@@ -35,6 +35,8 @@ const PROTECTED = [
   '/certificates',
   '/planning',
   '/analytics',
+  // connecting an installed extension: the owner or a member, signed in
+  '/extension/new',
 ];
 export const isProtected = (path: string) => path === '/brands' || PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
 
@@ -53,7 +55,7 @@ export default async function middleware(req: NextRequest) {
       signIn.searchParams.append('callbackUrl', `${path}${req.nextUrl.search}`);
       return NextResponse.redirect(signIn);
     }
-    if (t.member && path !== '/my' && !path.startsWith('/my/')) return NextResponse.redirect(new URL('/my', req.url));
+    if (t.member && path !== '/my' && !path.startsWith('/my/') && path !== '/extension/new') return NextResponse.redirect(new URL('/my', req.url));
   } else if (isFilePath(path)) {
     const res = NextResponse.next();
     res.headers.set('Content-Security-Policy', STATIC_CSP);

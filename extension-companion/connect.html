@@ -10,8 +10,19 @@
 <body>
   <main>
     <img src="icons/icon-128.png" alt="" width="72" height="72" />
-    <h1 id="title">Almost done</h1>
+    <h1 id="title">Connect to PointWise</h1>
     <p id="text"></p>
+    <form id="choose" hidden>
+      <button id="find" type="button" class="secondary">Find Servers on My Network</button>
+      <p id="finding" role="status" aria-live="polite"></p>
+      <p id="looking" class="small muted" aria-hidden="true" hidden></p>
+      <fieldset id="found" hidden>
+        <legend>Servers found</legend>
+        <div id="servers"></div>
+      </fieldset>
+      <label for="address">Or type the address</label>
+      <input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://pointwise.example.com" />
+    </form>
     <button id="go" type="button" class="primary" hidden>Connect</button>
     <p id="status" role="status" aria-live="polite"></p>
   </main>

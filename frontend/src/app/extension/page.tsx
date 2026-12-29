@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 /** Open to anyone with a setup link (/extension#code): the person installing it may have no sign-in of their own. */
 export default function ExtensionPage() {
   return (
-    <PublicPage>
+    <PublicPage signIn={false}>
       <ExtensionInstall />
     </PublicPage>
   );

@@ -4,16 +4,18 @@ import { Logo } from '@/components/logo';
 import { SiteFooter } from '@/components/site-footer';
 
 /** The frame of the public pages: logo, the way in, the content and the footer. */
-export function PublicPage({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+export function PublicPage({ children, wide = false, signIn = true }: { children: ReactNode; wide?: boolean; signIn?: boolean }) {
   return (
     <div className={`mx-auto flex min-h-screen flex-col px-6 py-8 sm:py-12 ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}>
       <header className="flex items-center justify-between gap-4">
         <Link href="/" aria-label="PointWise home">
           <Logo size="md" />
         </Link>
-        <Link href="/login" className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
-          Sign in
-        </Link>
+        {signIn && (
+          <Link href="/login" className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
+            Sign in
+          </Link>
+        )}
       </header>
       <main className="flex-1 py-10">{children}</main>
       <SiteFooter className="border-t border-slate-200 pt-6" />

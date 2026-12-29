@@ -51,11 +51,17 @@ export function ExtensionInstall() {
   const [first, setFirst] = useState<LinkState | null>(null);
   const [offline, setOffline] = useState(false);
   const [file, setFile] = useState<Companion | null | undefined>(undefined);
+  /** opened for an extension that is installed and waiting (/extension/new) */
+  const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
     setKind(browserKind(navigator.userAgent, navigator.maxTouchPoints));
     setCode(codeFrom(window.location.hash));
     void companionFile().then(setFile);
+    if (!new URLSearchParams(window.location.search).has('installed')) return;
+    setWaiting(true);
+    const t = setTimeout(() => setWaiting(false), 20_000); // nobody came: show the steps
+    return () => clearTimeout(t);
   }, []);
 
   // asks until the browser is connected, so this page can say so
@@ -103,6 +109,13 @@ export function ExtensionInstall() {
     return (
       <Note title={status.state === 'USED' ? 'This link was used already' : status.state === 'EXPIRED' ? 'This link has expired' : 'This link doesn’t work'} testId="setup-bad-link">
         <p>{status.state === 'USED' ? 'If that was you, you’re done. For another browser, ask' : 'Ask'} the person who sent it for a new one. They find it in PointWise under Settings, Connections.</p>
+      </Note>
+    );
+
+  if (code && waiting)
+    return (
+      <Note title="Connecting this browser" testId="setup-connecting">
+        <Spinner label="One moment" />
       </Note>
     );
 

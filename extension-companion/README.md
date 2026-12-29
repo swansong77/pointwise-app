@@ -16,6 +16,15 @@ A member with their own sign-in, whom the owner lets edit their own cards and po
 
 The other computer must be able to open the PointWise address: on the home network, or through Tailscale. The extension doesn't work on phones, and Chrome and Edge are the only browsers it installs in this way.
 
+## Connect without a link
+
+For your own computer, or to change the server: open the extension's **Settings** tab and press **Find Servers on My Network**. This page also opens by itself after installing.
+
+1. The extension looks for PointWise on the home network and lists what it finds. That takes about ten seconds. Pick yours, or type its address instead.
+2. Press **Continue**, choose **Allow**, sign in to PointWise if it asks, and press **Connect This Browser**.
+
+Pick only a server you know, because you sign in there next. A server that is reached only through Tailscale or the internet can't be found this way, so type its address. If the list says that this computer can't open the address, sign in to Tailscale on it first.
+
 ## Update
 
 After the server was updated, the extension's panel says that a new version is ready. Its **Update** link opens the same steps: download, and drag the new file onto the extensions page. It takes the old one's place, and the browser stays connected.

@@ -191,6 +191,7 @@ Open **Loyalty**. You will see your balances, what expires in the next 30 days, 
    - **Get a setup link.** The household owner makes one in **Settings**, **Connections**: choose whose browser it is, press **Make a Setup Link** and send it to that person. With your own sign-in, look under **My settings**, **Browser extension**.
    - **Open it on your computer**, in Chrome or Edge, and follow the page. You download a file, turn on one switch, drag the file onto the browser's extensions page and click **Connect**. It takes about three minutes, with nothing to type.
    - A browser set up for a member shows and changes only that member's cards, points and offers.
+   - **No link at hand?** With the extension installed, press **Find Servers on My Network** in its **Settings** tab, pick your PointWise or type its address, and sign in.
 
    ![The setup page: five numbered steps, from downloading the extension to clicking Connect](../images/extension-setup.png)
 
@@ -260,6 +261,7 @@ Open **Benefits**. The chart below the totals, **Your credits in 2026** (or whic
 | An offer is "not added" | the reason stands next to it. Most often the bank's page doesn't have the offer loaded: open the full list, or scroll until it shows, and try again |
 | The extension asks which card the page is for | some banks don't show it. Choose the card at the top of the panel, then read again |
 | Dropping the extension's file does nothing | turn on **Developer mode** on the extensions page, reload that page and try again. **Something didn't work** on the setup page has a second way |
+| The extension finds no server on your network | check that the server is on and the computer is on the same Wi-Fi, not a guest network. A server reached only through Tailscale can't be found: type its address |
 | The extension says PointWise no longer knows this browser | it was disconnected, or not used for 90 days. Ask the household owner for a new setup link |
 | A member's link says it is not valid | it expired (7 days), was already used, or was replaced by a newer one. Make a new invitation in Household. |
 

@@ -37,7 +37,8 @@ async function load() {
     return;
   }
   if (!s.servers.length || !s.token) {
-    card.innerHTML = '<p><strong>Not connected yet</strong></p><p class="muted">Open the setup link you were sent, then click this icon again.</p>';
+    card.innerHTML = '<p><strong>Not connected yet</strong></p><p class="muted">Open the setup link you were sent, or find your PointWise.</p><button id="find" type="button" class="primary">Find My PointWise</button>';
+    $('find').addEventListener('click', () => void chromeApi().tabs.create({ url: `${chromeApi().runtime.getURL('connect.html')}?find`, active: true }));
     return;
   }
 

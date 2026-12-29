@@ -102,12 +102,14 @@ docker network create "$NET" >/dev/null
 if docker run -d --name "$CT" --network "$NET" -p 127.0.0.1::80 -p 127.0.0.1::443 -e PW_TAILSCALE_HOST="$NAME" \
      -v "$ROOT/deploy/Caddyfile.hybrid:/etc/caddy/Caddyfile:ro" -v "$D1/deploy/certs:/certs:ro" caddy:2.8-alpine >/dev/null 2>&1; then
   HP="$(docker port "$CT" 80/tcp | head -n 1 | sed 's/.*://')" SP="$(docker port "$CT" 443/tcp | head -n 1 | sed 's/.*://')"
-  for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$HP/" && break; sleep 1; done
+  for _ in $(seq 1 90); do curl -s -o /dev/null --max-time 5 "http://127.0.0.1:$HP/" && curl -sk -o /dev/null --max-time 5 --resolve "$NAME:$SP:127.0.0.1" "https://$NAME:$SP/login" && break; sleep 1; done
   check "the configuration is valid" 'docker exec "$CT" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1'
   R="$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" -H "Host: 192.168.1.20" "http://127.0.0.1:$HP/login?x=1")"
   check "http://192.168.1.20 is redirected to the https name, keeping the path" '[ "$R" = "308 https://$NAME/login?x=1" ]'
   CERT="$(echo | openssl s_client -connect "127.0.0.1:$SP" -servername "$NAME" 2>/dev/null | openssl x509 -noout -subject 2>/dev/null)"
   check "https serves Tailscale's certificate for the name" '[[ "$CERT" == *"$NAME"* ]]'
+  F="$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" -H "Host: 192.168.1.20" "http://127.0.0.1:$HP/discover")"
+  check "a search of the home network is answered, not redirected (502 here: there is no web app behind it)" '[ "$F" = "502 " ]'
   C="$(curl -sk -o /dev/null -w "%{http_code}" --resolve "$NAME:$SP:127.0.0.1" "https://$NAME:$SP/login")"
   check "https requests reach the proxy (502 here: no web app in this test)" '[ "$C" = 502 ]'
   D="$(curl -sk -o /dev/null -w "%{http_code}" --resolve "$NAME:$SP:127.0.0.1" "https://$NAME:$SP/api/docs")"

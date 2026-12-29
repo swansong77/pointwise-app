@@ -89,6 +89,9 @@ function renderMembers() {
   sel.disabled = !members.length;
 }
 
+/** The page that finds servers on the home network, takes an address, and connects. */
+const openConnect = (find: boolean) => void chromeApi().tabs.create({ url: `${chromeApi().runtime.getURL('connect.html')}${find ? '?find' : ''}`, active: true });
+
 /** A newer version on the household's own server: one line with a link to the page that explains it. */
 async function offerUpdate(from: string) {
   const v = await newVersion(from, chromeApi().runtime.getManifest().version);
@@ -132,8 +135,8 @@ async function renderSiteView() {
   const root = $('view-site');
   if (setupLink((await currentTab())?.url)) savedState ??= await loadSaved();
   else if (!savedState || !savedState.servers.length || !tokenLooksValid(savedState.token)) {
-    root.innerHTML = `<div class="card"><p><strong>Welcome to PointWise Companion</strong></p><p class="muted">Not connected yet. Open the setup link you were sent, or make one in PointWise under Settings, Connections. This page then offers to connect.</p><button id="go-settings" type="button" class="secondary">Enter an Address and Token Instead</button></div>`;
-    root.querySelector('#go-settings')?.addEventListener('click', () => setView('settings'));
+    root.innerHTML = `<div class="card"><p><strong>Welcome to PointWise Companion</strong></p><p class="muted">Not connected yet. Open the setup link you were sent, or find your PointWise here.</p><button id="go-find" type="button" class="primary">Find My PointWise</button></div>`;
+    root.querySelector('#go-find')?.addEventListener('click', () => openConnect(true));
     return;
   }
 
@@ -561,12 +564,18 @@ function renderSettingsView() {
   const s = savedState;
   root.innerHTML = `
     <div class="card" style="display:grid;gap:10px;">
+      <p class="small">${s?.servers.length ? `Connected to ${esc(new URL(s.servers[0]).host)}.` : 'Not connected.'} Pick a server on your home network or type an address, then sign in there.</p>
+      <button id="s-find" type="button" class="primary">Find Servers on My Network</button>
+    </div>
+    <div class="card" style="display:grid;gap:10px;">
+      <p class="small muted">Or enter it by hand, with a token.</p>
       <label class="small">PointWise server URL(s), one per line<textarea id="s-urls" rows="2">${esc((s?.servers ?? []).join('\n'))}</textarea></label>
       <label class="small">Companion Token (pw_pat_…)<input id="s-token" type="password" value="${esc(s?.token ?? '')}" placeholder="pw_pat_..." /></label>
       <label class="check small"><input id="s-pill" type="checkbox"${s?.checkoutOverlay !== false ? ' checked' : ''} /> <span>Show floating Checkout Advisor pill on recognized shopping sites</span></label>
-      <button id="s-save" type="button" class="primary">Save & Connect</button>
+      <button id="s-save" type="button" class="secondary">Save & Connect</button>
     </div>
   `;
+  root.querySelector('#s-find')?.addEventListener('click', () => openConnect(true));
   root.querySelector('#s-save')?.addEventListener('click', () => {
     void (async () => {
       const urls = cleanServers(($<HTMLTextAreaElement>('s-urls')).value.split(/\n/));

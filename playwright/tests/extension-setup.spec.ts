@@ -12,6 +12,16 @@ test.describe('Setting up the browser extension', () => {
     expect((await (await request.get('/downloads/companion.json')).json()).version).toMatch(/^\d+\.\d+/);
   });
 
+  test('PW-EXT-03 connecting an installed extension needs a sign-in, and /discover answers extensions only', async ({ page, request }) => {
+    await page.goto('/extension/new');
+    await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fextension%2Fnew/);
+    expect((await request.post('/discover')).status()).toBe(404);
+    expect((await request.post('/discover', { headers: { Origin: 'https://example.com' } })).status()).toBe(404);
+    const r = await request.post('/discover', { headers: { Origin: 'chrome-extension://abcdefghijklmnop' } });
+    expect(await r.json()).toMatchObject({ app: 'pointwise' });
+    expect(r.headers()['access-control-allow-origin']).toBe('chrome-extension://abcdefghijklmnop');
+  });
+
   test('PW-EXT-02 a link that does not exist says so', async ({ page }) => {
     await page.goto(`/extension#${'A'.repeat(32)}`);
     await expect(page.getByTestId('setup-bad-link')).toContainText('This link doesn’t work');

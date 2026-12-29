@@ -2,6 +2,11 @@
 
 What changed for people who use or run PointWise. A server follows the `main` branch, and **Unreleased**, when it is there, is what `main` has gained since the last numbered release. The admin page shows which version a server runs.
 
+## 2.2.0 (2026-12-29)
+
+### Added
+- **Find your server.** PointWise Companion lists the PointWise servers on your home network. Pick one or type an address, then sign in to connect.
+
 ## 2.1.0 (2026-12-29)
 
 After this update, copies of PointWise Companion that were loaded from the source code keep working. New ones are installed with a link.

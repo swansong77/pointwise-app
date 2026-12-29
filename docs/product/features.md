@@ -80,6 +80,7 @@
 | Light and dark mode | Available | or match the device. Each browser remembers its own choice |
 | Installable phone app with notifications | Available | needs an HTTPS address |
 | Browser extension (PointWise Companion) | Preview | for Chrome and Edge on a computer. A link from your own server installs and connects it. It isn't in the browser stores |
+| Finding your server on the home network | Available | from the extension, or type the address |
 | A browser connected for one household member | Available | shows and changes only that member's cards, points and offers |
 | Stores near you | Preview | your server needs store locations; none are included |
 | Native iPhone and Android apps | Not planned | the web app installs on both |

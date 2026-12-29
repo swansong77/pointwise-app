@@ -13,7 +13,7 @@ PointWise tells you which card to use, warns you before a credit or a pile of po
 | | |
 |---|---|
 | **Best card, every time** | Ranks your cards by store and category, counting caps, rotating categories and what your points are worth to you. |
-| **Credits you already paid for** | Tracks monthly to multi-year card credits, matches them to your statements, and reminds you before they reset. |
+| **Credits you already paid for** | Tracks monthly to multi-year card credits, matches them to your statements, and reminds you before they reset. One chart shows the whole year: used, missed and still open. |
 | **The whole household** | One view across everyone's cards, with 5/24 counted per person. Members can have a private sign-in of their own. |
 | **Points and miles** | Balances, elite status, free nights and expiry dates, each with where the number came from and how far to trust it. |
 | **Plan a purchase** | Combines card, offer and cash-back site for one purchase, and shows the math. |
@@ -21,7 +21,11 @@ PointWise tells you which card to use, warns you before a credit or a pile of po
 
 | Credits, with what's left and when it ends | Who has room for another card |
 |---|---|
-| <img src="docs/images/benefits.png" alt="The Benefits page: each credit with the amount used, the amount left and its deadline" /> | <img src="docs/images/five24.png" alt="The 5/24 page: a gauge at 5 of 24, and the dates when older cards stop counting" /> |
+| <img src="docs/images/benefits.png" alt="The Benefits page: a chart of the year with each credit's periods as used, missed, still open or not started" /> | <img src="docs/images/five24.png" alt="The 5/24 page: a gauge at 5 of 24, and the dates when older cards stop counting" /> |
+
+It works in a browser on your computer and phone, in light or dark:
+
+<p align="center"><img src="docs/images/benefits-dark.png" alt="The same Benefits page in dark mode" width="860" /></p>
 
 [See every feature and how ready it is](docs/product/features.md).
 

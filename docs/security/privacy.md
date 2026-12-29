@@ -38,6 +38,8 @@ Saved sign-ins are never offered for Chase or Capital One.
 | A cloud AI model | only if an administrator adds one **and** you agree | a masked summary, listed in Settings for 90 days |
 | Plaid, Stripe, Lemon Squeezy, Google, Apple | only if the administrator sets them up and you use them | what that service needs |
 
+The browser keeps two things: your sign-in, and a cookie with your choice of light or dark (`pw-theme`), which says nothing about you.
+
 There are no ads, trackers or third-party analytics. PointWise counts some actions, such as offers saved, in its own database.
 
 ## Household members

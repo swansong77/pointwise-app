@@ -35,6 +35,7 @@ It is not a fit, yet, for someone with one or two cash-back cards, or for anyone
 
 - **It's yours.** Self-hosted and open source, with a full export at any time.
 - **It's built for households,** not for one user with extra cards.
+- **It shows the whole year.** Every credit's periods are on one chart, so a missed month is as visible as an open one.
 - **It shows its work.** Each balance carries its source, its age and how far to trust it. When two sources disagree, PointWise asks.
 - **AI is optional.** The calculations never depend on a model. Cloud models are off until an administrator adds one and the member agrees.
 

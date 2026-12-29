@@ -10,7 +10,7 @@
 
 | Feature | Status | Notes |
 |---|---|---|
-| Wallet with catalog search | Available | 252 US cards from 39 issuers. Most entries haven't been re-checked with the issuer: treat fees and rates as a starting point |
+| Wallet with catalog search | Available | 252 US cards from 25 issuers. Most entries haven't been re-checked with the issuer: treat fees and rates as a starting point |
 | Best card by category and store | Available | counts caps, rotating categories and your own point values |
 | 5/24 count and next open slot | Available | per person, with authorized-user and business-card rules |
 | Next-card comparison | Available | first-year and long-term value. Approval odds are rough estimates |
@@ -38,10 +38,11 @@
 | Feature | Status | Notes |
 |---|---|---|
 | Balances, status, certificates, memberships | Available | 78 programs and bank currencies built in, plus any you add |
-| Expiry warnings | Available | based on each program's policy, where it is known |
+| Balances per card | Available | for banks that hold points per card. An airline or hotel account shown on several cards counts once |
+| Expiry warnings | Available | based on each program's policy, where it is known. A date you enter always counts |
 | Transfer partners and award planning | Available | estimates, not live award space |
 | Trips from confirmation emails | Preview | |
-| Reading a balance with the browser extension | Preview | on your click |
+| Reading a balance with the browser extension | Preview | on your click. If it finds nothing, it can show why with every digit hidden |
 | Scheduled reading of programs and issuers | Preview | see [sync coverage](sync-coverage.md) |
 
 ## Getting data in
@@ -76,6 +77,7 @@
 | Feature | Status | Notes |
 |---|---|---|
 | Web app, desktop and phone | Available | |
+| Light and dark mode | Available | or match the device. Each browser remembers its own choice |
 | Installable phone app with notifications | Available | needs an HTTPS address |
 | Browser extension (PointWise Companion) | Preview | you build and load it yourself. It isn't in the browser stores |
 | Stores near you | Preview | your server needs store locations; none are included |

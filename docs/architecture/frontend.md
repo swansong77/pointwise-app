@@ -63,6 +63,25 @@ Source: `frontend/src`. App Router; all authenticated pages are client component
 | `/admin/catalog` | Card data: review change proposals (old → new, evidence quote, confidence, flags; approve / approve with correction / reject), issuer-page sources (add, refresh now, paste page text), welcome offers vs 24-month median with elevated badge, transfer partners (ratio, days, bonus), **Coverage** (totals; per-issuer personal / business / verified / last researched / to review; filter by institution type; *Research … not checked in 30 days*), **Research** (start DISCOVER/VERIFY runs, "verify unverified cards", run list with tokens/searches/pages, candidates with ✓/? per quoted fact, approve → catalog / change proposals, reject) | `/admin/card-proposals`, `/admin/card-sources`, `/admin/card-research`, `/admin/card-candidates`, `/admin/cards/:id/extract`, `/welcome-bonuses` | `Tabs`, `Table`, `Badge` |
 | `/admin/ai` | Providers & write-only keys, models (prices, capabilities, test), assistants, usage & cost, MCP servers (register, check, approve/enable tools) | `/admin/ai/*`, `/admin/mcp/*` | `Tabs`, `BarList`, `StatTiles` |
 
+### The other pages
+
+The sidebar and tabs come from `lib/nav.ts`, which is the list to trust when this one falls behind.
+
+| Section | Routes |
+|---|---|
+| Home | `/action-center` everything to do, by urgency · `/chief-of-staff` ranked advice and value at risk |
+| Cards & Benefits | `/cards` overview · `/wallet/[id]`, `/cards/[id]` one card · `/cards/annual-fees` · `/benefits/audit` credits that matched nothing · `/benefits/reconciliation` · `/offers/inventory` every offer in the household · `/offers/market` welcome offers against their history · `/offers/expirations` · `/offers/savings` · `/offers/automation` · `/offers/intel` |
+| Loyalty | `/loyalty` accounts, with `?tab=overview`, `programs`, `credits`, `status`, `transfers`, `sync` and `award` · `/loyalty/accounts/[id]/edit` · `/cashback` cash-back sites |
+| Certificates | `/certificates` · `/certificates/free-nights`, `companion`, `upgrades`, `travel-credits` · `/certificates/expirations` · `/certificates/opportunities` |
+| Planning | `/planning` · `/offers/plan` one purchase · `/travel/trips` |
+| Analytics | `/analytics` · `/analytics/value-created` · `/analytics/spending`, `household`, `offers`, `rewards`, `forecasting` |
+| AI Copilot | `/copilot` · `/search` search history |
+| Household | `/offers/household` who holds which offer |
+| Settings | `/settings/connections` mailboxes, sync and the extension · `/brands` · `/admin/cashback` · `/admin/backup` |
+| A member with their own sign-in | `/my` · `/my/household` · `/my/mail` · `/my/briefings` · `/my/notifications` · `/my/settings` |
+
+These old addresses still work and lead to their new place: `/settings/integrations`, `/cards/credits`, `/loyalty/hotels`, `/loyalty/bank-rewards`, `/loyalty/directory`, `/household/dashboard`, `/household/permissions`, `/copilot/agents`, `/copilot/recommendations`, `/copilot/reports`, `/planning/goals` and `/planning/opportunities`.
+
 Charts are plain inline SVG (no chart library, CSP-compatible) with accessible names and text alternatives.
 
 ## 3. State management

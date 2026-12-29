@@ -186,13 +186,20 @@ Open **Loyalty**. You will see your balances, what expires in the next 30 days, 
 
 1. **Add a loyalty account** for each program and person: program, member number, current balance. The member number is stored encrypted. Do this once; after that PointWise keeps it current.
 2. **Let program emails do the updating.** If a mailbox is connected (Step 3, method 3), emails such as "your balance is 85,400", "25,000 miles will expire on …", "you reached Gold status" or "you earned a free night award" update the account by themselves: balance, expiry dates, status and certificates. Anything it cannot match to one account is listed, not guessed.
-3. **Upload a program statement** (PDF) under **Imports & conflicts**: PointWise reads the balance and activity and checks that the numbers add up.
+3. **Upload a program statement** (PDF) under **Sync & Imports**: PointWise reads the balance and activity and checks that the numbers add up.
 4. **Use PointWise Companion**, the browser extension, for programs that send little email. It reads the visible text of the account page **only when you click**, never form fields or passwords, and sends it to **your own** server:
    - The server owner builds it once with `make companion-build`. Load the folder `extension-companion/dist` in Chrome or Edge as an unpacked extension ([steps and other browsers](../../extension-companion/README.md)). Keep that folder where it is: the browser loads the extension from there every time.
    - In PointWise, open **Settings**, **Connections** and press **Create Companion token** (shown once). Put your server's address and the token into the extension's **Settings** tab.
-   - Open the program's own page while signed in, then capture it from the extension's **This Site** tab.
+   - Open the program's own page while signed in, then press **Capture Balance & Cards** in the extension's **This Site** tab. If the page shows one card at a time, switch to the next card and capture again.
+   - After the server is updated, the owner builds the extension again, and you press the reload arrow on its card at `chrome://extensions`.
    - Read each program's terms: a few restrict automated tools. The extension acts only on your click.
 5. **Type it in** when nothing else fits. A hand-typed value is trusted least: a later email or statement will correct it, and PointWise will tell you when they disagree.
+
+**Several cards, one program.** Points of a bank, such as Chase or Citi ThankYou, are held per card, and PointWise adds them up. Two cards of the same airline or hotel show the same account, so PointWise counts it once. The row names the card, or lists the cards' digits when there are several.
+
+![The Loyalty page: each program with its balance, value, status and expiry date](../images/loyalty.png)
+
+**Expiry dates.** PointWise warns you when points can run out. A date it read in an email raises no alarm in a program whose points don't expire by date, because such emails are usually about a few bonus points. If the date is about all your points, enter it on the account: a date you enter always counts.
 
 ## Step 5: Offers
 
@@ -212,6 +219,10 @@ If you shop through a cash-back or points site (Rakuten, TopCashback, an airline
 3. **Copilot and Chief of Staff** (optional, off by default): Copilot answers questions and plans from your data; Chief of Staff ranks the things that need doing and shows value at risk. Both work on the server without sending anything to outside AI services. A cloud AI model is used only if the server owner adds one **and** you separately agree in Settings; even then only a masked summary is shared (no names, card numbers or exact amounts), and Settings shows exactly what was sent.
 
 **Light or dark:** open the account menu (your initials) and pick **Light**, **Dark** or **Match device**. The same choice is in **Settings**, **Appearance**. Each browser keeps its own.
+
+## Your year of credits
+
+Open **Benefits**. The chart below the totals, **Your credits in 2026** (or whichever year it is), shows each credit as a row of blocks, one for every period of the calendar year: **used**, **missed**, **still open** and **not started**. The line marks today. The rows say how much is still open and how much was missed, so the ones to act on are easy to spot. If a block says missed but you did use the credit, record it with **Log use**.
 
 ## Your first week and your monthly routine
 
@@ -237,7 +248,9 @@ If you shop through a cash-back or points site (Rakuten, TopCashback, an airline
 | A transaction landed on the wrong card | the card's last digits are missing or duplicated in your card list: fix them in **Wallet** |
 | A card still says **Not automated** | no alert has arrived yet (forwarding takes the next purchase), or the forwarding rule is not active |
 | "Forward card alerts isn't set up on this server" | ask the server owner; meanwhile use statement drops or a connected mailbox |
-| A loyalty value changed by itself | a better source (an email or statement) corrected a hand-typed number. The history under **Imports & conflicts** shows what changed and why. |
+| A loyalty value changed by itself | a better source (an email or statement) corrected a hand-typed number. The history under **Sync & Imports** shows what changed and why. |
+| An airline or hotel balance is twice what it should be | it was stored before PointWise knew that two cards can show one account. Capture the page once more |
+| PointWise Companion finds nothing on a page | wait until the page shows your balance and capture again. If that doesn't help, open **Capture debug details** under the button and send it to the server owner. When nothing was found, every digit in it is hidden |
 | A member's link says it is not valid | it expired (7 days), was already used, or was replaced by a newer one. Make a new invitation in Household. |
 
 ## Your data and privacy

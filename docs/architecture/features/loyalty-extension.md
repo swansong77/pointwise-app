@@ -1,6 +1,6 @@
 # Browser extension (loyalty capture)
 
-> **V2 Upgrade Note:** All capabilities below (plus Cards/Offers/Statements capture and real-time merchant Checkout Advisor) are now unified in **`extension-companion/`** ("PointWise Companion", `make companion-build` — see [docs/architecture/features/pointwise-companion.md](pointwise-companion.md)). `extension/` remains available for legacy single-extension setups.
+> **Older extension.** [PointWise Companion](pointwise-companion.md) does everything described here and is the one to install. This one still builds and is still tested.
 
 Source: `extension/` (Manifest V3, plain TypeScript, no remote code, no bundler). Decision: ADR-019.
 
@@ -85,7 +85,7 @@ Run on a timer or without your click (except reading a page you opened yourself,
 ## Install (local, unpacked)
 1. `bash extension/build.sh` → `extension/dist`.
 2. Chrome/Edge: `chrome://extensions` → Developer mode → **Load unpacked** → `extension/dist`.
-3. In PointWise: Loyalty → Imports & conflicts → **Create extension token** (shown once; scope `loyalty:ingest`; expires in 90 days; at most 5 active; revocable).
+3. In PointWise: Loyalty → Sync & Imports → **Create extension token** (shown once; scope `loyalty:ingest`; expires in 90 days; at most 5 active; revocable).
 4. For Refresh: rebuild (`bash extension/build.sh`) and click the reload arrow on the extension at `chrome://extensions` whenever it changes.
 5. Open the panel (toolbar icon → **Open the PointWise panel**). Under Settings, add your PointWise address(es) and the token, then **Save and connect**; Chrome asks once for access to those addresses.
 6. Open a program's account page. On **This page**, tick the terms note and **Capture this page**. Chrome asks once for access to that program's own sites.

@@ -83,8 +83,8 @@ flowchart TB
 
 ## 3. Data Topology (`prisma/schema.prisma`)
 
-- **Core `pointwise` (`backend/prisma/schema.prisma` & `database/schema.prisma`):** `123` models verified 1:1 against `DATA_RULES` (`backend/src/domain/data-registry.ts`) and synchronized via `make prisma-sync` / `make prisma-check`.
-- **`loyaltysync` (`loyaltysync/prisma/schema.prisma`):** `23` models (`18` shared `sync-platform` models + `LoyaltyAccount`, `BalanceSnapshot`, `StatusSnapshot`, `Certificate`, `CashbackAccount`).
+- **Core `pointwise` (`backend/prisma/schema.prisma` & `database/schema.prisma`):** `124` models verified 1:1 against `DATA_RULES` (`backend/src/domain/data-registry.ts`) and synchronized via `make prisma-sync` / `make prisma-check`.
+- **`loyaltysync` (`loyaltysync/prisma/schema.prisma`):** `24` models (`18` shared `sync-platform` models + `LoyaltyAccount`, `SubAccountSnapshot`, `BalanceSnapshot`, `StatusSnapshot`, `Certificate`, `CashbackAccount`).
 - **`benefitsync` (`benefitsync/prisma/schema.prisma`):** `24` models (`18` shared `sync-platform` models + `BenefitDefinition`, `CardAccount`, `BenefitInstance`, `BenefitUsageEvent`, `MerchantOffer`, `OfferEnrollmentRequest`).
 
 ---

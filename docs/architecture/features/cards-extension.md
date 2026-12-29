@@ -1,6 +1,6 @@
 # PointWise Cards browser extension
 
-> **V2 Upgrade Note:** All capabilities below (plus Loyalty capture and real-time merchant Checkout Advisor) are now unified in **`extension-companion/`** ("PointWise Companion", `make companion-build` — see [docs/architecture/features/pointwise-companion.md](pointwise-companion.md)). `extension-offers/` remains available for legacy single-extension setups.
+> **Older extension.** [PointWise Companion](pointwise-companion.md) does everything described here and is the one to install. This one still builds and is still tested.
 
 Folder `extension-offers/` (Manifest V3, "PointWise Cards", 0.2.0). It replaces the Offers extension and keeps what that extension did.
 

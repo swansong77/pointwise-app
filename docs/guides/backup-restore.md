@@ -3,7 +3,7 @@
 PointWise can write an **encrypted backup of the whole system** and restore it, on the same server or a different one. Postgres is the only durable store (no files; Redis holds only queued jobs and rebuilds itself), so a backup is a consistent copy of the database.
 
 ## What a backup contains
-Every table across all `123` PointWise models (`DATA_RULES`): members and their data, the card catalog, merchants, loyalty registry, subscriptions/billing events (`BillingWebhookEvent`), referrals (`ReferralCode`, `Referral`), affiliate/boost records (`AffiliateClick`, `BoostEarning`), AI and MCP configuration, research, and the audit log. Short-lived tables (sessions, notifications, analytics, agent runs, the inbound-email log) are included only when you ask ("Include sessions, notifications and logs").
+Every table across all `124` PointWise models (`DATA_RULES`): members and their data, the card catalog, merchants, loyalty registry, subscriptions/billing events (`BillingWebhookEvent`), referrals (`ReferralCode`, `Referral`), affiliate/boost records (`AffiliateClick`, `BoostEarning`), AI and MCP configuration, research, and the audit log. Short-lived tables (sessions, notifications, analytics, agent runs, the inbound-email log) are included only when you ask ("Include sessions, notifications and logs").
 
 **Secrets** (bank-link tokens, mailbox passwords, offer-account logins, loyalty and membership numbers, AI provider keys, MCP secrets) are decrypted with the server's `TOKEN_ENC_KEY` while the backup is written and stored **inside the encrypted file**, then re-encrypted with the target server's key on restore. That is what lets a restore work on a server with a different `TOKEN_ENC_KEY`.
 

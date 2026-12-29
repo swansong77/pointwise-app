@@ -24,6 +24,12 @@ A [Mac](../guides/04-mac.md), a [Windows PC](../guides/05-windows.md), or a mach
 **Is there a phone app?**
 PointWise installs from the browser on iPhone and Android and can send notifications. It needs an HTTPS address, which the [phone guide](../guides/07-phone-app.md) sets up for free.
 
+**Is there a dark mode?**
+Yes. Open the account menu (your initials) and choose **Light**, **Dark** or **Match device**.
+
+**Is the browser extension in the Chrome store?**
+Not yet. You [build it and load it yourself](../../extension-companion/README.md), and reload it after an update.
+
 **Does it work outside the United States?**
 The card catalog, 5/24 and credit reports are for the US, and amounts are in dollars. You can add other cards by hand.
 

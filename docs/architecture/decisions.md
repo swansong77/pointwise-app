@@ -294,3 +294,14 @@ Format: Context · Options · Decision · Consequences · Status. Evidence and i
   - Migration `20270120000000_balance_sources`: "I type it in" → none with emails off; "Program emails" → none with emails on; everything else keeps emails on.
   - Emails for an account with emails off are logged as `KEPT` and change nothing. An older reading never replaces a newer one (unchanged, `decideUpdate`).
   - **What a stored sign-in does today:** PointWise Sync has no connector for real programs yet (only demo connectors). So for Amex, Citi, PenFed and the like, a stored sign-in lets the extension sign in by itself. The PointWise Sync handoff runs only for accounts with an active PointWise Sync link. Chase and Capital One remain excluded.
+
+## ADR-037 — What a reading may say about a loyalty account (amends ADR-017 to ADR-020)
+
+- **Problem.** Two readings that were each correct gave wrong answers. Two co-brand cards showed the same airline account, and PointWise added them up. An email gave an expiry date for a few points, and PointWise warned that the whole balance would expire, in a program whose points don't expire by date.
+- **Decision.**
+  1. Whose points they are decides how card balances are combined. A bank's own points may be held per card and are added up. An airline or hotel account counts once, however many cards show it.
+  2. A date PointWise read by itself is about the whole balance only when the program's points can expire by date. A date the member entered always counts.
+  3. When an email's balance isn't believed, its date isn't either.
+  4. A newer reading settles older ones that still wait for an OK.
+- **Consequences.** A balance that was doubled stays until the page is captured again, because a stored total doesn't say how it came about. A real expiry in a program recorded as "never" raises no alarm by itself. The account mentions the date, and the member can enter it.
+- **Status:** accepted (2026-12-29). Rules: [card balances](features/loyalty-platform.md#3-card-balances).

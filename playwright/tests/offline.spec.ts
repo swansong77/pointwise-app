@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { apiAddCard, apiRegister, uiLogin } from './helpers';
+import { apiAddCard, apiRegister, signOut, uiLogin } from './helpers';
 
 /** Phone app, phase 2: offline page with the "Which card to use" sheet; nothing from the API is cached; sign-out removes it. */
 const cachedUrls = (page: Page) =>
@@ -43,7 +43,7 @@ test('PW-OFF-01 offline: the card guide is on the device, nothing from the API i
   // back online, sign out: the guide is gone from the device
   await context.setOffline(false);
   await page.goto('/dashboard');
-  await page.getByTestId('sign-out').click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/login/);
   await expect.poll(() => page.evaluate(() => caches.has('pw-private-v1'))).toBe(false);
   await context.setOffline(true);

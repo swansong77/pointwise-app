@@ -165,7 +165,7 @@ export class ChiefService {
     const summary: ExecSummary = summarize(items, newHigh);
     return {
       generatedAt: now.toISOString(),
-      greeting: name ? `${greetingAt(now)} ${name}.` : `${greetingAt(now)}.`,
+      greeting: name ? `${greetingAt(now)}, ${name}.` : `${greetingAt(now)}.`,
       summary,
       confidence: plan.confidence,
       top: items.slice(0, 10),

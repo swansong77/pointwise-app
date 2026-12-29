@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import clsx from 'clsx';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -30,7 +31,7 @@ import {
 /** Things worth trying when the bar opens empty. */
 const STARTERS: Suggestion[] = ['Costco', 'Hilton', 'Chase Offers', 'Upcoming expirations', 'CSR', 'IHG certificate'].map((x) => ({ type: 'EXAMPLE', id: `starter:${x}`, label: x, query: x }));
 
-const RELATED_ICON: Record<AnswerRelated['type'], string> = { CARD: '💳', OFFER: '🏷️', BENEFIT: '🎁', CERTIFICATE: '🎟️', PROGRAM: '✈️', MERCHANT: '🏪', MEMBER: '👤' };
+const RELATED_ICON: Record<AnswerRelated['type'], string> = { CARD: 'cards', OFFER: 'offer', BENEFIT: 'gift', CERTIFICATE: 'certificates', PROGRAM: 'loyalty', MERCHANT: 'bag', MEMBER: 'household' };
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function AnswerView({
@@ -126,7 +127,7 @@ function AnswerView({
             {a.related.map((r) => (
               <li key={`${r.type}-${r.id}`}>
                 <Link href={r.href} onClick={onClose} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none">
-                  <span aria-hidden>{RELATED_ICON[r.type]}</span>
+                  <Icon name={RELATED_ICON[r.type]} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-slate-900">{r.title}</span>
                     {r.subtitle && <span className="block truncate text-xs text-slate-600">{r.subtitle}</span>}
@@ -446,9 +447,7 @@ export function CommandBar({ open, onClose, isAdmin, seed }: { open: boolean; on
         className="absolute inset-x-0 top-0 mx-auto flex h-full flex-col bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl md:top-16 md:h-auto md:max-h-[78vh] md:max-w-2xl md:rounded-2xl"
       >
         <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
-          <span aria-hidden className="text-slate-500">
-            🔍
-          </span>
+          <Icon name="search" className="h-5 w-5 text-slate-500" />
           <input
             ref={inputRef}
             id="command-input"
@@ -485,7 +484,7 @@ export function CommandBar({ open, onClose, isAdmin, seed }: { open: boolean; on
               aiMode ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50',
             )}
           >
-            <span aria-hidden>✨ </span>AI Mode {aiMode ? 'on' : 'off'}
+            <Icon name="ai" className="mr-1 inline h-4 w-4" />AI Mode {aiMode ? 'on' : 'off'}
           </button>
           <button
             type="button"

@@ -71,7 +71,10 @@ describe('TC-SYNC-UI: Refresh health', () => {
     expect(rows).toHaveLength(3);
     expect(byMember(STATUS).map((g) => g.name)).toEqual(['Alex', 'Riley']);
     expect(within(rows[0]).getByText('Failed')).toBeTruthy();
-    expect(within(rows[1]).getByText(/Updated .* from email · Mailbox \(automatic\)/)).toBeTruthy();
+    // what is up to date is folded away under its count
+    const fine = within(screen.getByTestId('sync-fine'));
+    expect(fine.getByText('Up to date (1)')).toBeTruthy();
+    expect(fine.getByText(/Updated .* from email · Mailbox \(automatic\)/)).toBeTruthy();
     const riley = within(screen.getByRole('region', { name: 'Riley' }));
     expect(riley.getByText('Needs you')).toBeTruthy();
     expect(riley.getByRole('link', { name: 'Open' }).getAttribute('href')).toContain('americanexpress.com');

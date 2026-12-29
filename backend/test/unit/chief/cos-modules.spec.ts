@@ -54,8 +54,8 @@ describe('TC-COS: executive briefing', () => {
 
   it('greets by name and leads with the count, the money at risk, points, certificates and new offers', () => {
     const b = executiveBrief({ name: 'Jordan', items, summary: summarize(items, 6), recovery, held: null, confidence: 80, now: NOW });
-    expect(b.greeting).toBe('Good morning Jordan.');
-    expect(b.headline).toMatch(/^Good morning Jordan\. You have \d+ high-priority actions?\.$/);
+    expect(b.greeting).toBe('Good morning, Jordan.');
+    expect(b.headline).toMatch(/^Good morning, Jordan\. You have \d+ high-priority actions?\.$/);
     expect(b.summary).toBe('Potential value at risk: $650 · Points at risk: 120,000 · Certificates expiring: 1 · New high-value offers: 6');
     expect(b.kind).toBe('DAILY');
     expect(b.exec).toMatchObject({ newHighValueOffers: 6 });
@@ -73,7 +73,7 @@ describe('TC-COS: executive briefing', () => {
 
   it('has a quiet day, shows what Quiet Mode holds, and never says it will act for you', () => {
     const quiet = executiveBrief({ name: 'Jordan', items: [], summary: summarize([], 0), recovery: recoveryOf({ expiredOffers: [], missedCredits: [], expiredAssetsCents: 0, recoveredCents: 0 }, []), held: { total: 12, byType: [{ type: 'OFFER_EXPIRING', count: 7 }, { type: 'TRANSFER_BONUS', count: 5 }] }, confidence: 90, now: NOW });
-    expect(quiet.headline).toBe('Good morning Jordan. Nothing urgent today.');
+    expect(quiet.headline).toBe('Good morning, Jordan. Nothing urgent today.');
     expect(quiet.sections.find((s) => s.key === 'actions')!.empty).toMatch(/Nothing needs/);
     const held = quiet.sections.find((s) => s.key === 'held')!.lines[0];
     expect(held.text).toBe('12 updates held for this briefing');

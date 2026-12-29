@@ -9,29 +9,6 @@ import { BrandLogo } from '@/components/brand-logo';
 import { useMemo } from 'react';
 import { useWallet } from '@/lib/queries';
 
-const ICONS: Record<string, string> = {
-  utensils: '🍽️',
-  'shopping-cart': '🛒',
-  fuel: '⛽',
-  plane: '✈️',
-  'plane-takeoff': '🛫',
-  bed: '🛏️',
-  car: '🚗',
-  train: '🚆',
-  monitor: '🖥️',
-  pill: '💊',
-  tv: '📺',
-  film: '🎬',
-  hammer: '🔨',
-  warehouse: '🏬',
-  phone: '📱',
-  star: '⭐',
-};
-
-export function categoryEmoji(icon: string | null | undefined): string {
-  return (icon && ICONS[icon]) || '🏷️';
-}
-
 export function CardSwatch({ color, size = 'md', issuer }: { color: string; size?: 'sm' | 'md'; issuer?: string | null }) {
   const swatch = (
     <span
@@ -108,7 +85,7 @@ export function RankedCardRow({ r, rank, action }: { r: RankedCard; rank: number
       <WalletCardArt walletCardId={r.walletCardId} cardId={r.cardId} name={r.name} color={r.color} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-slate-900">
-          {r.name} {r.pinned && <span className="ml-1 text-xs text-brand-600">📌 pinned</span>}
+          {r.name} {r.pinned && <span className="ml-1 text-xs text-brand-700">pinned</span>}
         </p>
         <p className="truncate text-xs text-slate-500">{r.reason}</p>
         {rateNotes(r).length > 0 && (

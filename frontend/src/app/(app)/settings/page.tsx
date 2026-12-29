@@ -1,5 +1,6 @@
 'use client';
 
+import { JumpLinks } from '@/components/jump-links';
 import { SiteFooter } from '@/components/site-footer';
 import { DataSection } from './data-section';
 import { signOut } from 'next-auth/react';
@@ -253,16 +254,36 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" />
-      <ProfileSection />
-      <SecuritySection />
-      <SubscriptionSection />
-      <ReferralSection />
-      <NotificationPrefs />
-      <AiSettingsSection />
-      <CopilotSettingsSection />
-      <TokensSection />
-      <DataSection />
-      <PrivacySection />
+      <JumpLinks
+        testId="settings-jump"
+        links={[
+          ['#account', 'Profile & security'],
+          ['#plan', 'Plan'],
+          ['#notifications', 'Notifications'],
+          ['#ai', 'AI'],
+          ['#data', 'Your data'],
+        ]}
+      />
+      <section id="account" aria-label="Profile and security" className="scroll-mt-20 space-y-6">
+        <ProfileSection />
+        <SecuritySection />
+      </section>
+      <section id="plan" aria-label="Plan" className="scroll-mt-20 space-y-6">
+        <SubscriptionSection />
+        <ReferralSection />
+      </section>
+      <section id="notifications" aria-label="Notifications" className="scroll-mt-20 space-y-6">
+        <NotificationPrefs />
+      </section>
+      <section id="ai" aria-label="AI" className="scroll-mt-20 space-y-6">
+        <AiSettingsSection />
+        <CopilotSettingsSection />
+        <TokensSection />
+      </section>
+      <section id="data" aria-label="Your data" className="scroll-mt-20 space-y-6">
+        <DataSection />
+        <PrivacySection />
+      </section>
       <SiteFooter className="pt-2" />
     </div>
   );

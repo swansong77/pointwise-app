@@ -46,7 +46,8 @@ export default function SearchHistoryPage() {
   if (q.error) return <ErrorText error={q.error} />;
   const d = q.data;
   if (!d) return null;
-  const empty = d.totals.questions === 0 && d.saved.length === 0;
+  // a first visit shows one hint, not nine empty boxes; clearing the history keeps the page as it was
+  const empty = d.totals.questions === 0 && d.saved.length === 0 && !clear.isSuccess;
   return (
     <div className="space-y-6" data-testid="search-dashboard">
       <PageHeader
@@ -58,7 +59,7 @@ export default function SearchHistoryPage() {
           </Button>
         }
       />
-      <StatTiles
+      {!empty && <StatTiles
         testId="search-totals"
         items={[
           ['Questions asked', String(d.totals.questions)],
@@ -66,11 +67,12 @@ export default function SearchHistoryPage() {
           ['Favorite merchants', String(d.favoriteMerchants.length)],
           ['Cards in answers', String(d.recentCards.length)],
         ]}
-      />
+      />}
       {empty && (
         <EmptyState title="Nothing here yet">Ask something with Ctrl+K — for example “What card should I use at Costco for $1,500?” — and it will show up here.</EmptyState>
       )}
 
+      {!empty && (
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Saved searches" data-testid="search-saved">
           <EntryList items={d.saved} onRemove={(id) => remove.mutate(id)} empty="Save an answer with the ☆ in the search bar to keep it here." testId="saved-list" />
@@ -101,6 +103,7 @@ export default function SearchHistoryPage() {
           <EntryList items={d.recent} onRemove={(id) => remove.mutate(id)} empty="No questions yet." testId="recent-list" />
         </Panel>
       </div>
+      )}
       <ErrorText error={remove.error || clear.error} />
 
       <Panel title="Reminders" data-testid="search-reminders">
@@ -129,6 +132,7 @@ export default function SearchHistoryPage() {
       </Panel>
       <ErrorText error={dismiss.error} />
 
+      {!empty && (
       <div className="grid gap-6 lg:grid-cols-3">
         <Panel title="Favorite merchants" data-testid="search-merchants">
           {d.favoriteMerchants.length === 0 ? (
@@ -200,6 +204,7 @@ export default function SearchHistoryPage() {
           )}
         </Panel>
       </div>
+      )}
     </div>
   );
 }

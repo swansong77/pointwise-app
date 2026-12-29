@@ -42,9 +42,9 @@ export function Decide({ id }: { id: string }) {
         {msg}
       </p>
     );
-  const b = 'rounded-lg px-2 py-1 text-xs text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand-500';
+  const b = 'whitespace-nowrap rounded-lg px-1.5 py-1 text-xs text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand-500';
   return (
-    <span className="inline-flex flex-wrap items-center gap-1" data-testid="decide">
+    <span className="-ml-1.5 inline-flex flex-wrap items-center gap-0.5 sm:ml-0 sm:gap-1" data-testid="decide">
       <button type="button" className={b} onClick={() => act('DONE', 'Marked done. It will stay hidden for 30 days.')}>
         Done
       </button>

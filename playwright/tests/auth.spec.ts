@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, PASSWORD, apiRegister, shot, uiLogin, uniqueEmail } from './helpers';
+import { ADMIN, PASSWORD, apiRegister, shot, signOut, uiLogin, uniqueEmail } from './helpers';
 
 test.describe('Authentication', () => {
   test('PW-AUTH-01 sign up → lands in wallet, session persists across reload', async ({ page }) => {
@@ -66,7 +66,7 @@ test.describe('Authentication', () => {
     const { email } = await apiRegister(request);
     await uiLogin(page, email);
     await shot(page, '02-dashboard-empty');
-    await page.getByTestId('sign-out').click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/wallet');
     await expect(page).toHaveURL(/\/login\?callbackUrl=/);

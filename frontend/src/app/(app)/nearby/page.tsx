@@ -44,7 +44,7 @@ export default function NearbyPage() {
       <Panel>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={locate} loading={locating}>
-            📍 Use my location
+            Use my location
           </Button>
           <Button variant="secondary" onClick={() => setCoords(DEMO_LOCATION)} data-testid="demo-location">
             Use demo location
@@ -95,7 +95,7 @@ export default function NearbyPage() {
                 {n.offers.map((o) => (
                   <li key={o.id}>
                     <Badge tone="green">
-                      🏷️ {o.title} ({money(o.valueCents)})
+                      {o.title} ({money(o.valueCents)})
                     </Badge>
                   </li>
                 ))}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import { useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import { Button, EmptyState, ErrorText, PageHeader, Spinner } from '@/components
 import { qk, useApiMutation, useNotifications } from '@/lib/queries';
 import { shortDate } from '@/lib/format';
 
-const ICON: Record<string, string> = { OFFER_EXPIRING: '⏰', CARD_RENEWAL: '💳', BONUS_DEADLINE: '🎯', OFFER_ALERT: '🔔', SYSTEM: 'ℹ️' };
+const ICON: Record<string, string> = { OFFER_EXPIRING: 'deadline', CARD_RENEWAL: 'cards', BONUS_DEADLINE: 'target', OFFER_ALERT: 'offer', SYSTEM: 'bell' };
 
 export default function NotificationsPage() {
   const list = useNotifications();
@@ -40,9 +41,7 @@ export default function NotificationsPage() {
       <ul className="space-y-2" data-testid="notification-list">
         {list.data?.map((n) => (
           <li key={n.id} className={clsx('flex gap-3 rounded-xl border p-4', n.readAt ? 'border-slate-200 bg-white' : 'border-brand-200 bg-brand-50/50')} data-testid="notification">
-            <span className="text-xl" aria-hidden>
-              {ICON[n.type] ?? '•'}
-            </span>
+            <Icon name={ICON[n.type] ?? 'bell'} className="mt-0.5 h-5 w-5 text-slate-500" />
             <div className="min-w-0 flex-1">
               <p className={clsx('text-sm', !n.readAt && 'font-semibold')}>{n.title}</p>
               <p className="text-sm text-slate-600">{n.body}</p>

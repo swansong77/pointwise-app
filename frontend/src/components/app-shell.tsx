@@ -1,5 +1,7 @@
 'use client';
 
+import { Icon } from '@/components/icon';
+import { AccountMenu } from '@/components/account-menu';
 import { LoadProblem } from '@/components/load-problem';
 import { LivePromptBanner } from '@/components/live-prompts';
 import { Logo } from '@/components/logo';
@@ -13,7 +15,6 @@ import { MEMBER_HOUSEHOLD_NAV, MEMBER_NAV, pageTitle, visibleSections } from '@/
 import { BottomBar, MoreSheet, SectionSidebar, SectionTabs } from '@/components/section-nav';
 import { ASK_EVENT, isOpenShortcut } from '@/lib/search';
 import { useUnreadCount } from '@/lib/queries';
-import { initials } from '@/lib/format';
 import { clearOfflineData } from '@/lib/offline';
 import { setIconBadge } from '@/lib/install';
 
@@ -105,7 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           {member && (
             <button className="md:hidden" aria-label="Toggle navigation" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-              ☰
+              <Icon name="menu" className="h-5 w-5" />
             </button>
           )}
           <Link href={member ? '/my' : '/dashboard'} className="flex items-center" aria-label="PointWise home">
@@ -120,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-keyshortcuts="Control+K Meta+K"
               className="hidden items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 md:flex"
             >
-              <span aria-hidden>🔍</span>
+              <Icon name="search" />
               <span>Search or ask…</span>
               <kbd className="rounded border border-slate-300 px-1.5 text-xs text-slate-600">{mac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
@@ -131,7 +132,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               data-testid="search-trigger-mobile"
               className="rounded-full p-2 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand-500 md:hidden"
             >
-              <span aria-hidden>🔍</span>
+              <Icon name="search" className="h-5 w-5 text-slate-700" />
             </button></>)}
             <Link
               href={member ? '/my/notifications' : '/notifications'}
@@ -139,19 +140,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label={`Notifications (${unread.data?.count ?? 0} unread)`}
               data-testid="nav-notifications"
             >
-              🔔
+              <Icon name="bell" className="h-5 w-5 text-slate-700" />
               {!!unread.data?.count && (
                 <span className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-red-600 px-1 text-center text-[10px] font-bold text-white" data-testid="unread-badge">
                   {unread.data.count}
                 </span>
               )}
             </Link>
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700" title={session?.user?.email}>
-              {initials(session?.user?.name, session?.user?.email)}
-            </span>
-            <button className="text-sm text-slate-600 hover:text-slate-900" onClick={() => void Promise.all([clearOfflineData(), setIconBadge(0)]).then(() => signOut({ callbackUrl: '/login' }))} data-testid="sign-out">
-              Sign out
-            </button>
+            <AccountMenu
+              name={session?.user?.name}
+              email={session?.user?.email}
+              settingsHref={member ? '/my/settings' : '/settings'}
+              onSignOut={() => void Promise.all([clearOfflineData(), setIconBadge(0)]).then(() => signOut({ callbackUrl: '/login' }))}
+            />
           </div>
         </div>
       </header>
@@ -180,7 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             active ? 'bg-brand-50 font-semibold text-brand-700' : 'text-slate-700 hover:bg-slate-100',
                           )}
                         >
-                          <span aria-hidden>{l.icon}</span> {l.label}
+                          <Icon name={l.icon} /> {l.label}
                         </Link>
                       </li>
                     );

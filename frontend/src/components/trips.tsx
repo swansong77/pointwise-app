@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import clsx from 'clsx';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -46,7 +47,7 @@ export function TripsView() {
                   {m.trips.map((t) => (
                     <li key={t.id} className="relative rounded-lg border border-slate-200 bg-white p-3 text-sm" data-testid="trip">
                       <span className="absolute -left-[27px] top-3 text-base" aria-hidden>
-                        {TRIP_ICON[t.kind]}
+                        <Icon name={TRIP_ICON[t.kind]} className="h-5 w-5" />
                       </span>
                       <div className="flex flex-wrap items-baseline gap-x-2">
                         <span className="font-medium text-slate-900">{t.title}</span>

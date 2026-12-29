@@ -1,10 +1,22 @@
 'use client';
 
+import { ToolCards } from '@/components/tool-cards';
 import Link from 'next/link';
 import { Badge } from '@/components/ui';
 import { SectionHub } from '@/components/section-hub';
 import { money, shortDate } from '@/lib/format';
 import { useDashboard } from '@/lib/queries';
+
+const TOOLS = [
+  ['/wallet', 'cards', 'Wallet', 'The cards you hold, what each earns, and your own fee and nickname.'],
+  ['/portfolio', 'analytics', 'Portfolio', 'What every card costs and returns in a year.'],
+  ['/benefits', 'gift', 'Benefits', 'Credits and perks: what is left, and until when.'],
+  ['/offers', 'offer', 'Offers', 'Card-linked offers you added, and ones you can still add.'],
+  ['/cards/annual-fees', 'deadline', 'Annual Fees', 'Keep, call, downgrade or cancel, before each renewal.'],
+  ['/next-card', 'target', 'Applications', 'Which card is worth opening next, and for whom.'],
+  ['/five24', 'history', '5/24', 'Cards opened in 24 months, per person, and when each stops counting.'],
+  ['/spending', 'bag', 'Spending', 'Purchases on every card, and the credits they earned.'],
+] as const;
 
 /** Cards & Benefits overview: the wallet, offers, fees and application status at a glance. */
 export default function CardsHubPage() {
@@ -12,6 +24,7 @@ export default function CardsHubPage() {
   return (
     <SectionHub
       section="cards"
+      noLinks
       title="Cards & Benefits"
       subtitle="Your cards, their benefits and offers, annual fees and application rules."
       loading={isLoading}
@@ -61,6 +74,8 @@ export default function CardsHubPage() {
           { label: 'Welcome bonuses on track', ok: !data.bonuses.some((b) => b.atRisk), detail: `${data.bonuses.length} in progress` },
         ]
       }
-    />
+    >
+      <ToolCards tools={TOOLS} label="Card pages" />
+    </SectionHub>
   );
 }

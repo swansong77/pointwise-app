@@ -44,15 +44,14 @@ export default function CopilotPage() {
     <div className="space-y-6" data-testid="copilot-page">
       <PageHeader
         title="Copilot"
-        subtitle="Your rewards strategist: it reads your offers, credits, points, certificates and cards and tells you what to do next, with the reason and how sure it is. It never applies, transfers, books or cancels anything."
+        subtitle="Ask what to do with your cards, offers and points. It gives the reason and how sure it is, and never applies, transfers, books or cancels anything."
         action={
-          <Link href="/settings#copilot" className="text-sm text-brand-700 underline">
-            AI Mode settings
+          <Link href="/settings#copilot" className="text-sm font-medium text-brand-700 hover:underline">
+            Settings
           </Link>
         }
       />
-      <CopilotDashboard />
-      <Panel title="What should I do?">
+      <Panel title="Ask Copilot">
         <div className="flex flex-wrap gap-2" data-testid="copilot-quick">
           {QUICK.map(([label, question]) => (
             <Button key={label} variant="secondary" onClick={() => go(question)} disabled={ask.isPending}>
@@ -115,6 +114,7 @@ export default function CopilotPage() {
           <PlanView r={res} />
         </Panel>
       )}
+      <CopilotDashboard />
       <BriefingsPanel />
       <div className="grid gap-6 lg:grid-cols-2">
         <GoalsPanel />

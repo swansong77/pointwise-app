@@ -40,7 +40,7 @@ const item = (id: string, over: Partial<ExecItem> = {}): ExecItem =>
 
 const OVERVIEW: ChiefOverview = {
   generatedAt: '2026-11-26T15:00:00Z',
-  greeting: 'Good morning Jordan.',
+  greeting: 'Good morning, Jordan.',
   summary: { highPriority: 2, valueAtRiskCents: 84200, pointsAtRisk: 120000, certificatesExpiring: 2, newHighValueOffers: 6, totalActions: 3 },
   confidence: 80,
   top: [
@@ -129,12 +129,12 @@ const wrap = (ui: React.ReactElement) => render(<QueryClientProvider client={new
 describe('Executive item', () => {
   it('shows priority, value, time and risk, and the reasoning underneath', () => {
     wrap(<ExecItemCard i={item('a')} rank={1} />);
-    expect(screen.getByText(/Critical · 82/)).toBeInTheDocument();
+    expect(screen.getByText('Critical')).toBeInTheDocument();
     const facts = screen.getByTestId('exec-facts');
-    expect(facts).toHaveTextContent('Value $100');
-    expect(facts).toHaveTextContent('Time ~10 min');
-    expect(facts).toHaveTextContent('Risk Low');
-    expect(facts).toHaveTextContent('Deadline');
+    expect(facts).toHaveTextContent('Worth $100');
+    expect(facts).toHaveTextContent('Takes about 10 min');
+    expect(facts).toHaveTextContent(/By [A-Z][a-z]{2} \d/);
+    expect(screen.getByRole('link', { name: /^Open: / })).toBeInTheDocument();
     const why = screen.getByTestId('exec-why');
     expect(why).toHaveTextContent('Why: $100 is lost if it lapses unused.');
     expect(why).toHaveTextContent('Value preserved if you act');
@@ -145,11 +145,11 @@ describe('Executive item', () => {
     expect(why).toHaveTextContent('Contributing agents: Merchant Offer Agent, Chief of Staff');
     expect(why).toHaveTextContent('Assumes: You would buy anyway.');
   });
-  it('says n/a for an item with no dollar value and has no deadline line when there is none', () => {
+  it('leaves out the worth of an item with no dollar value and has no deadline line when there is none', () => {
     wrap(<ExecItemCard i={item('c', { expectedValueCents: null, deadline: null, band: 'INFO', score: 5 })} />);
-    expect(screen.getByTestId('exec-facts')).toHaveTextContent('Value n/a');
-    expect(screen.getByTestId('exec-facts')).not.toHaveTextContent('Deadline');
-    expect(screen.getByText(/Informational · 5/)).toBeInTheDocument();
+    expect(screen.getByTestId('exec-facts')).not.toHaveTextContent('Worth');
+    expect(screen.getByTestId('exec-facts')).not.toHaveTextContent('By ');
+    expect(screen.getByText('Informational')).toBeInTheDocument();
   });
   it('an item can be put aside from here', async () => {
     wrap(<ExecItemCard i={item('offer-exp:1')} />);
@@ -162,7 +162,7 @@ describe('Executive item', () => {
 describe('Chief of Staff centre', () => {
   it('greets, shows the numbers and lists the top actions in order', async () => {
     wrap(<ChiefCenter />);
-    expect(await screen.findByTestId('chief-greeting')).toHaveTextContent('Good morning Jordan. You have 2 high-priority actions.');
+    expect(await screen.findByTestId('chief-greeting')).toHaveTextContent('Good morning, Jordan. You have 2 high-priority actions.');
     expect(screen.getByTestId('tile-risk')).toHaveTextContent('$842');
     expect(screen.getByTestId('tile-points')).toHaveTextContent('120,000');
     expect(screen.getByTestId('tile-certs')).toHaveTextContent('2');

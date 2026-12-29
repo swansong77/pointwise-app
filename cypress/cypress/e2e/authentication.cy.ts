@@ -29,6 +29,7 @@ describe('Authentication', () => {
   it('CY-AUTH-04 signs out', () => {
     cy.apiRegister().then(({ email }) => {
       cy.uiLogin(email);
+      cy.get('[data-testid=account-button]').click();
       cy.get('[data-testid=sign-out]').click();
       cy.location('pathname').should('eq', '/login');
     });

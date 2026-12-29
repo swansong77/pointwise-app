@@ -269,7 +269,7 @@ function PasteComparison() {
               </li>
             ))}
           </ul>
-          {r.unknown.length > 0 && <p className="mt-1 text-slate-700">Sites it did not recognise: {r.unknown.join(', ')}. Add them under the site list to track them.</p>}
+          {r.unknown.length > 0 && <p className="mt-1 text-slate-700">Sites it did not recognize: {r.unknown.join(', ')}. Add them under the site list to track them.</p>}
         </div>
       )}
       <ErrorText error={read.error} />

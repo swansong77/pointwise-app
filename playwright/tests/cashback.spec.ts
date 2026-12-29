@@ -100,7 +100,7 @@ test('the administrator adds, imports and reads rates; a household picks its sit
   await axe(u);
 
   await u.goto('/offers/plan');
-  await u.getByLabel('Merchant', { exact: true }).fill('Hilton');
+  await u.getByLabel('Store', { exact: true }).fill('Hilton');
   await u.getByLabel('Amount ($)').fill('500');
   await u.getByTestId('plan-go').click();
   const card = u.getByTestId('cashback-card');

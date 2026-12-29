@@ -2,7 +2,7 @@
 
 import { use } from 'react';
 import { Button, EmptyState, ErrorText, Panel, PageHeader, Spinner } from '@/components/ui';
-import { RankedCardRow, categoryEmoji } from '@/components/card-bits';
+import { RankedCardRow } from '@/components/card-bits';
 import { useApiMutation, useCategoryRecommendation } from '@/lib/queries';
 
 export default function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -20,7 +20,7 @@ export default function CategoryPage({ params }: { params: Promise<{ slug: strin
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`${categoryEmoji(category.icon)} ${category.name}`} subtitle="Ranked by value per dollar: multiplier × your point valuation." />
+      <PageHeader title={category.name} subtitle="Ranked by value per dollar: multiplier × your point valuation." />
       <Panel
         title="Your cards, best first"
         action={

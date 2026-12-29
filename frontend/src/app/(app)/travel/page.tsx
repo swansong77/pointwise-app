@@ -241,7 +241,7 @@ function PartnerTable() {
               <th className="py-1 font-semibold">To</th>
               <th className="py-1 text-right font-semibold">Ratio</th>
               <th className="py-1 text-right font-semibold">Value / Point</th>
-              <th className="py-1 font-semibold">Timing</th>
+              <th className="py-1 pl-6 font-semibold">Timing</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -262,7 +262,7 @@ function PartnerTable() {
                   </td>
                   <td className="py-2 text-right tabular-nums">1 : {o.programPointsPerPoint}</td>
                   <td className="py-2 text-right tabular-nums">{o.centsPerPoint}¢</td>
-                  <td className="py-2">{o.transferDays ? `${o.transferDays} day${o.transferDays > 1 ? 's' : ''}` : 'Instant'}</td>
+                  <td className="whitespace-nowrap py-2 pl-6">{o.transferDays ? `${o.transferDays} day${o.transferDays > 1 ? 's' : ''}` : 'Instant'}</td>
                 </tr>
               )),
             )}

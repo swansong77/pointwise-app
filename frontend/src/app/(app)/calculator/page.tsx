@@ -1,9 +1,9 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Badge, Button, ErrorText, Field, Input, Panel, PageHeader, Select, Spinner } from '@/components/ui';
-import { categoryEmoji } from '@/components/card-bits';
 import { useApiMutation, useCardSearch, useCategories, useSubscription } from '@/lib/queries';
 import { centsPerDollar, dollarsToCents, money } from '@/lib/format';
 
@@ -67,7 +67,7 @@ export default function CalculatorPage() {
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {categories.data?.map((c) => (
-              <Field key={c.id} label={`${categoryEmoji(c.icon)} ${c.name}`} htmlFor={`spend-${c.slug}`}>
+              <Field key={c.id} label={<span className="inline-flex items-center gap-1.5"><Icon name={c.icon} className="h-4 w-4 text-slate-500" /> {c.name}</span>} htmlFor={`spend-${c.slug}`}>
                 <Input id={`spend-${c.slug}`} inputMode="decimal" placeholder="$0" value={values[c.id] ?? ''} onChange={(e) => setSpend({ ...spend, [c.id]: e.target.value })} />
               </Field>
             ))}

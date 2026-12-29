@@ -55,7 +55,7 @@ describe('expiration dashboard', () => {
     const buckets = screen.getByTestId('expiry-buckets');
     expect(buckets.textContent).toContain('Within 30 days');
     expect(buckets.textContent).toContain('$1,200 at stake');
-    expect(screen.getByLabelText('Colour key').textContent).toContain('Under 30 days');
+    expect(screen.getByLabelText('Color key').textContent).toContain('Under 30 days');
     const rows = screen.getAllByTestId('expiry-row');
     expect(rows.map((r) => r.getAttribute('data-band'))).toEqual(['RED', 'ORANGE', 'RED', 'YELLOW']);
     expect(within(screen.getByTestId('expiry-points')).getByText(/40,000 miles/)).toBeTruthy();
@@ -123,6 +123,16 @@ describe('household summary', () => {
 });
 
 describe('certificates by kind', () => {
+  it('waits for the household before Add works: a certificate always has an owner', async () => {
+    let arrive: () => void = () => undefined;
+    const later = new Promise<void>((r) => (arrive = r));
+    stub((u) => (u.includes('/household/members') ? (later.then(() => ok([{ id: 'p1', nickname: 'Alex' }])) as never) : u.includes('/loyalty/certificates') ? ok([]) : null));
+    wrap(<CertificateList category="TRAVEL_CREDIT" title="Travel credits" />);
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'IHG free night' } });
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+    arrive();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled());
+  });
   it('lists, reserves and adds a travel credit with its cash value', async () => {
     stub((u, init) => {
       if (u.includes('/household/members')) return ok([{ id: 'p1', nickname: 'Alex' }]);
@@ -154,7 +164,7 @@ describe('redemption planner', () => {
     );
     wrap(<RedemptionPlanner />);
     fireEvent.change(screen.getByLabelText('Destination'), { target: { value: 'Maui' } });
-    fireEvent.change(screen.getByLabelText('Travellers'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Travelers'), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Make a plan' }));
     const plan = await screen.findByTestId('redemption-plan');
     expect(plan.textContent).toContain('5 nights in Maui for 4: about $3,000 paid with rewards.');

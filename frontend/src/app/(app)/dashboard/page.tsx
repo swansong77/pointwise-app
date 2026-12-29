@@ -3,20 +3,74 @@
 import { rateNotes } from '@/lib/rates';
 import { BrandLogo } from '@/components/brand-logo';
 import Link from 'next/link';
-import { Badge, EmptyState, ErrorText, Panel, PageHeader, ProgressBar, Spinner } from '@/components/ui';
-import { CardSwatch, categoryEmoji, WalletCardArt } from '@/components/card-bits';
-import { useDashboard, useNotifications, useWallet } from '@/lib/queries';
+import { Badge, Button, ErrorText, Panel, PageHeader, ProgressBar, Spinner } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import type { Dashboard } from '@/lib/types';
+import { CardSwatch, WalletCardArt } from '@/components/card-bits';
+import { useSession } from 'next-auth/react';
+import { GettingStarted } from '@/components/getting-started';
+import { useAuthedQuery, useDashboard, useNotifications, useWallet } from '@/lib/queries';
 import { ChiefCenter } from '@/components/chief-center';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { buildOfflineSheet, saveOfflineSheet } from '@/lib/offline';
 import { InstallCard } from '@/components/install-card';
 import { centsPerDollar, counted, daysLeftLabel, money, shortDate } from '@/lib/format';
 
-/** Home: the Chief of Staff's briefing first (what to do today), then the at-a-glance cards, offers and deadlines. */
+const FIRST_CATEGORIES = 9;
+
+/** Which card to use, by what you are buying: the everyday question, so it comes right after today's actions. */
+function BestCards({ rows }: { rows: Dashboard['bestByCategory'] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, FIRST_CATEGORIES);
+  const unconfirmed = shown.some(({ best }) => best?.verified === false);
+  return (
+    <Panel title="Which card to use" data-testid="best-by-category">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" id="best-cards">
+        {shown.map(({ category, best }) => {
+          const notes = best ? rateNotes({ ...best, verified: undefined }) : [];
+          return (
+            <li key={category.id} className="min-w-0" data-testid={category.parentSlug ? 'best-sub-category' : 'best-category'}>
+              <Link href={`/categories/${category.slug}`} className="flex h-full items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-brand-300 hover:bg-brand-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                {best && <WalletCardArt walletCardId={best.walletCardId} cardId={best.cardId} name={best.name} color={best.color} size="sm" />}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1 text-xs text-slate-600">
+                    <Icon name={category.icon} className="h-3.5 w-3.5" />
+                    <span className="truncate">{category.name}</span>
+                  </span>
+                  <span className="line-clamp-2 text-sm font-medium leading-snug text-slate-900">{best ? best.name : 'No card yet'}</span>
+                  {notes.length > 0 && <span className="block truncate text-xs text-amber-700">{notes.join(' · ')}</span>}
+                </span>
+                {best && (
+                  <span className="shrink-0 text-sm font-semibold text-slate-900">
+                    {centsPerDollar(best.centsPerDollar)}
+                    {best.verified === false && <span className="text-slate-500" title="Rate not confirmed by the issuer yet">*</span>}
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        {unconfirmed ? <p className="text-xs text-slate-600">* Rate not confirmed by the issuer yet.</p> : <span />}
+        {rows.length > FIRST_CATEGORIES && (
+          <Button variant="link" aria-expanded={all} aria-controls="best-cards" onClick={() => setAll((v) => !v)}>
+            {all ? 'Show fewer' : `All ${rows.length} categories`}
+          </Button>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+/** Home: what to do today, which card to use, then the numbers and deadlines. */
 export default function DashboardPage() {
   const { data, isLoading, error } = useDashboard();
   const notes = useNotifications();
   const wallet = useWallet();
+  const { data: session } = useSession();
+  // someone may start with points instead of cards
+  const loyalty = !!useAuthedQuery<unknown[]>(['loyalty', 'accounts'], '/loyalty/accounts', { enabled: data?.stats.cards === 0 }).data?.length;
   // keep the "Which card to use" sheet on this device for times without a connection (cleared on sign-out)
   useEffect(() => {
     if (data?.bestByCategory && wallet.data) void saveOfflineSheet(buildOfflineSheet(data.bestByCategory, wallet.data));
@@ -29,9 +83,15 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Today" subtitle="Your priorities, what is at risk, and the best card for every purchase." action={<Badge tone={data.plan === 'PRO' ? 'brand' : 'slate'}>{data.plan} plan</Badge>} />
+      <PageHeader title="Today" />
       <InstallCard />
-      <ChiefCenter brief />
+      {data.stats.cards === 0 && <GettingStarted name={session?.user?.name} />}
+      {(data.stats.cards > 0 || loyalty) && <ChiefCenter brief />}
+
+
+      {data.stats.cards > 0 && (
+        <>
+      <BestCards rows={data.bestByCategory} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="stats">
         {[
@@ -47,43 +107,11 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {data.stats.cards === 0 && (
-        <EmptyState title="Add your first card">
-          <Link href="/wallet" className="font-medium text-brand-700 hover:underline">
-            Go to your wallet →
-          </Link>
-        </EmptyState>
-      )}
-
-      <Panel title="Best card by category" data-testid="best-by-category">
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {data.bestByCategory.map(({ category, best }) => (
-            <li key={category.id} className={category.parentSlug ? 'min-w-0 sm:pl-6' : 'min-w-0'} data-testid={category.parentSlug ? 'best-sub-category' : 'best-category'}>
-              <Link href={`/categories/${category.slug}`} className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 hover:border-brand-200 hover:bg-brand-50/40">
-                <span className="text-xl" aria-hidden>
-                  {categoryEmoji(category.icon)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-slate-900">{category.name}</p>
-                  <p className="truncate text-xs text-slate-500">{best ? best.name : 'No card yet'}</p>
-                  {best && rateNotes(best).length > 0 && <p className="truncate text-xs text-amber-700">{rateNotes(best).join(' · ')}</p>}
-                </div>
-                {best && (
-                  <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-slate-900">
-                    <WalletCardArt walletCardId={best.walletCardId} cardId={best.cardId} name={best.name} color={best.color} size="sm" />
-                    {centsPerDollar(best.centsPerDollar)}
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
         <Panel title="Expiring soon" action={<Link href="/offers" className="text-sm text-brand-700 hover:underline">All offers</Link>} data-testid="expiring-offers">
           {data.expiringOffers.length === 0 ? (
-            <p className="text-sm text-slate-500">Nothing expiring in the next few days. 🎉</p>
+            <p className="text-sm text-slate-500">Nothing expiring in the next few days.</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {data.expiringOffers.map((uo) => (
@@ -101,7 +129,37 @@ export default function DashboardPage() {
             </ul>
           )}
         </Panel>
-
+        <Panel title="Upcoming annual fees" data-testid="renewals">
+          {data.renewals.length === 0 ? (
+            <p className="text-sm text-slate-500">No annual fees in the next 60 days.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {data.renewals.map((r) => (
+                <li key={r.walletCardId} className="flex justify-between py-2 text-sm">
+                  <span className="flex items-center gap-2"><WalletCardArt walletCardId={r.walletCardId} name={r.name} size="sm" />{r.name}</span>
+                  <span className="text-slate-600">
+                    {money(r.annualFeeCents)} on {shortDate(r.renewsAt)} ({r.daysUntil}d)
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title="Notifications" action={<Link href="/notifications" className="text-sm text-brand-700 hover:underline">All</Link>} data-testid="home-notifications">
+          {!notes.data || notes.data.length === 0 ? (
+            <p className="text-sm text-slate-500">You are all caught up.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {notes.data.slice(0, 4).map((n) => (
+                <li key={n.id} className="py-2 text-sm">
+                  {n.link ? <Link href={n.link} className={n.readAt ? 'text-slate-700 hover:underline' : 'font-medium text-slate-900 hover:underline'}>{n.title}</Link> : <span>{n.title}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        </div>
+        <div className="space-y-6">
         <Panel title="Welcome bonuses" data-testid="bonuses">
           {data.bonuses.length === 0 ? (
             <p className="text-sm text-slate-500">No welcome bonuses in progress.</p>
@@ -124,24 +182,6 @@ export default function DashboardPage() {
             </ul>
           )}
         </Panel>
-
-        <Panel title="Upcoming annual fees" data-testid="renewals">
-          {data.renewals.length === 0 ? (
-            <p className="text-sm text-slate-500">No annual fees in the next 60 days.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {data.renewals.map((r) => (
-                <li key={r.walletCardId} className="flex justify-between py-2 text-sm">
-                  <span className="flex items-center gap-2"><WalletCardArt walletCardId={r.walletCardId} name={r.name} size="sm" />{r.name}</span>
-                  <span className="text-slate-600">
-                    {money(r.annualFeeCents)} on {shortDate(r.renewsAt)} ({r.daysUntil}d)
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
         <Panel title="5/24 status" data-testid="five-twenty-four">
           <p className="text-3xl font-semibold">
             {data.fiveTwentyFour.count}
@@ -163,21 +203,10 @@ export default function DashboardPage() {
             </ul>
           )}
         </Panel>
-
-        <Panel title="Notifications" action={<Link href="/notifications" className="text-sm text-brand-700 hover:underline">All</Link>} data-testid="home-notifications">
-          {!notes.data || notes.data.length === 0 ? (
-            <p className="text-sm text-slate-500">You are all caught up.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {notes.data.slice(0, 4).map((n) => (
-                <li key={n.id} className="py-2 text-sm">
-                  {n.link ? <Link href={n.link} className={n.readAt ? 'text-slate-700 hover:underline' : 'font-medium text-slate-900 hover:underline'}>{n.title}</Link> : <span>{n.title}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+        </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

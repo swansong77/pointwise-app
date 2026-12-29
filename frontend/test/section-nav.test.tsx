@@ -26,7 +26,7 @@ describe('section navigation components', () => {
     expect(within(screen.getByTestId('sidebar-main')).getAllByRole('link')).toHaveLength(8);
     expect(within(screen.getByTestId('sidebar-main')).queryByTestId('section-settings')).toBeNull();
     const footer = screen.getByTestId('sidebar-footer');
-    expect(within(footer).getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['⚙️ Settings']);
+    expect(within(footer).getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Settings']);
     expect(footer.className).toContain('mt-auto');
     expect(screen.getByTestId('section-sidebar').className).toContain('flex-col');
   });

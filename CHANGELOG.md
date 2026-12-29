@@ -4,6 +4,18 @@ What changed for people who use or run PointWise. A server follows the `main` br
 
 ## Unreleased
 
+### A clearer app
+- **Home** opens with the three most urgent things, then **Which card to use**. New users get a first step instead of a page of zeros.
+- One family of icons replaces emoji, which looked different on every device.
+- Settings and **Sign out** are in the account menu, behind your initials.
+- **Offers** shows yours first. An offer that fits several cards is listed once, and you pick the card.
+- **Spending** starts with your purchases. Ways to bring in more come after.
+- **Copilot** starts with the question box, and lists each thing to do once instead of in three columns.
+- **Connections** puts what needs you first and folds away what is up to date.
+- **Settings**, **Connections** and **Chief of Staff** have links that jump to their parts.
+- **Planning** says what each tool is for.
+- On a phone, **Wallet**, **Portfolio**, **Spending** and **Loyalty** are readable without scrolling sideways.
+
 ### Added
 - Enter the annual fee you really pay: **Wallet**, **Edit**, **Annual fee you pay**.
 - Citi ThankYou Preferred is in the card list.
@@ -25,6 +37,7 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - Security and maintenance updates to the server's packages. One without a license is gone.
 
 ### Fixed
+- Adding a certificate or a program credit on a slow connection no longer fails with "profileId must be a UUID".
 - Chief of Staff recommends the same next card as Next Card and Copilot.
 - With no loyalty accounts, no loyalty health is shown. It used to read 100 out of 100.
 - PointWise Companion: searching your cards or programs no longer stops after the first letter.

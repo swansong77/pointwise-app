@@ -49,7 +49,7 @@ test.describe('Pages agree with each other', () => {
     }
     // a desktop window at 400 % zoom (WCAG 1.4.10)
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of ['/spending', '/import', '/loyalty?tab=transfers', '/loyalty?tab=sync']) {
+    for (const path of ['/five24', '/spending', '/import', '/loyalty?tab=transfers', '/loyalty?tab=sync']) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
@@ -83,4 +83,32 @@ test('PW-CON-05 the yearly fee: an authorized-user card does not repeat the main
     await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
     expect(await fee()).toBe(cents);
   }
+});
+
+test('PW-UX-01 Home shows the three most urgent things and which card to use; an offer that fits several cards is listed once', async ({ page }) => {
+  await uiLogin(page, 'family@pointwise.local', 'Family12345!');
+  await expect(page.getByTestId('chief-greeting')).toBeVisible();
+  await expect(page.getByTestId('chief-top-list').getByTestId('exec-item')).toHaveCount(3);
+  const cards = page.getByTestId('best-by-category');
+  await expect(cards.getByRole('listitem')).toHaveCount(9);
+  await cards.getByRole('button', { name: /^All \d+ categories$/ }).click();
+  expect(await cards.getByRole('listitem').count()).toBeGreaterThan(9);
+
+  await page.goto('/offers');
+  const add = page.getByTestId('eligible-offers');
+  await expect(add).toBeVisible();
+  const names = await add.getByRole('button', { name: /^Add offer / }).evaluateAll((b) => b.map((x) => x.getAttribute('aria-label')));
+  expect(new Set(names).size).toBe(names.length);
+  await expect(add.getByLabel(/^Card for /).first()).toBeVisible();
+});
+
+test('PW-UX-02 the account menu opens, closes with Escape and leads to Settings', async ({ page }) => {
+  await uiLogin(page, 'family@pointwise.local', 'Family12345!');
+  await page.getByTestId('account-button').click();
+  await expect(page.getByTestId('account-menu')).toContainText('family@pointwise.local');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('account-menu')).toHaveCount(0);
+  await page.getByTestId('account-button').click();
+  await page.getByTestId('account-menu').getByRole('link', { name: 'Settings' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
 });

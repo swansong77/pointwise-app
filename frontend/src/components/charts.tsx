@@ -85,11 +85,11 @@ export function BarList({ items, format }: { items: Array<{ label: string; value
 
 export function StatTiles({ items, testId }: { items: Array<[string, string, string?]>; testId?: string }) {
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid={testId}>
+    <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4" data-testid={testId}>
       {items.map(([label, value, hint]) => (
-        <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">{titleCase(label)}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
+        <div key={label} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+          <p className="text-xs uppercase tracking-wide text-slate-600">{titleCase(label)}</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl text-slate-900">{value}</p>
           {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
         </div>
       ))}

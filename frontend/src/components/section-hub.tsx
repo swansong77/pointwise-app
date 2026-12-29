@@ -35,6 +35,7 @@ export function SectionHub({
   health,
   activity,
   children,
+  noLinks,
 }: {
   section: string;
   title: string;
@@ -48,6 +49,8 @@ export function SectionHub({
   health?: HubHealth[];
   activity?: ReactNode;
   children?: ReactNode;
+  /** the page lists its section's pages itself */
+  noLinks?: boolean;
 }) {
   const s = SECTIONS.find((x) => x.id === section);
   const quick = (s?.tabs ?? []).filter((t) => t.href !== s?.href && !t.adminOnly);
@@ -57,7 +60,7 @@ export function SectionHub({
       {loading && <Spinner label={`Loading ${title}`} />}
       {failed && <Loading q={failed} />}
       {stats && stats.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="hub-stats">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" data-testid="hub-stats">
           {stats.map((x) => {
             const body = (
               <>
@@ -89,18 +92,6 @@ export function SectionHub({
         </Panel>
       )}
       {children}
-      <Panel title="Quick actions" data-testid="hub-quick">
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {quick.map((t) => (
-            <li key={t.href}>
-              <Link href={t.href} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-3 text-sm hover:border-brand-200 hover:bg-brand-50/40">
-                <span className="font-medium text-slate-900">{t.label}</span>
-                {t.stub ? <Badge>Soon</Badge> : <span aria-hidden className="text-slate-500">→</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Panel>
       {health && health.length > 0 && (
         <Panel title="Health" data-testid="hub-health">
           <ul className="space-y-2 text-sm">
@@ -118,6 +109,20 @@ export function SectionHub({
       {activity && (
         <Panel title="Recent activity" data-testid="hub-activity">
           {activity}
+        </Panel>
+      )}
+      {!noLinks && (
+        <Panel title={`More in ${title}`} className="md:hidden" data-testid="hub-quick">
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {quick.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-sm hover:border-brand-200 hover:bg-brand-50/40">
+                  <span className="font-medium text-slate-900">{t.label}</span>
+                  {t.stub ? <Badge>Soon</Badge> : <span aria-hidden className="text-slate-500">→</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Panel>
       )}
     </div>

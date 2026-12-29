@@ -150,14 +150,15 @@ describe('Copilot dashboard', () => {
     wrap(<CopilotDashboard />);
     expect(await screen.findByTestId('dash-headline')).toHaveTextContent('1 thing to do today');
     expect(screen.getByText(/Confidence Medium \(72%\)/)).toBeInTheDocument();
-    expect(within(screen.getByTestId('dash-today')).getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByTestId('dash-expiring')).toHaveTextContent('Hyatt free night expires in 20 days');
-    expect(screen.getByTestId('dash-actions')).toHaveTextContent('Hilton $100 ends tomorrow');
+    // today's tasks, what expires and what is recommended overlap: one list, each item once
+    const todo = within(screen.getByTestId('dash-todo'));
+    expect(todo.getAllByRole('listitem')).toHaveLength(3);
+    expect(todo.getAllByText('Hilton $100 ends tomorrow')).toHaveLength(1);
+    expect(todo.getByText('Hyatt free night expires in 20 days')).toBeInTheDocument();
     const house = screen.getByTestId('dash-household');
     expect(house).toHaveTextContent('Riley');
     expect(house).toHaveTextContent('6/24');
     expect(house).toHaveTextContent('Best next card: Sapphire Preferred for Riley');
-    expect(screen.getByTestId('dash-travel')).toHaveTextContent('No transfer bonuses');
     expect(screen.getByTestId('dash-savings')).toHaveTextContent('$339');
     const pf = screen.getByTestId('dash-portfolio');
     expect(pf).toHaveTextContent('62/100');

@@ -1,10 +1,10 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import { BrandLogo } from '@/components/brand-logo';
 import Link from 'next/link';
 import { useState } from 'react';
 import { EmptyState, ErrorText, Field, Input, Panel, PageHeader, Spinner } from '@/components/ui';
-import { categoryEmoji } from '@/components/card-bits';
 import { useCategories, useMerchantSearch } from '@/lib/queries';
 
 export default function MerchantsPage() {
@@ -19,7 +19,7 @@ export default function MerchantsPage() {
           {categories.data?.map((c) => (
             <li key={c.id}>
               <Link href={`/categories/${c.slug}`} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm hover:border-brand-300 hover:bg-brand-50">
-                <span aria-hidden>{categoryEmoji(c.icon)}</span> {c.name}
+                <Icon name={c.icon} className="mr-1 inline h-4 w-4 text-slate-500" />{c.name}
               </Link>
             </li>
           ))}

@@ -77,22 +77,22 @@ function MemberPanel({ m }: { m: Five24Response['members'][number] }) {
           <Five24TimelineChart points={m.timeline} title={`${m.profile.nickname}'s projected 5/24 count`} />
           {s.contributing.length > 0 && (
             <table className="w-full text-sm">
-              <caption className="mb-1 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Counting toward 5/24</caption>
-              <thead className="sr-only">
+              <caption className="mb-1 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Counting toward 5/24</caption>
+              <thead className="text-left text-xs text-slate-600">
                 <tr>
-                  <th scope="col">Card</th>
-                  <th scope="col">Why</th>
-                  <th scope="col">Opened</th>
-                  <th scope="col">Counts Until</th>
+                  <th scope="col" className="pb-1 font-medium">Card</th>
+                  <th scope="col" className="hidden pb-1 font-medium sm:table-cell">Why it counts</th>
+                  <th scope="col" className="pb-1 font-medium max-[374px]:hidden">Opened</th>
+                  <th scope="col" className="pb-1 text-right font-medium">Counts until</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {s.contributing.map((c) => (
                   <tr key={c.cardId}>
-                    <td className="py-2 pr-2 font-medium"><span className="inline-flex items-center gap-2"><WalletCardArt cardId={c.cardId} name={c.name} size="sm" />{c.name}</span></td>
-                    <td className="py-2 pr-2 text-xs text-slate-500">{FIVE24_REASON[c.reason] ?? c.reason}</td>
-                    <td className="py-2 pr-2 text-slate-600">{monthYear(c.openedAt)}</td>
-                    <td className="py-2 text-right text-slate-600">{shortDate(c.dropsOffAt)}</td>
+                    <td className="py-2 pr-2 font-medium"><span className="inline-flex items-center gap-2"><WalletCardArt walletCardId={c.cardId} name={c.name} size="sm" />{c.name}</span></td>
+                    <td className="hidden py-2 pr-2 text-xs text-slate-600 sm:table-cell">{FIVE24_REASON[c.reason] ?? c.reason}</td>
+                    <td className="whitespace-nowrap py-2 pr-3 text-slate-600 max-[374px]:hidden">{monthYear(c.openedAt)}</td>
+                    <td className="whitespace-nowrap py-2 text-right text-slate-600">{shortDate(c.dropsOffAt)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -104,7 +104,7 @@ function MemberPanel({ m }: { m: Five24Response['members'][number] }) {
               <ul className="mt-2 space-y-1">
                 {[...s.unknown, ...s.excluded].map((c) => (
                   <li key={c.cardId} className="flex justify-between gap-3">
-                    <span className="inline-flex items-center gap-2"><WalletCardArt cardId={c.cardId} name={c.name} size="sm" />{c.name}</span>
+                    <span className="inline-flex items-center gap-2"><WalletCardArt walletCardId={c.cardId} name={c.name} size="sm" />{c.name}</span>
                     <span className="text-xs text-slate-500">
                       {FIVE24_REASON[c.reason] ?? c.reason}
                       {c.note ? ` — ${c.note}` : ''}

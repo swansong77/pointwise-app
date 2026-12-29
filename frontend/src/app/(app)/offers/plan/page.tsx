@@ -307,19 +307,19 @@ export default function PlanPurchasePage() {
       />
       <Panel>
         <form
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
+          className="grid items-start gap-x-3 gap-y-4 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={(e) => {
             e.preventDefault();
             plan.mutate({ save: false }, { onSuccess: (r) => setRes(r) });
           }}
         >
-          <Field label="Item, SKU, or product URL" htmlFor="pp-item" hint="MacBook Pro, B09G9FPHY6, or URL…">
-            <Input id="pp-item" value={item} onChange={(e) => setItem(e.target.value)} placeholder="MacBook Pro or URL" />
+          <Field label="Item" htmlFor="pp-item" hint="A name, a SKU or a product link">
+            <Input id="pp-item" value={item} onChange={(e) => setItem(e.target.value)} placeholder="MacBook Pro" />
           </Field>
-          <Field label="Merchant" htmlFor="pp-merchant">
+          <Field label="Store" htmlFor="pp-merchant">
             <Input id="pp-merchant" value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="Marriott" />
           </Field>
-          <Field label="Compare merchants (optional)" htmlFor="pp-compare" hint="Comma-separated, e.g. Best Buy, Target">
+          <Field label="Compare with (optional)" htmlFor="pp-compare" hint="Other stores, separated by commas">
             <Input id="pp-compare" value={compareText} onChange={(e) => setCompareText(e.target.value)} placeholder="Best Buy, Target" />
           </Field>
           <Field label="Amount ($)" htmlFor="pp-amount">
@@ -349,7 +349,7 @@ export default function PlanPurchasePage() {
               </Select>
             </Field>
           )}
-          <Button type="submit" disabled={!valid} loading={plan.isPending} data-testid="plan-go" className="lg:col-start-4">
+          <Button type="submit" disabled={!valid} loading={plan.isPending} data-testid="plan-go" className="sm:mt-6 lg:col-start-4">
             Find the best way to pay
           </Button>
         </form>

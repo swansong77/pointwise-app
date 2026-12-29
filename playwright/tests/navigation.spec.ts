@@ -19,14 +19,14 @@ async function openSection(page: Page, id: string, isMobile: boolean) {
 }
 
 test.describe('Section navigation', () => {
-  test('PW-NAV-01 the sidebar has nine sections and Home is the Chief of Staff briefing', async ({ page, request, isMobile }) => {
+  test('PW-NAV-01 the sidebar has nine sections and a new user\'s Home says where to start', async ({ page, request, isMobile }) => {
     test.skip(isMobile, 'the sidebar is a desktop layout');
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.getByTestId('section-sidebar').getByRole('link')).toHaveCount(9);
     await expect(page.getByTestId('section-home')).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByTestId('chief-center')).toBeVisible();
+    await expect(page.getByTestId('getting-started').getByRole('link', { name: 'Add your first card' })).toHaveAttribute('href', '/wallet?welcome=1');
     await expect(tabs(page).getByRole('link', { name: 'Action Center' })).toBeVisible();
   });
 

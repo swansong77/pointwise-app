@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import clsx from 'clsx';
 import Link from 'next/link';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
@@ -228,7 +229,7 @@ export function AccountsDashboard() {
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
               <tr>
                 <th scope="col" className="w-1 p-0">
-                  <span className="sr-only">Status colour</span>
+                  <span className="sr-only">Status color</span>
                 </th>
                 <th scope="col" className="px-3 py-2">Award program</th>
                 <th scope="col" className="hidden w-28 px-3 py-2 xl:table-cell">Account</th>
@@ -422,10 +423,10 @@ function AccountRow(props: {
           Invalid negative balance
         </span>
       )}
-      {sv.detail && <span className="ml-1 text-slate-600 sm:ml-0 sm:mt-0.5 sm:block">{sv.detail}</span>}
+      {sv.detail && <span className="ml-1 whitespace-nowrap text-slate-600 sm:ml-0 sm:mt-0.5 sm:block">{sv.detail}</span>}
       {vv?.detail && <span className="ml-1 text-slate-600 sm:ml-0 sm:mt-0.5 sm:block">{vv.detail}</span>}
       {r.sources && (
-        <span className="ml-1 text-slate-600 sm:ml-0 sm:block" data-testid="row-sources">
+        <span className="hidden text-slate-600 sm:block" data-testid="row-sources">
           {sourcesText(r.sources)}
         </span>
       )}
@@ -499,10 +500,10 @@ function AccountRow(props: {
               </span>
             </button>
             <button type="button" className={iconBtn} onClick={props.onHistory} aria-label={`History of ${r.programName}`} title="History" data-testid="open-history">
-              <span aria-hidden>🕒</span>
+              <Icon name="history" className="h-4 w-4" />
             </button>
             <Link href={`/loyalty/accounts/${r.id}/edit`} className={clsx(iconBtn, 'hidden sm:inline-flex')} aria-label={`Edit ${r.programName}`} title="Edit" data-testid="edit-row">
-              <span aria-hidden>✎</span>
+              <Icon name="edit" className="h-4 w-4" />
             </Link>
           </div>
         </td>

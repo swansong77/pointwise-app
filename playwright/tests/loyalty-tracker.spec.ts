@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { apiRegister, uiLogin } from './helpers';
+import { apiRegister, openStreamed, uiLogin } from './helpers';
 
 /**
  * Loyalty Membership Tracker (docs/architecture/features/loyalty-tracker-spreadsheet.md): import a tracker CSV through the page, see the
@@ -42,7 +42,7 @@ test.describe('Loyalty Membership Tracker', () => {
     await page.getByTestId('loyalty-import').getByRole('button', { name: 'Preview the file' }).click();
     await expect(page.getByTestId('loyalty-tab-LOYALTY')).toContainText('0 new, 0 updated, 2 duplicate');
 
-    await page.goto('/loyalty?tab=overview');
+    await openStreamed(page, '/loyalty?tab=overview');
     await expect(page.getByTestId('loyalty-summary')).toContainText('Hilton Honors');
     await expect(page.getByTestId('loyalty-summary')).toContainText('AAdvantage');
 
@@ -79,13 +79,13 @@ test.describe('Loyalty Membership Tracker', () => {
   test('LT-02 the program directory filters, and empty kinds say so', async ({ page, request }) => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
-    await page.goto('/loyalty/directory');
+    await openStreamed(page, '/loyalty/directory');
     const dir = page.getByTestId('program-directory');
     await expect(dir).toBeVisible();
     await page.getByLabel('Find a program').fill('no program is called this');
     await expect(dir.locator('li')).toHaveCount(0);
     await noSeriousA11y(page);
-    await page.goto('/loyalty/bank-rewards');
+    await openStreamed(page, '/loyalty/bank-rewards');
     await expect(page.getByTestId('summary-bank')).toContainText('No transferable bank points recorded yet.');
   });
 });

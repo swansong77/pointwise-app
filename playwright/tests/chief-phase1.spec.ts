@@ -32,10 +32,9 @@ test.describe('Chief of Staff', () => {
     const top = page.getByTestId('chief-top-list').getByTestId('exec-item');
     await expect(top.first()).toBeVisible();
     await expect(top.first()).toContainText(/Hilton/);
-    await expect(top.first().getByTestId('exec-facts')).toContainText(/Time ~\d+ min/);
-    await expect(top.first().getByTestId('exec-facts')).toContainText(/Risk (Low|Medium|High)/);
-    await expect(top.first()).toContainText(/(Critical|High|Medium|Low|Informational) · \d+/);
-    await top.first().getByText('Why, alternatives and data used').click();
+    await expect(top.first().getByTestId('exec-facts')).toContainText(/Takes about \d+ min/);
+    await expect(top.first()).toContainText(/Priority: (Critical|High|Medium|Low|Informational)/);
+    await top.first().getByText('Why this, and what else you could do').click();
     const why = top.first().getByTestId('exec-why');
     await expect(why).toContainText('Why:');
     await expect(why).toContainText('Contributing agents:');

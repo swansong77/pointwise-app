@@ -58,3 +58,9 @@ export async function openStreamed(page: Page, url: string) {
   await page.goto(url);
   await expect(page.locator('[id^="S:"]')).toHaveCount(0);
 }
+
+/** Signs out from the account menu. */
+export async function signOut(page: Page) {
+  await page.getByTestId('account-button').click();
+  await page.getByTestId('sign-out').click();
+}

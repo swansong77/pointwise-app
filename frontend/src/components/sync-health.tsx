@@ -108,6 +108,43 @@ export function SyncHealth() {
     }
   }
 
+  const row = (t: SyncTargetRow) => (
+      <li key={t.id} className="py-2" data-testid="sync-row">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="min-w-0 flex-1 break-words font-medium">{t.label}</span>
+          <Badge tone="slate">{KIND_LABEL[t.kind]}</Badge>
+          <Badge tone={STATUS_LABEL[t.status].tone}>{STATUS_LABEL[t.status].label}</Badge>
+        </div>
+        <p className="text-xs text-slate-600">
+          {t.lastSyncedAt ? `Updated ${shortDate(t.lastSyncedAt)}${t.lastSource ? `${t.lastSource === 'MANUAL' ? '' : ' from'} ${SOURCE_LABEL[t.lastSource] ?? t.lastSource.toLowerCase()}` : ''}` : 'Never updated'} · {CHANNEL_LABEL[t.channel]}
+          {t.automatic ? ' (automatic)' : ''}
+          {t.nextSyncAt && t.lastSyncedAt && t.status !== 'FAILED' && new Date(t.nextSyncAt) > new Date() ? ` · next ${shortDate(t.nextSyncAt)}` : ''}
+        </p>
+        {(t.action || t.status === 'FAILED' || t.status === 'QUEUED') && (
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+            {t.action?.text && <span className="text-slate-700">{t.action.text}</span>}
+            {t.action?.kind === 'RESOLVE_CONFLICT' ? (
+              <a className="text-brand-700 underline" href="#conflicts">
+                Resolve
+              </a>
+            ) : t.action?.url ? (
+              <a className="text-brand-700 underline" href={t.action.url} target={t.action.url.startsWith('/') ? undefined : '_blank'} rel="noreferrer">
+                {t.action.kind === 'SIGN_IN' || t.action.kind === 'TWO_FACTOR' ? 'Sign in' : 'Open'}
+              </a>
+            ) : null}
+            {(t.status === 'FAILED' || t.status === 'QUEUED' || (t.status === 'DUE' && t.automatic)) && (
+              <Button variant="ghost" className="px-2 py-0.5 text-xs" onClick={() => retry.mutate(t.id)} loading={retry.isPending && retry.variables === t.id} aria-label={`Retry ${t.label}`}>
+                Retry
+              </Button>
+            )}
+          </div>
+        )}
+      </li>
+  );
+  // what needs attention is in front; what is up to date is one press away
+  const fine = s?.targets.filter((t) => t.status === 'OK') ?? [];
+  const open = s ? byMember({ ...s, targets: s.targets.filter((t) => t.status !== 'OK') }) : [];
+
   return (
     <Panel
       title="Refresh health"
@@ -157,46 +194,23 @@ export function SyncHealth() {
           {s.targets.length === 0 ? (
             <EmptyState title="Nothing to keep current yet">Add loyalty accounts or cards and they appear here.</EmptyState>
           ) : (
-            byMember(s).map((g) => (
+            <>
+            {open.length === 0 && <p className="text-sm text-slate-700">Everything is up to date.</p>}
+            {open.map((g) => (
               <section key={g.id} className="mt-3" aria-label={g.name}>
                 <h3 className="text-sm font-semibold text-slate-900">{g.name}</h3>
                 <ul className="divide-y divide-slate-100 text-sm" data-testid="sync-rows">
-                  {g.rows.map((t) => (
-                    <li key={t.id} className="py-2" data-testid="sync-row">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="min-w-0 flex-1 break-words font-medium">{t.label}</span>
-                        <Badge tone="slate">{KIND_LABEL[t.kind]}</Badge>
-                        <Badge tone={STATUS_LABEL[t.status].tone}>{STATUS_LABEL[t.status].label}</Badge>
-                      </div>
-                      <p className="text-xs text-slate-600">
-                        {t.lastSyncedAt ? `Updated ${shortDate(t.lastSyncedAt)}${t.lastSource ? `${t.lastSource === 'MANUAL' ? '' : ' from'} ${SOURCE_LABEL[t.lastSource] ?? t.lastSource.toLowerCase()}` : ''}` : 'Never updated'} · {CHANNEL_LABEL[t.channel]}
-                        {t.automatic ? ' (automatic)' : ''}
-                        {t.nextSyncAt && t.lastSyncedAt && t.status !== 'FAILED' && new Date(t.nextSyncAt) > new Date() ? ` · next ${shortDate(t.nextSyncAt)}` : ''}
-                      </p>
-                      {(t.action || t.status === 'FAILED' || t.status === 'QUEUED') && (
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                          {t.action?.text && <span className="text-slate-700">{t.action.text}</span>}
-                          {t.action?.kind === 'RESOLVE_CONFLICT' ? (
-                            <a className="text-brand-700 underline" href="#conflicts">
-                              Resolve
-                            </a>
-                          ) : t.action?.url ? (
-                            <a className="text-brand-700 underline" href={t.action.url} target={t.action.url.startsWith('/') ? undefined : '_blank'} rel="noreferrer">
-                              {t.action.kind === 'SIGN_IN' || t.action.kind === 'TWO_FACTOR' ? 'Sign in' : 'Open'}
-                            </a>
-                          ) : null}
-                          {(t.status === 'FAILED' || t.status === 'QUEUED' || (t.status === 'DUE' && t.automatic)) && (
-                            <Button variant="ghost" className="px-2 py-0.5 text-xs" onClick={() => retry.mutate(t.id)} loading={retry.isPending && retry.variables === t.id} aria-label={`Retry ${t.label}`}>
-                              Retry
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  ))}
+                  {g.rows.map(row)}
                 </ul>
               </section>
-            ))
+            ))}
+            {fine.length > 0 && (
+              <details className="mt-4 rounded-xl border border-slate-200 p-3" data-testid="sync-fine">
+                <summary className="cursor-pointer text-sm font-medium text-slate-900">Up to date ({fine.length})</summary>
+                <ul className="mt-2 divide-y divide-slate-100 text-sm">{fine.map(row)}</ul>
+              </details>
+            )}
+            </>
           )}
         </>
       )}

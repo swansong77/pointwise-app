@@ -1,6 +1,6 @@
 import { createHmac } from 'crypto';
 import { expect, test } from '@playwright/test';
-import { ADMIN, PASSWORD, apiRegister, uiLogin } from './helpers';
+import { ADMIN, PASSWORD, apiRegister, signOut, uiLogin } from './helpers';
 
 /** Security phase 4 (M-4): two-step sign-in, set up in Settings and used at sign-in, as a person with an authenticator app would. */
 
@@ -44,7 +44,7 @@ test.describe('Two-step sign-in', () => {
     await expect(panel.getByTestId('recovery-left')).toContainText('10');
 
     // sign out, sign in: the password alone is not enough
-    await page.getByTestId('sign-out').click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/login/); // sign-out's own navigation finishes before the next one
     await page.goto('/login');
     await page.getByLabel('Email').fill(email);
@@ -59,7 +59,7 @@ test.describe('Two-step sign-in', () => {
     await expect(page).toHaveURL(/\/dashboard/);
 
     // a recovery code instead of the phone, once
-    await page.getByTestId('sign-out').click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/login/); // sign-out's own navigation finishes before the next one
     for (const expectOk of [true, false]) {
       await page.goto('/login');
@@ -70,7 +70,7 @@ test.describe('Two-step sign-in', () => {
       await page.getByTestId('mfa-submit').click();
       if (expectOk) {
         await expect(page).toHaveURL(/\/dashboard/);
-        await page.getByTestId('sign-out').click();
+        await signOut(page);
         await expect(page).toHaveURL(/\/login/); // sign-out's own navigation finishes before the next one
       } else {
         await expect(page.getByRole('alert').filter({ hasText: 'That code is not right' })).toBeVisible();

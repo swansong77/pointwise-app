@@ -87,18 +87,17 @@ export default function PortfolioPage() {
           </EmptyState>
         ) : (
           <div className="-mx-5 overflow-x-auto" tabIndex={0} role="region" aria-label="Cards table (scrolls horizontally)">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="w-full table-fixed text-sm sm:min-w-[700px] sm:table-auto">
               <caption className="sr-only">Cards and their annual value</caption>
               <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" className="px-5 py-2 font-medium">Card</th>
-                  <th scope="col" className="px-2 py-2 font-medium">Holder</th>
-                  <th scope="col" className="px-2 py-2 font-medium">Opened</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">Fee</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">Benefits</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">Rewards</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">Effective</th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">Break-even Spend</th>
+                  <th scope="col" className="hidden sm:table-cell px-2 py-2 font-medium">Opened</th>
+                  <th scope="col" className="hidden sm:table-cell px-2 py-2 text-right font-medium">Fee</th>
+                  <th scope="col" className="hidden sm:table-cell px-2 py-2 text-right font-medium">Benefits</th>
+                  <th scope="col" className="hidden sm:table-cell px-2 py-2 text-right font-medium">Rewards</th>
+                  <th scope="col" className="hidden sm:table-cell px-2 py-2 text-right font-medium">Effective</th>
+                  <th scope="col" className="hidden sm:table-cell px-5 py-2 text-right font-medium" title="What you would have to spend on this card, instead of a 1.5% one, to earn back its fee">Break-even</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -147,24 +146,27 @@ function CardRow({ c, holder }: { c: PortfolioCard; holder: string }) {
             </p>
             <p className="text-xs text-slate-500">
               {c.card.issuer}
+              {` · ${holder}`}
+              {c.cardholder === 'AUTHORIZED_USER' && ' · authorized user'}
               {c.card.type === 'BUSINESS' && ' · Business'}
               {c.source !== 'MANUAL' && ` · from ${c.source.toLowerCase().replace('_', ' ')}`}
+            </p>
+            {/* a phone has no room for the columns: the two numbers that decide */}
+            <p className="mt-0.5 text-xs text-slate-600 sm:hidden">
+              Fee {money(c.annualFeeCents)} · worth <span className={`font-semibold ${c.effectiveValueCents < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{money(c.effectiveValueCents)}</span>
             </p>
           </div>
         </div>
       </td>
-      <td className="px-2 py-3">
-        {holder} {c.cardholder === 'AUTHORIZED_USER' && <Badge>AU</Badge>}
-      </td>
-      <td className="px-2 py-3 text-slate-600">{c.openedAt ? monthYear(c.openedAt) : <Badge tone="amber">Unknown</Badge>}</td>
-      <td className="px-2 py-3 text-right tabular-nums">{money(c.annualFeeCents)}</td>
-      <td className="px-2 py-3 text-right tabular-nums">
+      <td className="hidden sm:table-cell whitespace-nowrap px-2 py-3 text-slate-600">{c.openedAt ? monthYear(c.openedAt) : <Badge tone="amber">Unknown</Badge>}</td>
+      <td className="hidden sm:table-cell px-2 py-3 text-right tabular-nums">{money(c.annualFeeCents)}</td>
+      <td className="hidden sm:table-cell whitespace-nowrap px-2 py-3 text-right tabular-nums">
         {money(c.realizedBenefitCents)}
         <span className="text-xs text-slate-500"> / {money(c.faceBenefitCents)}</span>
       </td>
-      <td className="px-2 py-3 text-right tabular-nums">{money(c.rewardsCents)}</td>
-      <td className={`px-2 py-3 text-right font-semibold tabular-nums ${c.effectiveValueCents < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{money(c.effectiveValueCents)}</td>
-      <td className="px-5 py-3 text-right tabular-nums text-slate-600">
+      <td className="hidden sm:table-cell px-2 py-3 text-right tabular-nums">{money(c.rewardsCents)}</td>
+      <td className={`hidden sm:table-cell px-2 py-3 text-right font-semibold tabular-nums ${c.effectiveValueCents < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{money(c.effectiveValueCents)}</td>
+      <td className="hidden sm:table-cell px-5 py-3 text-right tabular-nums text-slate-600">
         {c.annualFeeCents === 0 ? '—' : c.breakEvenSpendCents === 0 ? <Badge tone="green">Covered</Badge> : c.breakEvenSpendCents == null ? <span title="Earns no more than a 1.5% card">n/a</span> : money(c.breakEvenSpendCents)}
       </td>
     </tr>

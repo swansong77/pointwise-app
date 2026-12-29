@@ -15,11 +15,11 @@ test.describe('Loyalty assets', () => {
   test('LY-01 add a custom account, see its expiration risk and record activity', async ({ page, request }) => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
-    await page.goto('/loyalty?tab=overview');
+    await openStreamed(page, '/loyalty?tab=overview');
     await expect(page.getByTestId('loyalty')).toBeVisible();
     await expect(page.getByText('Nothing tracked yet')).toBeVisible();
 
-    await page.goto('/loyalty?tab=programs');
+    await openStreamed(page, '/loyalty?tab=programs');
     await page.getByTestId('open-add-program').click();
     const dialog = page.getByTestId('add-program');
     await dialog.getByTestId('add-tab-manual').click();
@@ -42,7 +42,7 @@ test.describe('Loyalty assets', () => {
   test('LY-11 accounts dashboard: add from the catalog search, edit settings, archive, confirm a change', async ({ page, request }) => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
-    await page.goto('/loyalty?tab=accounts');
+    await openStreamed(page, '/loyalty?tab=accounts');
     await expect(page.getByTestId('accounts-dashboard')).toBeVisible();
     await expect(page.getByText('No Accounts Yet')).toBeVisible();
     // a program typed in by hand, from Add a program ▾ → Manually Track Unlisted Program
@@ -83,7 +83,7 @@ test.describe('Loyalty assets', () => {
     await expect(page.getByTestId('live-sync-banner')).toBeVisible();
     await page.getByTestId('toggle-archived').click();
     await page.getByTestId('edit-save').click();
-    await page.goto('/loyalty?tab=accounts');
+    await openStreamed(page, '/loyalty?tab=accounts');
     await expect(page.getByText('No Accounts Yet')).toBeVisible();
     await page.getByTestId('tab-archived').click();
     await expect(page.getByTestId('account-row').filter({ hasText: 'Corner Bakery Club' })).toHaveAttribute('data-state', 'ARCHIVED');
@@ -107,7 +107,7 @@ test.describe('Loyalty assets', () => {
     await page.getByTestId('certificate-row').filter({ hasText: 'IHG free night' }).getByRole('button', { name: 'Mark used' }).click();
     await expect(page.getByTestId('certificate-row').filter({ hasText: 'IHG free night' })).toContainText('used');
     // valuation is part of the Loyalty overview now
-    await page.goto('/loyalty?tab=overview#valuation');
+    await openStreamed(page, '/loyalty?tab=overview#valuation');
     await expect(page.getByTestId('loyalty-overview')).toContainText('Recovered');
     await expect(page.getByTestId('loyalty-overview')).toContainText('$480');
     await expect(page.getByTestId('valuation')).toBeVisible();
@@ -139,13 +139,13 @@ test.describe('Loyalty assets', () => {
     const u = await apiRegister(request);
     // data through the API: a household member profile exists after the first visit
     await uiLogin(page, u.email);
-    await page.goto('/loyalty');
+    await openStreamed(page, '/loyalty');
     const members = await (await request.get('/api/v1/household/members', { headers: H(u.token) })).json();
     const profileId = members[0].id;
     await request.post('/api/v1/loyalty/accounts', { headers: H(u.token), data: { profileId, customName: 'Sky Club Miles', customKind: 'AIRLINE', customCentsPerPoint: 1.5, balance: 90_000, expiresAt: new Date(Date.now() + 20 * DAY).toISOString() } });
     // expirations are part of the Loyalty overview now; a hash-only change is not a new page load, so reload to see
     // the account created through the API after the first visit
-    await page.goto('/loyalty?tab=overview#expirations');
+    await openStreamed(page, '/loyalty?tab=overview#expirations');
     await page.reload();
     const item = page.getByTestId('expiration-item').filter({ hasText: 'Sky Club Miles' });
     await expect(item).toContainText('High risk');
@@ -165,7 +165,7 @@ test.describe('Loyalty assets', () => {
     await expect(page.getByTestId('award-travel')).toBeVisible();
     // a custom program has no transfer routes; the plan says so instead of inventing one
     await expect(page.getByText(/No program in reach|Best/i).first()).toBeVisible();
-    await page.goto('/loyalty?tab=overview#by-member');
+    await openStreamed(page, '/loyalty?tab=overview#by-member');
     await expect(page.getByTestId('household')).toContainText('Points Combined');
     await expect(page.getByTestId('household-members')).toContainText('90,000');
   });

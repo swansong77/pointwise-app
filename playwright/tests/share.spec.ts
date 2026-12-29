@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiAddCard, apiRegister, uiLogin } from './helpers';
+import { apiAddCard, apiRegister, signOut, uiLogin } from './helpers';
 
 /** Phone app, phase 5: a statement shared to PointWise from another app (Android share sheet) lands in Spending's import. */
 const now = new Date();
@@ -52,7 +52,7 @@ test('PW-SHR-02 sign-out removes a shared statement that was not imported', asyn
     const c = await caches.open('pw-share-v1');
     await c.put('/__pw/shared/1', new Response('x', { headers: { 'X-File-Name': 'a.pdf', 'X-Shared-At': String(Date.now()) } }));
   });
-  await page.getByTestId('sign-out').click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/login/);
   await expect.poll(() => page.evaluate(() => caches.has('pw-share-v1'))).toBe(false);
 });

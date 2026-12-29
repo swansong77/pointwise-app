@@ -42,7 +42,7 @@ test.describe('Offers', () => {
     await expect(row).toBeVisible();
     await row.getByRole('button', { name: 'Favorite' }).click();
     await expect(row).toContainText('★');
-    await row.getByRole('button', { name: 'Snooze 7d' }).click();
+    await row.getByRole('button', { name: 'Snooze 7 days' }).click();
     await expect(page.getByTestId('offer-row').filter({ hasText: 'Bakery $5 off' })).toHaveCount(0);
   });
 

@@ -92,7 +92,7 @@ Credit report details are kept private to your account and are never sent to any
 
 ## Step 3: Bring in spending and transactions
 
-Open **Spending**. At the top is **Automatic import**, which lists each card and how it gets its transactions. The goal is for every card to say *Alert emails* or *Bank connection* instead of *Not automated*. Pick the method that suits you:
+Open **Spending**. Below your purchases, under **Bring in more transactions**, is **Automatic import**, which lists each card and how it gets its transactions. The goal is for every card to say *Alert emails* or *Bank connection* instead of *Not automated*. Pick the method that suits you:
 
 ### Method 1: drop all your statements at once (works for everyone)
 
@@ -216,14 +216,14 @@ If you shop through a cash-back or points site (Rakuten, TopCashback, an airline
 **First week**
 
 - Day 1: Steps 1 and 2 (household, cards).
-- Day 1 or 2: Step 3, method 1 with the last statement for each card. Check **Dashboard** and **Benefits**.
+- Day 1 or 2: Step 3, method 1 with the last statement for each card. Check **Home** and **Benefits**.
 - Within the week: set up forwarding or a mailbox (Step 3), add loyalty accounts (Step 4).
 - Mark the benefits you have already used this year, so reminders are accurate.
 
 **Each month (5 minutes)**
 
 1. Drop the new statements (Step 3, method 1) if some cards are not on alerts.
-2. Open **Dashboard**: expiring credits, offers and points; the Chief of Staff list if you use it.
+2. Open **Home**: expiring credits, offers and points; the Chief of Staff list if you use it.
 3. Spot-check anything marked *needs attention* or *Which card?*.
 
 ## When it does not look right

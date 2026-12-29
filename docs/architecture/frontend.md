@@ -9,12 +9,15 @@ Source: `frontend/src`. App Router; all authenticated pages are client component
 | Root layout | `app/layout.tsx` | `Providers` (SessionProvider, QueryClientProvider) |
 | Auth route | `app/api/auth/[...nextauth]/route.ts` | NextAuth handlers |
 | Route guard | `middleware.ts` | Redirects to `/login` without a session; `/admin/*` requires `role=ADMIN` |
-| App shell | `components/app-shell.tsx`, `components/section-nav.tsx`, `lib/nav.ts` | Header (logo, search, unread badge, avatar, sign-out), a sidebar of 9 sections, the current section's top tabs (and sub-links), a mobile bottom bar (Home, Search, Actions, Copilot, More), skip link. Admin pages appear as Settings tabs for admins only. See `docs/internal/navigation-review.md` |
+| App shell | `components/app-shell.tsx`, `components/section-nav.tsx`, `lib/nav.ts` | Header (logo, search, unread badge, account menu with Settings and Sign out), a sidebar of 9 sections, the current section's top tabs (and sub-links), a mobile bottom bar (Home, Search, Actions, Copilot, More), skip link. Admin pages appear as Settings tabs for admins only. See `docs/internal/navigation-review.md` |
 | Page titles | `lib/nav.ts` (`pageTitle`), `TabTitle` in `components/app-shell.tsx` | Each page names itself in the browser tab: "Benefits · PointWise" |
 | Wrong address, crash | `app/not-found.tsx`, `app/(app)/error.tsx` | A way back home; the error page can try again |
 | Loading and failure | `Loading` in `components/ui.tsx`, `components/load-problem.tsx` | A page shows `Loading` until its data is there; it turns into a message with **Try again** when the request fails. `LoadProblem`, in the app shell, covers every request a page stays silent about, except 401, 402, 403 and 404 |
 | Removing things | `window.confirm` | Ask before removing anything that is hard to get back |
 | Wording | `lib/format.ts` (`shortDate`, `counted`, `months`); in the API `domain/dates.ts` (`niceDay`) and `domain/words.ts` | Dates read "Dec 31, 2026", counts "1 day" and "2 days". Don't put ISO dates or "(s)" in a sentence |
+| Long pages | `components/jump-links.tsx` | Chips that jump to a part of the page (Settings, Connections, Chief of Staff) |
+| Long lists | `Button variant="link"` | Show the first few and **Show all**: Home's categories (9), offers to add (6), Copilot's list (6), transactions (20) |
+| First use | `components/getting-started.tsx` | Home before there is a card: one first step and three other ways to start, no page of zeros |
 | UI kit | `components/ui.tsx` | Button, Field, Input, Select, Panel, Badge, EmptyState, Spinner, ErrorText, ProgressBar, PageHeader |
 | Data hooks | `lib/queries.ts` | Query keys + `useApiMutation` (invalidates keys on success) |
 | API client | `lib/api.ts` | `apiFetch`, `ApiError`, `useApi()` (adds Bearer from session) |
@@ -27,7 +30,7 @@ Source: `frontend/src`. App Router; all authenticated pages are client component
 | Login | `/login` | NextAuth credentials | Email/password; Google/Apple buttons if configured; safe `callbackUrl` (open-redirect protection) | invalid credentials, OAuth error |
 | Signup | `/signup` | `POST /auth/register` → signIn | Client password rule mirrors API; redirect to `/wallet?welcome=1` | duplicate email (409) |
 | Forgot / Reset password | `/forgot-password`, `/reset-password?token=` | `/auth/forgot-password`, `/auth/reset-password` | Same success message whether or not the account exists | expired token |
-| Dashboard | `/dashboard` | `GET /dashboard` | Stats tiles; best card per category (links to category); expiring offers; welcome-bonus progress bars (at-risk tone); upcoming annual fees; 5/24 | empty wallet CTA |
+| Dashboard | `/dashboard` | `GET /dashboard` | The three most urgent actions; which card to use, by category; then numbers, deadlines, welcome bonuses, annual fees and 5/24 | empty wallet CTA |
 | Wallet | `/wallet` | `GET/POST/PATCH/DELETE /wallet/cards`, `/cards?q=`, `/categories` | Search & add card (approval date, last 4 validated); edit nickname/status; activate rotating categories; remove with confirm | plan limit 403 message |
 | Offers | `/offers` | `/offers/mine`, `/offers/eligible`, `POST /offers/mine`, `PATCH`, `DELETE`, `POST /offers/custom` | Tabs Active/Redeemed/Expired; sort; add eligible offers; mark redeemed; partial amount; snooze 7 days; favorite; custom offer form | empty per tab, 422 rule errors shown inline |
 | Nearby Offers | `/nearby` | `GET /nearby` | Browser geolocation (or demo location); radius; per-store best card + offers | permission denied, no results |
@@ -70,7 +73,7 @@ Charts are plain inline SVG (no chart library, CSP-compatible) with accessible n
 
 ## 4. Design system
 
-- Tailwind with a `brand` (indigo) palette and slate neutrals; rounded-2xl panels; emoji category icons (no icon font dependency).
+- Tailwind with a `brand` (indigo) palette and slate neutrals; rounded-2xl panels. Every icon comes from `components/icon.tsx` (Lucide, ISC license), by name; the card catalog's category icons use the same names. No emoji: they look different on every device.
 - Card identity is shown as a color swatch derived from the card's `color`.
 - Money is always formatted from integer cents (`lib/format.ts`).
 
@@ -85,3 +88,12 @@ CSP (`default-src 'self'`, no third-party scripts), `frame-ancestors 'none'`, no
 ## 7. Testing hooks
 
 Stable `data-testid` attributes: `login-submit`, `signup-submit`, `stats`, `best-by-category`, `expiring-offers`, `bonuses`, `renewals`, `five-twenty-four`, `add-card-panel`, `card-search-results`, `wallet-card`, `wallet-list`, `offer-row`, `offer-list`, `eligible-offers`, `custom-offer-form`, `redeem`, `demo-location`, `nearby-item`, `merchant-results`, `merchant-ranking`, `category-ranking`, `calculate`, `calc-results`, `gross`, `net`, `comparison`, `notification`, `read-all`, `plan-month|year|lifetime`, `cancel-subscription`, `export-data`, `admin-stats`, `admin-jobs`, `admin-users`, `nav-notifications`, `unread-badge`, `sign-out`.
+
+## Design rules
+
+1. **The answer first.** A page opens on what people came for: what to do on Home, purchases on Spending, their own offers on Offers. Setup and settings follow.
+2. **Say it once.** A section's overview says what its pages are for (`components/tool-cards.tsx`) rather than repeating the tabs. The same item is never listed twice on a page, and advice that fits most rows stands above them.
+3. **Show a state only when it matters.** An open card needs no "open" label.
+4. **One main action** per item, as a button. The quieter ones sit at the end of the row.
+5. **Phones are not small desktops.** Text gets the full width and actions their own line. A table keeps the numbers that decide and drops the rest. Filters fold away.
+6. **Plain words.** "By Dec 31, 2026", "Takes about 10 min". No score without its explanation next to it.

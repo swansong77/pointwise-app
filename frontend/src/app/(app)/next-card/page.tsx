@@ -33,7 +33,6 @@ export default function NextCardPage() {
         subtitle="Which card each person should open next — first-year and ongoing value from your spending, current cards and 5/24 status. Calculated by PointWise; nothing is sent to an AI provider."
       />
       <HouseholdPick plan={plan.data} loading={plan.isLoading} error={plan.error} />
-      <WorkflowPanel />
       <SmartPick profileId={profileId} member={members.data?.find((m) => m.id === profileId)} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -93,6 +92,7 @@ export default function NextCardPage() {
           <SpendEditor />
         </div>
       </div>
+      <WorkflowPanel />
     </div>
   );
 }
@@ -103,10 +103,13 @@ function HouseholdPick({ plan, loading, error }: { plan?: HouseholdPlan; loading
   if (!plan) return null;
   return (
     <Panel title="Who should apply next" data-testid="nc-household">
-      <p className="text-sm font-medium text-slate-900" data-testid="nc-pick">
-        {plan.why}
+      <p className="text-base font-medium text-slate-900" data-testid="nc-pick">
+        {plan.pick
+          ? `${plan.pick.member} could open ${plan.pick.name}. It is worth about ${signedMoney(plan.pick.firstYearValueCents)} in the first year, then ${plan.pick.longTermValueCents < 0 ? 'costs' : 'adds'} about ${money(Math.abs(plan.pick.longTermValueCents))} a year.`
+          : plan.why}
       </p>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+      <p className="mt-3 text-xs font-medium text-slate-600">Best options for each person, by first-year value</p>
+      <ul className="mt-1.5 grid gap-3 sm:grid-cols-3">
         {plan.members.map((m) => (
           <li key={m.profileId} className="rounded-lg border border-slate-200 p-3 text-sm">
             <p className="font-medium text-slate-900">{m.member}</p>

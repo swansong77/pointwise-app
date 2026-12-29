@@ -20,7 +20,7 @@ test.describe('LoyaltySync integrations', () => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
     await page.goto('/settings/integrations');
-    await expect(page.getByRole('heading', { name: 'Connections & Sync Hub' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connections', exact: true })).toBeVisible();
     await expect(page.getByTestId('stub-page')).toHaveCount(0);
     await expect(page.getByTestId('loyaltysync-off').or(page.getByTestId('loyaltysync-connect'))).toBeVisible();
     await noSeriousA11y(page);

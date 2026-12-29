@@ -140,9 +140,9 @@ function WalletCardRow({ wc, members }: { wc: WalletCard; members: Member[] }) {
 
   return (
     <li className="rounded-2xl border border-slate-200 bg-white p-4" data-testid="wallet-card">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <CardArt name={wc.card.name} color={wc.card.color} issuer={wc.card.issuer.name} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-52">
           <p className="font-medium text-slate-900">
             {wc.nickname || wc.card.name} {wc.lastFour && <span className="text-xs text-slate-500">•••• {wc.lastFour}</span>}
           </p>
@@ -161,7 +161,8 @@ function WalletCardRow({ wc, members }: { wc: WalletCard; members: Member[] }) {
             </p>
           )}
         </div>
-        <Badge tone={STATUS_TONE[wc.status]}>{wc.status === 'APPROVED' ? 'open' : wc.status.toLowerCase()}</Badge>
+        <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
+        {wc.status !== 'APPROVED' && <Badge tone={STATUS_TONE[wc.status]}>{wc.status.toLowerCase()}</Badge>}
         <Link
           href={`/wallet/${wc.id}`}
           className="rounded-lg px-3 py-2 text-sm font-medium text-brand-700 hover:bg-slate-100"
@@ -172,6 +173,7 @@ function WalletCardRow({ wc, members }: { wc: WalletCard; members: Member[] }) {
         <Button variant="ghost" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
           {editing ? 'Done' : 'Edit'}
         </Button>
+        </div>
       </div>
       <ul className="mt-3 flex flex-wrap gap-2">
         {rewardBadges(wc.card.rewards).map((b) => {
@@ -327,7 +329,7 @@ export default function WalletPage() {
           <div className="flex flex-wrap gap-2">
             {!onboarding && (
               <Button variant="secondary" onClick={() => setOnboarding(true)} data-testid="open-onboarding">
-                Quick 60s setup
+                Guided setup
               </Button>
             )}
             {!adding && <Button onClick={() => setAdding(true)}>+ Add card</Button>}

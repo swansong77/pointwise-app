@@ -1,10 +1,17 @@
 'use client';
 
+import { ToolCards } from '@/components/tool-cards';
 import { SectionHub } from '@/components/section-hub';
 import { money } from '@/lib/format';
 import { monthLabel, type SavingsSummary } from '@/lib/offer-dashboards';
 import type { SpendSummary } from '@/lib/spend';
 import { useAuthedQuery } from '@/lib/queries';
+
+const TOOLS = [
+  ['/analytics/value-created', 'analytics', 'Value Created', 'What your cards, offers and points brought in, by month and person.'],
+  ['/analytics/spending', 'bag', 'Spending', 'Where the money goes, and where another card would have earned more.'],
+  ['/offers/savings', 'offer', 'Savings', 'What your offers returned, and what you missed.'],
+] as const;
 
 /** Analytics overview: the headline numbers that exist today; the deeper reports are on their way. */
 export default function AnalyticsHubPage() {
@@ -14,6 +21,7 @@ export default function AnalyticsHubPage() {
   return (
     <SectionHub
       section="analytics"
+      noLinks
       title="Analytics"
       subtitle="Value created, savings, spending and rewards performance."
       loading={sav.isLoading || spend.isLoading}
@@ -40,6 +48,8 @@ export default function AnalyticsHubPage() {
           </ul>
         ) : undefined
       }
-    />
+    >
+      <ToolCards tools={TOOLS} label="Reports" />
+    </SectionHub>
   );
 }

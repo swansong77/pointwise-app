@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Badge } from '@/components/ui';
 import { SectionHub } from '@/components/section-hub';
 import { money, shortDate } from '@/lib/format';
@@ -56,10 +57,15 @@ export default function CertificatesHubPage() {
       }
       recommended={
         ops.data && ops.data.length > 0 ? (
-          <ul className="space-y-1 text-sm">
+          <ul className="divide-y divide-slate-100 text-sm">
             {ops.data.slice(0, 5).map((o) => (
-              <li key={o.certId}>
-                {o.name} ({o.member})
+              <li key={o.certId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                <span className="min-w-0 flex-1 basis-60">
+                  {o.message} <span className="text-slate-600">({o.member})</span>
+                </span>
+                <Link href="/certificates/opportunities" className="font-medium text-brand-700 hover:underline" aria-label={`Where to use ${o.name}`}>
+                  Where to use it
+                </Link>
               </li>
             ))}
           </ul>

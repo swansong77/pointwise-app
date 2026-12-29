@@ -1,10 +1,20 @@
 'use client';
 
+import { ToolCards } from '@/components/tool-cards';
 import { SectionHub } from '@/components/section-hub';
 import { RedemptionPlanner } from '@/components/loyalty-tracker';
 import { money, shortDate } from '@/lib/format';
 import type { PlannedPurchase } from '@/lib/offer-intel';
 import { useAuthedQuery } from '@/lib/queries';
+
+const TOOLS = [
+  ['/offers/plan', 'bag', 'Shopping Planner', 'Which card and store to use for something you are about to buy.'],
+  ['/travel', 'loyalty', 'Travel Planner', 'The best partner for each of your point balances.'],
+  ['/loyalty?tab=award', 'target', 'Award Planner', 'Whether you have the points for a trip, and how to get there.'],
+  ['/travel/trips', 'planning', 'Trips & Bookings', 'Flights, stays and cars already booked.'],
+  ['/nearby', 'pin', 'Nearby', 'The best card at the stores around you.'],
+  ['/calculator', 'analytics', 'Calculator', 'A year of rewards from your spending, and what a new card would add.'],
+] as const;
 
 /** Planning overview: future purchases and trips, and the tools to plan them. */
 export default function PlanningHubPage() {
@@ -13,6 +23,7 @@ export default function PlanningHubPage() {
   return (
     <SectionHub
       section="planning"
+      noLinks
       title="Planning"
       subtitle="Plan purchases and trips so the right card, offer and points are ready when you need them."
       loading={planned.isLoading}
@@ -35,6 +46,7 @@ export default function PlanningHubPage() {
       }
     >
       <RedemptionPlanner />
+      <ToolCards tools={TOOLS} label="Planning tools" testId="planning-tools" />
     </SectionHub>
   );
 }

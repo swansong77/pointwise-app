@@ -170,7 +170,7 @@ function AddCredit({ program, members, defaultMemberId, onDone }: { program: Pic
       <Field label="Source card" htmlFor={`${id}-src`}><Input id={`${id}-src`} value={f.source} placeholder="United Explorer" onChange={(e) => setF({ ...f, source: e.target.value })} /></Field>
       <Field label="Notes" htmlFor={`${id}-notes`}><Input id={`${id}-notes`} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
       <div className="flex gap-2 sm:col-span-3">
-        <Button type="submit" loading={add.isPending} disabled={f.type.trim().length < 2 || (!program && f.programName.trim().length < 2)}>Add credit</Button>
+        <Button type="submit" loading={add.isPending} disabled={!members.length || f.type.trim().length < 2 || (!program && f.programName.trim().length < 2)}>Add credit</Button>
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
       </div>
       <ErrorText error={add.error} />

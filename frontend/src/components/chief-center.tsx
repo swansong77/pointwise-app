@@ -59,9 +59,12 @@ export function ActionCenterPanel({ center }: { center: ChiefOverview['center'] 
   );
 }
 
+/** how many actions Home shows; the rest are one tap away */
+const HOME_ACTIONS = 3;
+
 /**
  * Top ten actions, the Action Center by horizon, and what has been lost or can still be saved.
- * `brief` is the home page's version: the greeting, the numbers and the top five, with a link to the full Action Center.
+ * `brief` is the home page's version: the greeting, the numbers and the top three, with a link to the full Action Center.
  */
 export function ChiefCenter({ brief = false }: { brief?: boolean }) {
   const o = useAuthedQuery<ChiefOverview>(['chief', 'overview'], '/chief/overview');
@@ -70,16 +73,16 @@ export function ChiefCenter({ brief = false }: { brief?: boolean }) {
   const s = d.summary;
   return (
     <div className="space-y-6" data-testid="chief-center">
-      <section aria-label="Today at a glance" className="rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-label="Today at a glance" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="text-lg font-semibold text-slate-900" data-testid="chief-greeting">
           {d.greeting} {s.highPriority ? `You have ${s.highPriority} high-priority action${s.highPriority === 1 ? '' : 's'}.` : 'Nothing urgent today.'}
         </h2>
-        <p className="mt-1 text-xs text-slate-600">
+        {(!brief || s.totalActions === 0) && <p className="mt-1 text-xs text-slate-600">
           {s.totalActions > 0
             ? `${counted(s.totalActions, 'item')} ranked from everything PointWise knows about your cards, offers, points and certificates. Confidence ${d.confidence}%.`
             : 'Add your cards, offers and loyalty accounts, and PointWise ranks what to do first.'}
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        </p>}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
           <Tile label="Value at risk" value={money(s.valueAtRiskCents)} testId="tile-risk" />
           <Tile label="Points at risk" value={s.pointsAtRisk.toLocaleString('en-US')} testId="tile-points" />
           <Tile label="Certificates expiring" value={String(s.certificatesExpiring)} testId="tile-certs" />
@@ -87,12 +90,12 @@ export function ChiefCenter({ brief = false }: { brief?: boolean }) {
         </div>
       </section>
 
-      <Panel title={brief ? "Today's priorities" : 'Top 10 actions'} data-testid="chief-top" action={brief ? <Link href="/action-center" className="text-sm text-brand-700 hover:underline">Action Center</Link> : undefined}>
+      <Panel title={brief ? "Today's priorities" : 'Top 10 actions'} data-testid="chief-top" action={brief && s.totalActions > HOME_ACTIONS ? <Link href="/action-center" className="text-sm font-medium text-brand-700 hover:underline">See all {s.totalActions}</Link> : undefined}>
         {d.top.length === 0 ? (
           <p className="text-sm text-slate-600">Nothing needs your attention. Check back tomorrow.</p>
         ) : (
           <ol className="space-y-2" data-testid="chief-top-list">
-            {(brief ? d.top.slice(0, 5) : d.top).map((i, n) => (
+            {(brief ? d.top.slice(0, HOME_ACTIONS) : d.top).map((i, n) => (
               <ExecItemCard key={i.id} i={i} rank={n + 1} />
             ))}
           </ol>

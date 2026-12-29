@@ -1,10 +1,11 @@
+import { Icon } from '@/components/icon';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 // RankedCardRow looks the card's issuer and network up in the wallet, so the wallet query is stubbed here
 vi.mock('@/lib/queries', () => ({ useWallet: () => ({ data: [{ id: 'w', card: { id: 'c', name: 'Gold', color: '#b45309', issuer: { name: 'Chase' }, network: 'VISA' } }] }) }));
 import { Badge, Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, ProgressBar, Spinner } from '@/components/ui';
-import { CardSwatch, RankedCardRow, categoryEmoji } from '@/components/card-bits';
+import { CardSwatch, RankedCardRow } from '@/components/card-bits';
 
 describe('ui components', () => {
   it('Button handles click, loading and disabled', () => {
@@ -78,10 +79,9 @@ describe('ui components', () => {
 });
 
 describe('card bits', () => {
-  it('categoryEmoji falls back', () => {
-    expect(categoryEmoji('utensils')).toBe('🍽️');
-    expect(categoryEmoji('unknown')).toBe('🏷️');
-    expect(categoryEmoji(null)).toBe('🏷️');
+  it('an unknown icon name still draws something, and icons are never read aloud', () => {
+    const { container } = render(<><Icon name="utensils" /><Icon name="unknown" /><Icon name={null} /></>);
+    expect(container.querySelectorAll('svg[aria-hidden]')).toHaveLength(3);
   });
   it('RankedCardRow shows rate and pinned marker', () => {
     render(

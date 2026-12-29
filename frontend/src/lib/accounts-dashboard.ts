@@ -301,7 +301,7 @@ export interface Trip {
   notes: string | null;
   state: 'UPCOMING' | 'NOW' | 'PAST';
 }
-export const TRIP_ICON: Record<TripKind, string> = { FLIGHT: '✈️', HOTEL: '🏨', CAR: '🚗', TRAIN: '🚆', CRUISE: '🚢', OTHER: '🧳' };
+export const TRIP_ICON: Record<TripKind, string> = { FLIGHT: 'plane', HOTEL: 'hotel', CAR: 'car', TRAIN: 'train', CRUISE: 'ship', OTHER: 'bag' };
 
 /** Trips grouped by month ("January 2027"), in the order given. */
 export function byMonth(trips: Trip[]): Array<{ month: string; trips: Trip[] }> {

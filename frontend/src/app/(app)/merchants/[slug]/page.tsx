@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import { BrandLogo } from '@/components/brand-logo';
 import Link from 'next/link';
 import { use } from 'react';
@@ -7,7 +8,7 @@ import { Badge, EmptyState, ErrorText, Panel, PageHeader, Spinner } from '@/comp
 import { StatTiles } from '@/components/charts';
 import { LIFECYCLE, offerValueText } from '@/lib/offer-inventory';
 import type { MerchantDashboard } from '@/lib/offer-dashboards';
-import { RankedCardRow, categoryEmoji } from '@/components/card-bits';
+import { RankedCardRow } from '@/components/card-bits';
 import { useAuthedQuery } from '@/lib/queries';
 import { counted, money, shortDate } from '@/lib/format';
 import type { Offer, RankedCard } from '@/lib/types';
@@ -168,7 +169,7 @@ export default function MerchantDetailPage({ params }: { params: Promise<{ slug:
         subtitle={`${merchant.category.name}${merchant.hosts.length ? ` · ${merchant.hosts.join(', ')}` : ''}`}
         action={
           <Link href={`/categories/${merchant.category.slug}`} className="text-sm text-brand-700 hover:underline">
-            {categoryEmoji(merchant.category.icon)} {merchant.category.name} →
+            <Icon name={merchant.category.icon} className="mr-1 inline h-4 w-4" />{merchant.category.name} →
           </Link>
         }
       />

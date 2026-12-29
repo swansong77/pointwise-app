@@ -14,7 +14,7 @@ test.describe('Next card', () => {
   test('PW-NC-01 household pick, ranked cards per member and 5/24 blockers', async ({ page }) => {
     await uiLogin(page, FAMILY.email, FAMILY.password);
     await page.goto('/next-card');
-    await expect(page.getByTestId('nc-pick')).toContainText(/first-year value ~\$[\d,]+/);
+    await expect(page.getByTestId('nc-pick')).toContainText(/worth about \$[\d,]+ in the first year/);
     await expect(page.getByTestId('nc-household')).toContainText('Sam');
     const ranked = page.getByTestId('nc-ranked');
     await expect(ranked).toContainText('Jordan is 5/24');

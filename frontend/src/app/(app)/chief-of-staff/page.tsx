@@ -1,5 +1,6 @@
 'use client';
 
+import { JumpLinks } from '@/components/jump-links';
 import Link from 'next/link';
 import { ChiefBoard } from '@/components/chief-board';
 import { ChiefCenter } from '@/components/chief-center';
@@ -17,15 +18,16 @@ export default function ChiefOfStaffPage() {
     <div className="space-y-6" data-testid="chief-page">
       <PageHeader
         title="Chief of Staff"
-        subtitle="Everything PointWise knows, ranked into a short list: what to do, what it is worth, how long it takes and how risky it is. It only recommends; nothing is applied, transferred, booked or cancelled for you."
+        subtitle="What to do next and what it is worth, ranked. It only recommends: nothing is applied, transferred, booked or cancelled for you."
         action={
-          <Link href="/settings#copilot" className="text-sm text-brand-700 underline">
-            Chief of Staff settings
+          <Link href="/settings#copilot" className="text-sm font-medium text-brand-700 hover:underline">
+            Settings
           </Link>
         }
       />
-      <nav aria-label="On this page" className="flex flex-wrap gap-3 text-sm" data-testid="chief-jump">
-        {[
+      <JumpLinks
+        testId="chief-jump"
+        links={[
           ['#command', 'Command center'],
           ['#recovery', 'Value recovery'],
           ['#fees', 'Fee review'],
@@ -34,12 +36,8 @@ export default function ChiefOfStaffPage() {
           ['#life', 'Life events'],
           ['#household', 'Household'],
           ['#board', 'Board report'],
-        ].map(([href, label]) => (
-          <a key={href} href={href} className="text-brand-700 underline">
-            {label}
-          </a>
-        ))}
-      </nav>
+        ]}
+      />
       <ChiefCenter />
       <div id="command" />
       <ChiefCommand />

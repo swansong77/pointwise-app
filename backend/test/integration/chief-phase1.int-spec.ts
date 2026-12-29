@@ -75,7 +75,7 @@ beforeEach(() => {
 describe('TC-COS: overview and Action Center', () => {
   it('ranks everything, explains each item, and keeps the top ten', async () => {
     const o = (await get('/chief/overview').expect(200)).body;
-    expect(o.greeting).toMatch(new RegExp(`^Good (morning|afternoon|evening) ${NAME}\\.$`));
+    expect(o.greeting).toMatch(new RegExp(`^Good (morning|afternoon|evening), ${NAME}\\.$`));
     expect(o.top.length).toBeGreaterThan(0);
     expect(o.top.length).toBeLessThanOrEqual(10);
     const scores = o.top.map((i: any) => i.score);
@@ -124,7 +124,7 @@ describe('TC-COS: overview and Action Center', () => {
   it('is private and needs a login', async () => {
     const o = (await get('/chief/overview', other).expect(200)).body;
     expect(JSON.stringify(o)).not.toMatch(/Hilton|Hyatt free night/);
-    expect(o.greeting).toMatch(/^Good (morning|afternoon|evening) Test\.$/);
+    expect(o.greeting).toMatch(/^Good (morning|afternoon|evening), Test\.$/);
     await api(app).get(V + '/chief/overview').expect(401);
     await api(app).get(V + '/chief/actions').expect(401);
   });
@@ -147,15 +147,15 @@ describe('TC-COS: the executive daily briefing', () => {
 
     expect((await put('/copilot/settings', { chiefOfStaff: true }).expect(200)).body.chief.enabled).toBe(true);
     const b = (await post('/copilot/briefings/daily?fresh=true', {}).expect(201)).body.briefing.content;
-    expect(b.greeting).toBe(`Good morning ${NAME}.`);
-    expect(b.headline).toMatch(new RegExp(`^Good morning ${NAME}\\. (You have \\d+ high-priority actions?\\.|Nothing urgent today\\.)$`));
+    expect(b.greeting).toBe(`Good morning, ${NAME}.`);
+    expect(b.headline).toMatch(new RegExp(`^Good morning, ${NAME}\\. (You have \\d+ high-priority actions?\\.|Nothing urgent today\\.)$`));
     expect(b.summary).toMatch(/Potential value at risk: \$[\d,]+ · Points at risk: [\d,]+ · Certificates expiring: 1 · New high-value offers: \d+/);
     const actions = b.sections.find((s: any) => s.key === 'actions').lines;
     expect(actions[0].text).toMatch(/^1\. /);
     expect(actions[0].detail).toMatch(/Time ~\d+ min · Risk \w+ · Priority \w+ \(\d+\)/);
     expect(b.sections.map((s: any) => s.key)).toEqual(['actions', 'recovery']);
     const live = (await get('/chief/briefing').expect(200)).body;
-    expect(live.greeting).toBe(`Good morning ${NAME}.`);
+    expect(live.greeting).toBe(`Good morning, ${NAME}.`);
   });
 
   it('a cloud model sees only the redacted view: no name, no card digits, rounded amounts', async () => {

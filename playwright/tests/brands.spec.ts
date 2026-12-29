@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { apiAddCard, apiRegister, uiLogin } from './helpers';
+import { apiAddCard, apiRegister, openStreamed, uiLogin } from './helpers';
 
 /** Brand logos and icons: the directory page and where logos appear (synthetic data; fictional catalog issuers show monograms). */
 const noSeriousA11y = async (page: import('@playwright/test').Page) => {
@@ -72,11 +72,11 @@ test.describe('Brand logos', () => {
       await expect(page.getByTestId('card-art').first()).toBeVisible();
       await noSeriousA11y(page);
     }
-    await page.goto('/loyalty?tab=programs&type=airlines');
+    await openStreamed(page, '/loyalty?tab=programs&type=airlines');
     await expect(page.getByTestId('accounts-airlines').getByTestId('brand-logo').first()).toBeVisible();
-    await page.goto('/loyalty?tab=sync');
+    await openStreamed(page, '/loyalty?tab=sync');
     await expect(page.getByTestId('refresh-account').getByTestId('brand-logo').first()).toBeVisible();
-    await page.goto('/loyalty?tab=transfers');
+    await openStreamed(page, '/loyalty?tab=transfers');
     await expect(page.getByTestId('transfer-tab')).toBeVisible();
     await page.goto('/spending');
     await expect(page.getByTestId('mailbox-oauth').locator('[data-brand=gmail]')).toBeVisible();

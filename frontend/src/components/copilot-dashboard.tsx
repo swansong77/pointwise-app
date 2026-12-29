@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { CallButton } from '@/components/call-button';
-import { Badge, Loading, Panel } from '@/components/ui';
+import { Badge, Button, Loading, Panel } from '@/components/ui';
 import { Alert, confidenceWord, DashItem, Dashboard } from '@/lib/copilot';
 import { money } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
@@ -19,17 +20,16 @@ const STATE: Record<string, [string, 'green' | 'amber' | 'red' | 'slate']> = {
 function Items({ items, empty, testId }: { items: DashItem[]; empty: string; testId: string }) {
   if (items.length === 0) return <p className="text-sm text-slate-600">{empty}</p>;
   return (
-    <ul className="space-y-2" data-testid={testId}>
+    <ul className="divide-y divide-slate-100" data-testid={testId}>
       {items.map((i) => (
-        <li key={i.id} className="text-sm">
+        <li key={i.id} className="py-3 text-sm first:pt-0">
           <div className="flex flex-wrap items-center gap-2">
             <Link href={i.href} className="min-w-0 flex-1 font-medium text-slate-900 underline-offset-2 hover:underline">
               {i.title}
             </Link>
-            <Badge tone={tone(i.confidence)}>{confidenceWord(i.confidence)}</Badge>
-            {i.expectedValueCents ? <Badge tone="brand">{money(i.expectedValueCents)}</Badge> : null}
+            {i.expectedValueCents ? <span className="font-semibold text-slate-900">{money(i.expectedValueCents)}</span> : null}
           </div>
-          <p className="text-xs text-slate-600">{i.recommendation}</p>
+          <p className="text-sm text-slate-600">{i.recommendation}</p>
           {i.calls.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-2">
               {i.calls.map((c) => (
@@ -43,12 +43,18 @@ function Items({ items, empty, testId }: { items: DashItem[]; empty: string; tes
   );
 }
 
-/** One screen: what to do today, what is expiring, the household, travel and savings opportunities, portfolio health and goals. */
+/** how many things to do are shown before "Show all" */
+const FIRST_ITEMS = 6;
+
+/** One screen: what to do, once each, with the household, savings, goals and portfolio health beside it. */
 export function CopilotDashboard() {
   const q = useAuthedQuery<Dashboard>(['copilot', 'dashboard'], '/copilot/dashboard');
+  const [all, setAll] = useState(false);
   const alerts = useAuthedQuery<Alert[]>(['copilot', 'alerts'], '/copilot/alerts');
   if (!q.data) return <Loading q={q} label="Loading your dashboard" />;
   const d = q.data;
+  // today's tasks, what expires, and what is worth doing overlap: each item is listed once, the soonest list first
+  const todo = [...new Map([...d.today, ...d.expiring, ...d.actions, ...d.travel, ...d.recommendations].map((i) => [i.id, i])).values()];
   return (
     <section aria-label="Copilot dashboard" className="space-y-4" data-testid="copilot-dashboard">
       <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -83,17 +89,16 @@ export function CopilotDashboard() {
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Today’s tasks" data-testid="dash-today">
-          <Items items={d.today} empty="Nothing is due today or this week." testId="dash-today-list" />
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Panel title="What to do" className="lg:col-span-2" data-testid="dash-todo">
+          <Items items={all ? todo : todo.slice(0, FIRST_ITEMS)} empty="Nothing is due and nothing is close to expiring." testId="dash-todo-list" />
+          {todo.length > FIRST_ITEMS && (
+            <Button variant="link" className="mt-2" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+              {all ? 'Show fewer' : `Show all ${todo.length}`}
+            </Button>
+          )}
         </Panel>
-        <Panel title="Expiring assets" data-testid="dash-expiring">
-          <Items items={d.expiring} empty="Nothing is close to expiring." testId="dash-expiring-list" />
-        </Panel>
-        <Panel title="Recommended actions" data-testid="dash-actions">
-          <Items items={d.actions} empty="No actions to suggest right now." testId="dash-actions-list" />
-        </Panel>
-
+        <div className="space-y-4">
         <Panel title="Household insights" data-testid="dash-household">
           <ul className="space-y-1 text-sm">
             {d.household.members.map((m) => (
@@ -116,9 +121,6 @@ export function CopilotDashboard() {
             )}
           </p>
         </Panel>
-        <Panel title="Travel opportunities" data-testid="dash-travel">
-          <Items items={d.travel} empty="No transfer bonuses or certificates to act on." testId="dash-travel-list" />
-        </Panel>
         <Panel title="Savings opportunities" data-testid="dash-savings">
           <p className="text-2xl font-semibold text-slate-900">{money(d.savings.totalCents)}</p>
           <p className="text-xs text-slate-600">
@@ -127,32 +129,6 @@ export function CopilotDashboard() {
           <Link href="/offers/inventory" className="mt-2 inline-block text-xs underline">
             Open the offer inbox
           </Link>
-        </Panel>
-
-        <Panel title="AI recommendations" data-testid="dash-recommendations">
-          <Items items={d.recommendations} empty="No recommendations right now." testId="dash-recommendations-list" />
-        </Panel>
-        <Panel title="Portfolio health" data-testid="dash-portfolio">
-          <dl className="space-y-1 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-slate-600">Loyalty health</dt>
-              <dd>{d.portfolio.healthScore != null ? `${d.portfolio.healthScore}/100` : 'not enough data'}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-600">Annual fees</dt>
-              <dd>{money(d.portfolio.feesCents)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-600">Returned (12 months)</dt>
-              <dd>{money(d.portfolio.valueCents)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-600">Cards worth a decision</dt>
-              <dd>
-                {d.portfolio.toReview} of {d.portfolio.cards}
-              </dd>
-            </div>
-          </dl>
         </Panel>
         <Panel title="Goal progress" data-testid="dash-goals">
           {d.goals.length === 0 ? (
@@ -190,6 +166,29 @@ export function CopilotDashboard() {
             </ul>
           )}
         </Panel>
+        <Panel title="Portfolio health" data-testid="dash-portfolio">
+          <dl className="space-y-1 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-slate-600">Loyalty health</dt>
+              <dd>{d.portfolio.healthScore != null ? `${d.portfolio.healthScore}/100` : 'not enough data'}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-600">Annual fees</dt>
+              <dd>{money(d.portfolio.feesCents)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-600">Returned (12 months)</dt>
+              <dd>{money(d.portfolio.valueCents)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-600">Cards worth a decision</dt>
+              <dd>
+                {d.portfolio.toReview} of {d.portfolio.cards}
+              </dd>
+            </div>
+          </dl>
+        </Panel>
+        </div>
       </div>
       {d.hidden > 0 && (
         <p className="text-xs text-slate-600">

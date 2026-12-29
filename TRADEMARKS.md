@@ -20,6 +20,7 @@ Please don't:
 
 PointWise shows the names and logos of banks, card networks, airlines, hotels, stores and loyalty programs so that you can recognize your own cards and accounts. They belong to their owners. PointWise is not affiliated with, sponsored by or endorsed by any of them.
 
+- The app's own icons are [Lucide](https://lucide.dev), under the ISC license.
 - Where the logo files come from: [Simple Icons license](frontend/public/brands/LICENSE-simple-icons.md) and [Wikimedia Commons notice](frontend/public/brands/NOTICE-commons-logos.md).
 - Where the app shows average point values from AwardWallet's public feed, it credits AwardWallet and links to the source, as that feed's license asks.
 

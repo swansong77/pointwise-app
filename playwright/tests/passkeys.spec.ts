@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiRegister, uiLogin } from './helpers';
+import { apiRegister, signOut, uiLogin } from './helpers';
 
 /** Security phase 5 (M-4): passkeys in a real browser, with Chromium's virtual authenticator standing in for Touch ID / a phone. */
 
@@ -25,7 +25,7 @@ test.describe('Passkeys', () => {
     await expect(panel.getByText('Test laptop')).toBeVisible();
     expect((await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials).toHaveLength(1);
 
-    await page.getByTestId('sign-out').click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/login/);
     await page.getByTestId('passkey-signin').click();
     await expect(page).toHaveURL(/\/dashboard/);
@@ -47,7 +47,7 @@ test.describe('Passkeys', () => {
     await row.getByRole('button', { name: /Remove passkey/ }).click();
     await expect(panel.getByText('No passkeys yet.')).toBeVisible();
 
-    await page.getByTestId('sign-out').click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/login/);
     await page.getByTestId('passkey-signin').click();
     await expect(page.getByRole('alert').filter({ hasText: 'That passkey did not work' })).toBeVisible();

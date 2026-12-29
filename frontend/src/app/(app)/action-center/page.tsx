@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import Link from 'next/link';
 import { ActionCenterPanel } from '@/components/chief-center';
 import { Loading, PageHeader, Panel } from '@/components/ui';
@@ -8,14 +9,14 @@ import { money } from '@/lib/format';
 import { useAuthedQuery } from '@/lib/queries';
 
 const SHORTCUTS: Array<[string, string, string]> = [
-  ['/offers/expirations', 'Expiring offers', '🏷️'],
-  ['/certificates/expirations', 'Expiring certificates', '🎟️'],
-  ['/loyalty?tab=overview#expirations', 'Expiring points', '⏳'],
-  ['/benefits', 'Unused benefits', '🎁'],
-  ['/next-card', 'Recommended applications', '💳'],
-  ['/travel', 'Travel opportunities', '✈️'],
-  ['/offers/plan', 'Shopping opportunities', '🛍️'],
-  ['/chief-of-staff', 'High-value tasks', '🏛️'],
+  ['/offers/expirations', 'Expiring offers', 'offer'],
+  ['/certificates/expirations', 'Expiring certificates', 'certificates'],
+  ['/loyalty?tab=overview#expirations', 'Expiring points', 'expiring'],
+  ['/benefits', 'Unused benefits', 'gift'],
+  ['/next-card', 'Recommended applications', 'cards'],
+  ['/travel', 'Travel opportunities', 'loyalty'],
+  ['/offers/plan', 'Shopping opportunities', 'bag'],
+  ['/chief-of-staff', 'High-value tasks', 'tasks'],
 ];
 
 /** Everything that needs doing, in one place, so nobody hunts through pages for it. */
@@ -47,7 +48,7 @@ export default function ActionCenterPage() {
           {SHORTCUTS.map(([href, label, icon]) => (
             <li key={href}>
               <Link href={href} className="flex items-center gap-2 rounded-xl border border-slate-100 p-3 text-sm hover:border-brand-200 hover:bg-brand-50/40">
-                <span aria-hidden>{icon}</span>
+                <Icon name={icon} className="h-5 w-5 text-brand-600" />
                 <span className="font-medium text-slate-900">{label}</span>
               </Link>
             </li>

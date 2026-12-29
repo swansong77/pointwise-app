@@ -30,8 +30,10 @@ test.describe('AI Mode: dashboard, briefings, alerts', () => {
     const dash = page.getByTestId('copilot-dashboard');
     await expect(dash).toBeVisible();
     await expect(page.getByTestId('dash-headline')).toContainText(/thing|Nothing/);
-    await expect(page.getByTestId('dash-today')).toContainText('Hilton');
-    await expect(page.getByTestId('dash-expiring')).toContainText('Hilton');
+    await expect(page.getByTestId('dash-todo')).toContainText('Hilton');
+    // each thing to do is listed once
+    const titles = await page.getByTestId('dash-todo-list').getByRole('link').allTextContents();
+    expect(new Set(titles).size).toBe(titles.length);
     await expect(page.getByTestId('dash-household')).toContainText('/24');
     await expect(page.getByTestId('dash-savings')).toContainText('$');
     await expect(page.getByTestId('dash-portfolio')).toContainText('Annual fees');
@@ -40,8 +42,8 @@ test.describe('AI Mode: dashboard, briefings, alerts', () => {
     await expect(page.getByTestId('dash-alerts')).toContainText('No annual fees'); // the goal that is behind is worth a look
     await noSeriousA11y(page);
 
-    await page.getByTestId('dash-today').getByRole('button', { name: /^Remind me/ }).first().click();
-    await expect(page.getByTestId('dash-today').getByTestId('call-result').first()).toContainText('Reminder set');
+    await page.getByTestId('dash-todo').getByRole('button', { name: /^Remind me/ }).first().click();
+    await expect(page.getByTestId('dash-todo').getByTestId('call-result').first()).toContainText('Reminder set');
   });
 
   test('PW-COP-09 write a daily, weekly and monthly briefing and read each', async ({ page, request }) => {

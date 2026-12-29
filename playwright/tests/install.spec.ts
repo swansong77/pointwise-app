@@ -28,7 +28,7 @@ test.describe('on an iPhone in the browser', () => {
     await card.getByRole('button', { name: 'Not now' }).click();
     await expect(card).toHaveCount(0);
     await page.reload();
-    await expect(page.getByTestId('best-by-category')).toBeVisible();
+    await expect(page.getByTestId('getting-started')).toBeVisible();
     await expect(page.getByTestId('install-card')).toHaveCount(0);
   });
 });
@@ -36,7 +36,7 @@ test.describe('on an iPhone in the browser', () => {
 test('PW-INST-02 where the browser offers an install prompt, the card\'s Install button opens it', async ({ page, request }) => {
   const u = await apiRegister(request);
   await uiLogin(page, u.email);
-  await expect(page.getByTestId('best-by-category')).toBeVisible();
+  await expect(page.getByTestId('getting-started')).toBeVisible();
   // no card until the browser offers a prompt
   await expect(page.getByTestId('install-card')).toHaveCount(0);
   // the browser's offer, as Chrome sends it once the app is installable

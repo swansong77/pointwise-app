@@ -20,6 +20,9 @@ body {
   input[type='file'] {
     max-width: 100%;
   }
+  input[type='file']::file-selector-button {
+    @apply mr-3 cursor-pointer rounded-lg border border-solid border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50;
+  }
 }
 
 /* An iPhone zooms the page in when a text field under 16px gets focus. On touch screens and narrow windows every field uses 16px;

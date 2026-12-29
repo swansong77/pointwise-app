@@ -1,5 +1,6 @@
 'use client';
 
+import { JumpLinks } from '@/components/jump-links';
 import Link from 'next/link';
 import { ExtensionsSection } from '@/components/extension-setup';
 import { MailboxPanel } from '@/components/mailbox-panel';
@@ -16,15 +17,31 @@ export function ConnectionsHub() {
   return (
     <div className="space-y-6" data-testid="connections-hub">
       <PageHeader
-        title="Connections & Sync Hub"
-        subtitle="All of your extensions, sync services, mailboxes, and data imports in one place. PointWise never signs in to a bank or loyalty program directly."
+        title="Connections"
+        subtitle="How your balances, offers and transactions stay current: the browser extension, mailboxes, sync and files."
       />
-      <SyncHealth />
+      <JumpLinks
+        testId="connections-jump"
+        links={[
+          ['#health', 'What needs a refresh'],
+          ['#extensions', 'Browser extension'],
+          ['#sync', 'PointWise Sync'],
+          ['#mailboxes', 'Mailboxes'],
+          ['#files', 'Files and banks'],
+        ]}
+      />
+      <div id="health" className="scroll-mt-20">
+        <SyncHealth />
+      </div>
       <ExtensionsSection />
-      <LoyaltySyncPanel />
-      <BenefitSyncPanel />
-      <MailboxPanel assignable />
-      <Panel title="Bank links, spreadsheets & statements">
+      <div id="sync" className="scroll-mt-20 space-y-6">
+        <LoyaltySyncPanel />
+        <BenefitSyncPanel />
+      </div>
+      <div id="mailboxes" className="scroll-mt-20">
+        <MailboxPanel assignable />
+      </div>
+      <Panel title="Bank links, spreadsheets & statements" id="files" className="scroll-mt-20">
         <div className="grid gap-3 sm:grid-cols-3 text-sm">
           <Link href="/import" className="rounded-lg border border-slate-200 bg-white p-3 hover:border-brand-300">
             <p className="font-medium text-slate-900">Import & Plaid bank links</p>

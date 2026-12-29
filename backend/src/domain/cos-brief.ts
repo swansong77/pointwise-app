@@ -64,7 +64,7 @@ const TYPE_WORD: Record<string, string> = {
 export function executiveBrief(a: ExecBriefArgs): Briefing {
   const { items, summary: s } = a;
   const top = items.slice(0, 5);
-  const greet = a.name ? `Good morning ${a.name}.` : 'Good morning.';
+  const greet = a.name ? `Good morning, ${a.name}.` : 'Good morning.';
   const headline = s.highPriority ? `${greet} You have ${plural(s.highPriority, 'high-priority action')}.` : `${greet} Nothing urgent today.`;
   const stripe = `Potential value at risk: ${usd(s.valueAtRiskCents)} · Points at risk: ${s.pointsAtRisk.toLocaleString('en-US')} · Certificates expiring: ${s.certificatesExpiring} · New high-value offers: ${s.newHighValueOffers}`;
   const sections: BriefSection[] = [

@@ -35,6 +35,10 @@ export function AutoCapture({ member = false }: { member?: boolean }) {
   if (!q.data) return q.isLoading ? <Spinner /> : <ErrorText error={q.error} />;
   const s = q.data;
   const pending = s.cards.filter((c) => !c.automatic);
+  // advice that is the same for most cards is said once, not on every line
+  const count = new Map<string, number>();
+  for (const c of s.cards) if (c.hint) count.set(c.hint, (count.get(c.hint) ?? 0) + 1);
+  const common = [...count].filter(([, n]) => n > 2).sort((a, b) => b[1] - a[1])[0]?.[0];
   return (
     <Panel title={`Automatic import · ${s.automated} of ${s.cards.length} cards automated`} data-testid="auto-capture">
       <p className="mb-3 text-sm text-slate-600">
@@ -51,6 +55,7 @@ export function AutoCapture({ member = false }: { member?: boolean }) {
         by forwarding the issuer&apos;s transaction alert emails to your private PointWise address. PointWise never asks for bank passwords and never sends your transactions
         to an AI service.
       </p>
+      {common && <p className="mb-2 text-sm font-medium text-slate-900">For the cards below: {common.charAt(0).toLowerCase() + common.slice(1)}.</p>}
       <ul className="divide-y divide-slate-100 text-sm" aria-label="Cards and how they are imported">
         {s.cards.map((c) => (
           <li key={c.walletCardId} className="flex flex-wrap items-center gap-3 py-2" data-testid="capture-card">
@@ -61,7 +66,7 @@ export function AutoCapture({ member = false }: { member?: boolean }) {
               <span className="block text-xs text-slate-500">
                 {c.lastTransactionAt ? `last transaction ${shortDate(c.lastTransactionAt)}` : 'no transactions yet'}
                 {c.statements?.through && ` · statements through ${shortDate(c.statements.through)}`}
-                {c.hint && ` · ${c.hint}`}
+                {c.hint && c.hint !== common && ` · ${c.hint}`}
               </span>
             </span>
             {c.statementDue && <Badge tone="amber">Statement due</Badge>}

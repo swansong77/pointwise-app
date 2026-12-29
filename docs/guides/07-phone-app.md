@@ -124,7 +124,7 @@ Once PointWise is installed on an Android phone, it appears in the **Share** men
 
 PointWise needs your server for almost everything, but one thing works without a connection (in a shop with no signal, or when Tailscale is off): **Which card to use**.
 
-- Each time you open the **Dashboard**, PointWise keeps a small card guide on the phone: for each spending category, the best card, whose card it is, its last digits, and its value per dollar.
+- Each time you open **Home**, PointWise keeps a small card guide on the phone: for each spending category, the best card, whose card it is, its last digits, and its value per dollar.
 - Without a connection, opening any PointWise page shows that guide (with the time it was saved) and a **Try again** button.
 - Nothing else is kept on the phone: no transactions, balances, statements, offers or sign-in details, and no page is shown from a stored copy.
 - **Signing out deletes the guide** from the phone, and so does reaching the sign-in page for any reason (an expired session, someone else signing in on the same phone).

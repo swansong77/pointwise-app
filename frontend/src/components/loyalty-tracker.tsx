@@ -84,7 +84,7 @@ export function ExpiryDashboardView({ only }: { only?: 'certificates' }) {
           </div>
         ))}
       </div>
-      <p className="flex flex-wrap gap-2 text-xs" aria-label="Colour key">
+      <p className="flex flex-wrap gap-2 text-xs" aria-label="Color key">
         {(['RED', 'ORANGE', 'YELLOW', 'GREEN', 'EXPIRED'] as const).map((b) => (
           <BandBadge key={b} band={b}>
             {BAND_LABEL[b]}
@@ -147,8 +147,11 @@ function ProgramTable({ rows, empty }: { rows: ProgramTotal[]; empty: string }) 
         <li key={r.code ?? r.program} className="py-2">
           <div className="flex justify-between gap-3">
             <span className="font-medium text-slate-900">{r.program}</span>
-            <span className="tabular-nums">
-              {r.points.toLocaleString('en-US')} {r.unit} · {money(r.valueCents)}
+            <span className="shrink-0 text-right tabular-nums">
+              <span className="block whitespace-nowrap">
+                {r.points.toLocaleString('en-US')} {r.unit}
+              </span>
+              <span className="block text-xs text-slate-600">{money(r.valueCents)}</span>
             </span>
           </div>
           <p className="text-xs text-slate-600">{r.members.map((m) => `${m.member} ${m.points.toLocaleString('en-US')}`).join(' · ')}</p>
@@ -422,12 +425,12 @@ export function CertificateList({ category, title }: { category: string; title: 
             <Input id="cert-value" inputMode="decimal" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} />
           </Field>
           <div className="flex items-end">
-            <Button type="submit" loading={add.isPending} disabled={!form.name.trim()}>
+            <Button type="submit" loading={add.isPending} disabled={!form.name.trim() || !members.data?.length}>
               Add
             </Button>
           </div>
         </form>
-        {add.error && <ErrorText error={add.error} />}
+        {add.error && <div className="mt-3"><ErrorText error={add.error} /></div>}
       </Panel>
     </div>
   );
@@ -515,7 +518,7 @@ export function RedemptionPlanner() {
         <Field label="Nights" htmlFor="rp-nights">
           <Input id="rp-nights" type="number" min={1} max={30} value={form.nights} onChange={(e) => setForm({ ...form, nights: e.target.value })} />
         </Field>
-        <Field label="Travellers" htmlFor="rp-travelers">
+        <Field label="Travelers" htmlFor="rp-travelers">
           <Input id="rp-travelers" type="number" min={1} max={10} value={form.travelers} onChange={(e) => setForm({ ...form, travelers: e.target.value })} />
         </Field>
         <Field label="Plan" htmlFor="rp-include">

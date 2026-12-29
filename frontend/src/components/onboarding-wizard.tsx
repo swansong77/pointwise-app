@@ -55,10 +55,10 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
 
   return (
     <Panel
-      title="Welcome to PointWise — 60-second setup"
+      title="Set up PointWise"
       action={
         <Button variant="ghost" onClick={onClose} data-testid="onboarding-close">
-          Skip setup
+          Skip
         </Button>
       }
       data-testid="onboarding-wizard"
@@ -127,9 +127,9 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
                 const added = addedCards.includes(c.id);
                 return (
                   <li key={c.id} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
-                    <CardArt name={c.name} color={c.color} issuer={c.issuer.name} />
+                    <CardArt name={c.name} color={c.color} issuer={c.issuer.name} size="sm" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
+                      <p className="line-clamp-2 text-sm font-medium text-slate-900">{c.name}</p>
                       <p className="truncate text-xs text-slate-500">{c.issuer.name}</p>
                     </div>
                     <Button
@@ -146,7 +146,7 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
             </ul>
           )}
           <details className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-            <summary className="cursor-pointer font-medium text-slate-800">Optional: add a P2 / household member</summary>
+            <summary className="cursor-pointer font-medium text-slate-800">Add someone in your household (optional)</summary>
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <Field label="Name" htmlFor="ob-p2-name">
                 <Input id="ob-p2-name" value={p2Name} maxLength={40} onChange={(e) => setP2Name(e.target.value)} placeholder="Partner / Spouse" />
@@ -205,7 +205,7 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
                   <li key={key} className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5">
                     <BrandLogo brand={{ code: e.code, name: e.name }} name={e.name} size="sm" decorative />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-900">{cleanName(e.shortName ?? e.name)}</p>
+                      <p className="line-clamp-2 text-sm font-medium text-slate-900">{cleanName(e.shortName ?? e.name)}</p>
                       <p className="truncate text-xs text-slate-500">{e.centsPerPoint.toFixed(2)}¢/pt</p>
                     </div>
                     <Button

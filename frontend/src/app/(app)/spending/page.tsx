@@ -1,5 +1,6 @@
 'use client';
 
+import clsx from 'clsx';
 import { BrandLogo } from '@/components/brand-logo';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -44,7 +45,7 @@ export default function SpendingPage() {
     <div className="space-y-6">
       <PageHeader
         title="Spending"
-        subtitle="Card transactions from statements, bank sync and manual entry. Purchases and statement credits that match a benefit update your benefit tracker automatically."
+        subtitle="What you spent, on every card. Purchases that earn a benefit credit update the tracker by themselves."
       />
       {summary.data && (
         <StatTiles
@@ -57,11 +58,15 @@ export default function SpendingPage() {
           ]}
         />
       )}
+      <Transactions />
+      <div className="pt-2">
+        <h2 className="text-lg font-semibold text-slate-900">Bring in more transactions</h2>
+        <p className="text-sm text-slate-600">Drop in statements, or set up a way for transactions to arrive by themselves.</p>
+      </div>
+      <BulkStatements />
       <AutoCapture />
       <MailboxPanel assignable />
-      <BulkStatements />
       <ImportStatement />
-      <Transactions />
     </div>
   );
 }
@@ -420,6 +425,9 @@ function ImportStatement() {
   );
 }
 
+/** the latest purchases; the rest open on request, so the ways to bring in more stay in reach */
+const FIRST_TRANSACTIONS = 20;
+
 function Transactions() {
   const wallet = useWallet();
   const [walletCardId, setWalletCardId] = useState('');
@@ -427,6 +435,9 @@ function Transactions() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [matched, setMatched] = useState<'' | 'true' | 'false'>('');
+  const [filters, setFilters] = useState(false);
+  const [all, setAll] = useState(false);
+  const active = [walletCardId, profileId, from || to, matched].filter(Boolean).length;
   const qs = new URLSearchParams({ limit: '200', ...(walletCardId && { walletCardId }), ...(profileId && { profileId }), ...(from && { from }), ...(to && { to }), ...(matched && { matched }) }).toString();
   const q = useAuthedQuery<SpendTx[]>(['spending', 'transactions', qs], `/spending/transactions?${qs}`);
   const allCards = wallet.data ?? [];
@@ -438,82 +449,86 @@ function Transactions() {
       title="Transactions"
       data-testid="transactions"
       action={
-        <div className="flex flex-wrap gap-2">
-          {owners.length > 0 && (
-            <>
-              <label className="sr-only" htmlFor="tx-member">
-                Household member
-              </label>
-              <Select
-                id="tx-member"
-                value={profileId}
-                onChange={(e) => {
-                  setProfileId(e.target.value);
-                  setWalletCardId('');
-                }}
-              >
-                <option value="">All members</option>
-                {owners.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.nickname}
-                  </option>
-                ))}
-              </Select>
-            </>
-          )}
-          <label className="sr-only" htmlFor="tx-card">
-            Card
-          </label>
-          <Select id="tx-card" value={walletCardId} onChange={(e) => setWalletCardId(e.target.value)}>
-            <option value="">All cards</option>
-            {cards.map((w: WalletCard) => (
-              <option key={w.id} value={w.id}>
-                {cardLabel(w)}
-              </option>
-            ))}
-          </Select>
-          <label className="flex items-center gap-1 text-sm text-slate-700" htmlFor="tx-from">
-            From
-            <Input id="tx-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="w-auto" />
-          </label>
-          <label className="flex items-center gap-1 text-sm text-slate-700" htmlFor="tx-to">
-            To
-            <Input id="tx-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="w-auto" />
-          </label>
-          {(from || to) && (
-            <Button type="button" variant="secondary" onClick={() => (setFrom(''), setTo(''))}>
-              Clear dates
-            </Button>
-          )}
-          <label className="sr-only" htmlFor="tx-matched">
-            Benefit matches
-          </label>
-          <Select id="tx-matched" value={matched} onChange={(e) => setMatched(e.target.value as typeof matched)}>
-            <option value="">All transactions</option>
-            <option value="true">Updated a benefit</option>
-            <option value="false">No benefit</option>
-          </Select>
-        </div>
+        <Button variant="secondary" className="sm:hidden" aria-expanded={filters} aria-controls="tx-filters" onClick={() => setFilters((v) => !v)}>
+          {filters ? 'Hide filters' : active ? `Filters (${active})` : 'Filters'}
+        </Button>
       }
     >
+      <div id="tx-filters" className={clsx('mb-3 gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_1fr]', filters ? 'grid' : 'hidden')}>
+        {owners.length > 0 && (
+          <>
+            <label className="sr-only" htmlFor="tx-member">
+              Household member
+            </label>
+            <Select
+              id="tx-member"
+              value={profileId}
+              onChange={(e) => {
+                setProfileId(e.target.value);
+                setWalletCardId('');
+              }}
+            >
+              <option value="">All members</option>
+              {owners.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nickname}
+                </option>
+              ))}
+            </Select>
+          </>
+        )}
+        <label className="sr-only" htmlFor="tx-card">
+          Card
+        </label>
+        <Select id="tx-card" value={walletCardId} onChange={(e) => setWalletCardId(e.target.value)}>
+          <option value="">All cards</option>
+          {cards.map((w: WalletCard) => (
+            <option key={w.id} value={w.id}>
+              {cardLabel(w)}
+            </option>
+          ))}
+        </Select>
+        <label className="flex min-w-0 items-center gap-2 text-sm text-slate-700" htmlFor="tx-from">
+          From
+          <Input id="tx-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="min-w-0" />
+        </label>
+        <label className="flex min-w-0 items-center gap-2 text-sm text-slate-700" htmlFor="tx-to">
+          To
+          <Input id="tx-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="min-w-0" />
+        </label>
+        {(from || to) && (
+          <Button type="button" variant="secondary" onClick={() => (setFrom(''), setTo(''))}>
+            Clear dates
+          </Button>
+        )}
+        <label className="sr-only" htmlFor="tx-matched">
+          Benefit matches
+        </label>
+        <Select id="tx-matched" value={matched} onChange={(e) => setMatched(e.target.value as typeof matched)}>
+          <option value="">All transactions</option>
+          <option value="true">Updated a benefit</option>
+          <option value="false">No benefit</option>
+        </Select>
+      </div>
       {q.isLoading ? (
         <Spinner />
       ) : !q.data?.length ? (
         from || to || walletCardId || profileId || matched ? (
           <EmptyState title="No transactions match these filters">Widen the dates or choose All cards, All members or All transactions.</EmptyState>
         ) : (
-          <EmptyState title="No transactions yet">Import a statement above, or sync a bank connection on the Import page.</EmptyState>
+          <EmptyState title="No transactions yet">Drop in a statement below, or set up a way for them to arrive by themselves.</EmptyState>
         )
       ) : (
+        <>
         <ul className="divide-y divide-slate-100">
-          {q.data.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm" data-testid="transaction">
+          {(all ? q.data : q.data.slice(0, FIRST_TRANSACTIONS)).map((t) => (
+            <li key={t.id} className="flex items-center gap-3 py-2.5 text-sm" data-testid="transaction">
               <WalletCardArt walletCardId={t.walletCard.id} name={t.walletCard.name} color={t.walletCard.color} size="sm" />
               {t.merchant && <BrandLogo brand={{ name: t.merchant }} size="md" decorative hideUnknown />}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-slate-900">{t.description || t.merchant || KIND_LABEL[t.kind]}</p>
-                <p className="text-xs text-slate-500">
-                  {shortDate(t.occurredAt)} · {cardLabel(t.walletCard)} · {t.merchant ?? t.category?.name ?? t.bankCategory ?? 'Uncategorised'} · {t.source.toLowerCase()}
+                <p className="text-xs text-slate-600">
+                  {shortDate(t.occurredAt)} · {cardLabel(t.walletCard)} · {t.merchant ?? t.category?.name ?? t.bankCategory ?? 'Uncategorized'}{t.source === 'MANUAL' ? '' : ` · from ${t.source.toLowerCase()}`}
                 </p>
                 {t.benefits.length > 0 && (
                   <p className="mt-1 flex flex-wrap gap-1">
@@ -526,10 +541,16 @@ function Transactions() {
                 )}
               </div>
               {t.kind !== 'PURCHASE' && <Badge tone={kindTone(t.kind)}>{KIND_LABEL[t.kind]}</Badge>}
-              <span className="w-24 text-right font-medium tabular-nums">{txAmount(t.kind, t.amountCents)}</span>
+              <span className="shrink-0 text-right font-medium tabular-nums">{txAmount(t.kind, t.amountCents)}</span>
             </li>
           ))}
         </ul>
+        {q.data.length > FIRST_TRANSACTIONS && (
+          <Button variant="link" className="mt-2" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+            {all ? 'Show fewer' : `Show all ${q.data.length}`}
+          </Button>
+        )}
+        </>
       )}
       <ErrorText error={q.error} />
     </Panel>

@@ -21,17 +21,19 @@ function OfferRow({ uo }: { uo: UserOffer }) {
 
   return (
     <li className="rounded-2xl border border-slate-200 bg-white p-4" data-testid="offer-row">
-      <div className="flex flex-wrap items-start gap-3">
-        <WalletCardArt walletCardId={uo.walletCard.id} cardId={uo.walletCard.card.id} name={uo.walletCard.card.name} color={uo.walletCard.card.color} />
-        {uo.offer.merchant && <BrandLogo brand={{ name: uo.offer.merchant.name }} size="md" decorative />}
+      <div className="flex items-start gap-3">
+        {uo.offer.merchant ? (
+          <BrandLogo brand={{ name: uo.offer.merchant.name }} size="lg" decorative />
+        ) : (
+          <WalletCardArt walletCardId={uo.walletCard.id} cardId={uo.walletCard.card.id} name={uo.walletCard.card.name} color={uo.walletCard.card.color} size="sm" />
+        )}
         <div className="min-w-0 flex-1">
           <p className="font-medium text-slate-900">
             {uo.isFavorite && <span aria-label="favorite">★ </span>}
             {uo.offer.title}
           </p>
           <p className="text-xs text-slate-500">
-            {uo.walletCard.nickname || uo.walletCard.card.name}
-            {uo.offer.merchant && ` · ${uo.offer.merchant.name}`}
+            on {uo.walletCard.nickname || uo.walletCard.card.name}
             {uo.offer.minSpendCents ? ` · min spend ${money(uo.offer.minSpendCents)}` : ''}
           </p>
         </div>
@@ -49,7 +51,7 @@ function OfferRow({ uo }: { uo: UserOffer }) {
           Used {money(uo.amountUsedCents)} · remaining {money(uo.remainingCents)}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {active && (
           <>
             <Button variant="secondary" loading={update.isPending} onClick={() => update.mutate({ redeemed: true })} data-testid="redeem">
@@ -57,7 +59,7 @@ function OfferRow({ uo }: { uo: UserOffer }) {
             </Button>
             {uo.offer.kind !== 'POINTS' && (
               <form
-                className="flex items-end gap-2"
+                className="flex items-center gap-1"
                 onSubmit={(e: FormEvent) => {
                   e.preventDefault();
                   if (cents != null) update.mutate({ amountUsedCents: cents }, { onSuccess: () => setAmount('') });
@@ -66,15 +68,12 @@ function OfferRow({ uo }: { uo: UserOffer }) {
                 <label className="sr-only" htmlFor={`amt-${uo.id}`}>
                   Amount used in dollars
                 </label>
-                <Input id={`amt-${uo.id}`} className="w-28" placeholder="$ used" value={amount} onChange={(e) => setAmount(e.target.value)} />
-                <Button type="submit" variant="ghost" disabled={cents == null}>
+                <Input id={`amt-${uo.id}`} className="!w-24" inputMode="decimal" placeholder="$ used" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <Button type="submit" variant="ghost" className="whitespace-nowrap px-3" disabled={cents == null}>
                   Save amount
                 </Button>
               </form>
             )}
-            <Button variant="ghost" onClick={() => update.mutate({ snoozedUntil: new Date(Date.now() + 7 * 86_400_000).toISOString() })}>
-              Snooze 7d
-            </Button>
           </>
         )}
         {uo.effectiveStatus === 'REDEEMED' && (
@@ -82,12 +81,19 @@ function OfferRow({ uo }: { uo: UserOffer }) {
             Undo redeem
           </Button>
         )}
-        <Button variant="ghost" onClick={() => update.mutate({ isFavorite: !uo.isFavorite })} aria-pressed={uo.isFavorite}>
+        <span className="flex flex-wrap items-center gap-1 sm:ml-auto">
+          {active && (
+            <Button variant="ghost" className="px-3 text-slate-600" onClick={() => update.mutate({ snoozedUntil: new Date(Date.now() + 7 * 86_400_000).toISOString() })}>
+              Snooze 7 days
+            </Button>
+          )}
+        <Button variant="ghost" className="px-3 text-slate-600" onClick={() => update.mutate({ isFavorite: !uo.isFavorite })} aria-pressed={uo.isFavorite}>
           {uo.isFavorite ? 'Unfavorite' : 'Favorite'}
         </Button>
-        <Button variant="ghost" className="text-red-600" onClick={() => remove.mutate(undefined)}>
+        <Button variant="ghost" className="px-3 text-red-700" onClick={() => remove.mutate(undefined)}>
           Remove
         </Button>
+        </span>
       </div>
       <ErrorText error={update.error || remove.error} />
     </li>
@@ -145,29 +151,67 @@ function CustomOfferForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+const FIRST_OFFERS = 6;
+
+/** One offer that can still be added, with the cards it can go on. */
+function EligibleRow({ offer, cards }: { offer: UserOffer['offer']; cards: Array<{ walletCardId: string; cardName: string }> }) {
+  const add = useApiMutation<{ offerId: string; walletCardId: string }>((body) => ({ path: '/offers/mine', method: 'POST', body }), [...invalidate, qk.eligible]);
+  const [picked, setPicked] = useState('');
+  const card = cards.find((c) => c.walletCardId === picked) ?? cards[0];
+  return (
+    <li className="py-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <BrandLogo brand={{ name: offer.merchant?.name ?? offer.title }} size="md" decorative />
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="text-sm font-medium text-slate-900">{offer.title}</p>
+          <p className="text-xs text-slate-600">
+            {cards.length === 1 ? `for ${card.cardName}` : `on ${cards.length} of your cards`}
+            {offer.endsAt && ` · ends ${shortDate(offer.endsAt)}`}
+          </p>
+        </div>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          {cards.length > 1 && (
+            <Select aria-label={`Card for ${offer.title}`} value={card.walletCardId} onChange={(e) => setPicked(e.target.value)} className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+              {cards.map((c) => (
+                <option key={c.walletCardId} value={c.walletCardId}>
+                  {c.cardName}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Button variant="secondary" className="shrink-0" loading={add.isPending} onClick={() => add.mutate({ offerId: offer.id, walletCardId: card.walletCardId })} aria-label={`Add offer ${offer.title}`}>
+            Add to card
+          </Button>
+        </div>
+      </div>
+      <ErrorText error={add.error} />
+    </li>
+  );
+}
+
 function EligibleOffers() {
   const eligible = useEligibleOffers();
-  const add = useApiMutation<{ offerId: string; walletCardId: string }>((body) => ({ path: '/offers/mine', method: 'POST', body }), [...invalidate, qk.eligible]);
-  if (!eligible.data?.length) return null;
+  const [all, setAll] = useState(false);
+  const groups = new Map<string, { offer: UserOffer['offer']; cards: Array<{ walletCardId: string; cardName: string }> }>();
+  for (const e of eligible.data ?? []) {
+    const g = groups.get(e.offer.id) ?? { offer: e.offer, cards: [] };
+    g.cards.push({ walletCardId: e.walletCardId, cardName: e.cardName });
+    groups.set(e.offer.id, g);
+  }
+  const rows = [...groups.values()];
+  if (!rows.length) return null;
   return (
-    <Panel title={`Available to add (${eligible.data.length})`} data-testid="eligible-offers">
+    <Panel title={`Available to add (${rows.length})`} data-testid="eligible-offers">
       <ul className="divide-y divide-slate-100">
-        {eligible.data.map((e) => (
-          <li key={`${e.offer.id}-${e.walletCardId}`} className="flex items-center gap-3 py-2">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{e.offer.title}</p>
-              <p className="text-xs text-slate-500">
-                for {e.cardName}
-                {e.offer.endsAt && ` · ends ${shortDate(e.offer.endsAt)}`}
-              </p>
-            </div>
-            <Button variant="secondary" loading={add.isPending && add.variables?.offerId === e.offer.id} onClick={() => add.mutate({ offerId: e.offer.id, walletCardId: e.walletCardId })} aria-label={`Add offer ${e.offer.title}`}>
-              Add to card
-            </Button>
-          </li>
+        {(all ? rows : rows.slice(0, FIRST_OFFERS)).map((g) => (
+          <EligibleRow key={g.offer.id} {...g} />
         ))}
       </ul>
-      <ErrorText error={add.error} />
+      {rows.length > FIRST_OFFERS && (
+        <Button variant="link" className="mt-2" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? 'Show fewer' : `Show all ${rows.length}`}
+        </Button>
+      )}
     </Panel>
   );
 }
@@ -182,7 +226,6 @@ export default function OffersPage() {
     <div className="space-y-6">
       <PageHeader title="Offers" subtitle="Track card-linked offers and credits before they expire." action={!custom && <Button onClick={() => setCustom(true)}>+ Custom offer</Button>} />
       {custom && <CustomOfferForm onDone={() => setCustom(false)} />}
-      <EligibleOffers />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Offer status" className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
           {TABS.map((t) => (
@@ -213,6 +256,7 @@ export default function OffersPage() {
       <ul className="space-y-3" data-testid="offer-list">
         {offers.data?.map((uo) => <OfferRow key={uo.id} uo={uo} />)}
       </ul>
+      <EligibleOffers />
     </div>
   );
 }

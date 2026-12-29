@@ -41,7 +41,7 @@ describe('ConnectionsHub', () => {
   it('renders unified SyncHealth, extensions, sync services, mailboxes, and import links', async () => {
     wrap(<ConnectionsHub />);
     await waitFor(() => expect(screen.getByTestId('connections-hub')).toBeInTheDocument());
-    expect(screen.getByText('Connections & Sync Hub')).toBeInTheDocument();
+    expect(screen.getByText('Connections')).toBeInTheDocument();
     expect(screen.getByTestId('mailbox-panel')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Import & Plaid bank links/ })).toHaveAttribute('href', '/import');
     expect(screen.getByRole('link', { name: /Statements & forwarding email/ })).toHaveAttribute('href', '/spending');

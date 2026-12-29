@@ -1,9 +1,10 @@
 'use client';
 
+import { Icon } from '@/components/icon';
 import clsx from 'clsx';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BOTTOM_NAV, locate, type NavSection, type NavTab } from '@/lib/nav';
 
 function useLocated(isAdmin: boolean) {
@@ -28,7 +29,7 @@ export function SectionSidebar({ sections, isAdmin }: { sections: NavSection[]; 
           data-testid={`section-${s.id}`}
           className={clsx('flex items-center gap-2 rounded-lg px-3 py-2 text-sm', active ? 'bg-brand-50 font-semibold text-brand-700' : 'text-slate-700 hover:bg-slate-100')}
         >
-          <span aria-hidden>{s.icon}</span> {s.label}
+          <Icon name={s.icon} className="h-[18px] w-[18px]" /> {s.label}
         </Link>
       </li>
     );
@@ -53,10 +54,24 @@ function TabRow({ tabs, active, label, small, testId }: { tabs: NavTab[]; active
   const ref = useRef<HTMLAnchorElement>(null);
   // keep the active tab in view on narrow screens
   useEffect(() => {
-    ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   }, [active?.href]);
+  // more tabs to the right: they fade out, so it shows the row can be moved
+  const row = useRef<HTMLElement>(null);
+  const [more, setMore] = useState(false);
+  const measure = () => {
+    const r = row.current;
+    if (r) setMore(r.scrollLeft + r.clientWidth < r.scrollWidth - 4);
+  };
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [tabs]);
   return (
-    <nav aria-label={label} data-testid={testId} className={clsx('-mx-1 flex snap-x gap-1 overflow-x-auto px-1', small ? 'pb-1' : 'border-b border-slate-200')}>
+    <nav aria-label={label} data-testid={testId} className={clsx('-mx-1 flex snap-x gap-1 overflow-x-auto px-1', small ? 'pb-1' : 'shadow-[inset_0_-1px_0_0] shadow-slate-200', more && '[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]')}
+      ref={row}
+      onScroll={measure}>
       {tabs.map((t) => {
         const on = active?.href === t.href;
         return (
@@ -70,7 +85,7 @@ function TabRow({ tabs, active, label, small, testId }: { tabs: NavTab[]; active
               'shrink-0 snap-start whitespace-nowrap focus-visible:ring-2 focus-visible:ring-brand-500',
               small
                 ? clsx('rounded-full px-3 py-1 text-xs', on ? 'bg-brand-600 font-semibold text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')
-                : clsx('-mb-px rounded-t-lg px-3 py-2 text-sm', on ? 'border-b-2 border-brand-600 font-semibold text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'),
+                : clsx('rounded-t-lg border-b-2 px-3 py-2 text-sm', on ? 'border-brand-600 font-semibold text-brand-700' : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'),
             )}
           >
             {t.label}
@@ -89,8 +104,9 @@ export function SectionTabs({ isAdmin }: { isAdmin: boolean }) {
   const { section, tab, child } = here;
   return (
     <div className="mb-6 space-y-2" data-testid="section-tabs-wrap">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500" data-testid="section-title">
-        <span aria-hidden>{section.icon}</span> {section.label}
+      {/* on a wide screen the sidebar already says it */}
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 md:hidden" data-testid="section-title">
+        <Icon name={section.icon} /> {section.label}
       </p>
       <TabRow tabs={section.tabs} active={tab} label={`${section.label} pages`} testId="section-tabs" />
       {tab?.children && <TabRow tabs={tab.children} active={child} label={`${tab.label} pages`} small testId="section-subtabs" />}
@@ -108,7 +124,7 @@ export function BottomBar({ onSearch, onMore, moreOpen, isAdmin }: { onSearch: (
       {BOTTOM_NAV.map((b) =>
         b.href === '#search' ? (
           <button key={b.href} type="button" onClick={onSearch} className={cls(false)} aria-label="Search or ask a question" data-testid="bottom-search">
-            <span aria-hidden className="text-lg">{b.icon}</span>
+            <Icon name={b.icon} className="h-5 w-5" />
             {b.label}
           </button>
         ) : (
@@ -119,13 +135,13 @@ export function BottomBar({ onSearch, onMore, moreOpen, isAdmin }: { onSearch: (
             className={cls(pathname === b.href || (b.href === '/copilot' && here?.section.id === 'copilot'))}
             data-testid={`bottom-${b.label.toLowerCase()}`}
           >
-            <span aria-hidden className="text-lg">{b.icon}</span>
+            <Icon name={b.icon} className="h-5 w-5" />
             {b.label}
           </Link>
         ),
       )}
       <button type="button" onClick={onMore} aria-expanded={moreOpen} aria-controls="more-sheet" className={cls(moreOpen)} data-testid="bottom-more">
-        <span aria-hidden className="text-lg">☰</span>
+        <Icon name="menu" className="h-5 w-5" />
         More
       </button>
     </nav>

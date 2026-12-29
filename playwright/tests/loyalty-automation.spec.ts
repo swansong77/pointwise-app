@@ -13,7 +13,7 @@ test.describe('Loyalty automation', () => {
   test('LA-01 refresh health shows source, confidence, freshness and the household health score', async ({ page, request }) => {
     const u = await apiRegister(request);
     await uiLogin(page, u.email);
-    await page.goto('/loyalty?tab=overview');
+    await openStreamed(page, '/loyalty?tab=overview');
     const members = await (await request.get('/api/v1/household/members', { headers: H(u.token) })).json();
     await request.post('/api/v1/loyalty/accounts', { headers: H(u.token), data: { profileId: members[0].id, customName: 'Auto Miles', customKind: 'AIRLINE', balance: 50_000 } });
     await page.reload();
@@ -26,7 +26,7 @@ test.describe('Loyalty automation', () => {
     await expect(page.getByTestId('audit')).toContainText('What loyalty assets are expiring next?');
     await expect(page.getByTestId('health-programs')).toBeVisible();
     await noSeriousA11y(page);
-    await page.goto('/loyalty?tab=programs&type=airlines');
+    await openStreamed(page, '/loyalty?tab=programs&type=airlines');
     await expect(page.getByTestId('accounts-airlines')).toContainText('Auto Miles');
   });
 

@@ -81,7 +81,7 @@ export default function ImportPage() {
               setFile(e.target.files?.[0] ?? null);
               setJob(null);
             }}
-            className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-brand-700"
+            className="text-sm"
           />
           <Button type="submit" disabled={!!problem} loading={upload.isPending}>
             Preview import

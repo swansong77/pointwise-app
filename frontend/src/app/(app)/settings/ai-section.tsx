@@ -20,7 +20,7 @@ export function AiSettingsSection() {
       </label>
       <label className="mt-3 flex items-center gap-3 text-sm">
         <input type="checkbox" checked={!!s.data.classifyMerchants} onChange={(e) => save.mutate({ classifyMerchants: e.target.checked })} data-testid="ai-classify-toggle" />
-        Let the model name a benefit for merchants my rules could not recognise (it sees only the merchant name, e.g. “uber eats” — never amounts, dates, card numbers or your name)
+        Let the model name a benefit for merchants my rules could not recognize (it sees only the merchant name, e.g. “uber eats” — never amounts, dates, card numbers or your name)
       </label>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label="Preferred model" htmlFor="ai-pref-model" hint="Automatic uses each assistant's model chain with failover.">

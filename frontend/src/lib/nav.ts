@@ -41,7 +41,7 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'home',
     label: 'Home',
-    icon: '🏠',
+    icon: 'home',
     href: '/dashboard',
     tabs: [
       { href: '/dashboard', label: 'Today', searchLabel: 'Dashboard' },
@@ -53,7 +53,7 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'cards',
     label: 'Cards & Benefits',
-    icon: '💳',
+    icon: 'cards',
     href: '/cards',
     tabs: [
       { href: '/cards', label: 'Overview', searchLabel: 'Cards & Benefits' },
@@ -89,7 +89,7 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'loyalty',
     label: 'Loyalty',
-    icon: '✈️',
+    icon: 'loyalty',
     href: '/loyalty',
     // one level only: the Loyalty page has no tab bar of its own (docs/internal/navigation-review.md, "Loyalty")
     tabs: [
@@ -107,7 +107,7 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'certificates',
     label: 'Certificates',
-    icon: '🎟️',
+    icon: 'certificates',
     href: '/certificates',
     tabs: [
       { href: '/certificates', label: 'Overview', searchLabel: 'Certificates' },
@@ -122,7 +122,7 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'planning',
     label: 'Planning',
-    icon: '🗺️',
+    icon: 'planning',
     href: '/planning',
     tabs: [
       { href: '/planning', label: 'Overview', searchLabel: 'Planning', match: ['/planning/goals', '/planning/opportunities'] },
@@ -137,7 +137,7 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'analytics',
     label: 'Analytics',
-    icon: '📈',
+    icon: 'analytics',
     href: '/analytics',
     tabs: [
       { href: '/analytics', label: 'Overview', searchLabel: 'Analytics', match: ['/analytics/household', '/analytics/offers', '/analytics/rewards', '/analytics/forecasting'] },
@@ -148,7 +148,7 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'copilot',
     label: 'AI Copilot',
-    icon: '🧭',
+    icon: 'copilot',
     href: '/copilot',
     tabs: [
       { href: '/copilot', label: 'Copilot', match: ['/copilot/recommendations', '/copilot/reports', '/copilot/agents'] },
@@ -159,7 +159,7 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'household',
     label: 'Household',
-    icon: '👪',
+    icon: 'household',
     href: '/household',
     tabs: [
       { href: '/household', label: 'Members', searchLabel: 'Household', match: ['/household/dashboard', '/household/permissions'] },
@@ -169,11 +169,11 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'settings',
     label: 'Settings',
-    icon: '⚙️',
+    icon: 'settings',
     href: '/settings',
     tabs: [
       { href: '/settings', label: 'Settings' },
-      { href: '/settings/connections', label: 'Connections', searchLabel: 'Connections & Sync Hub', match: ['/settings/integrations'] },
+      { href: '/settings/connections', label: 'Connections', searchLabel: 'Connections', match: ['/settings/integrations'] },
       { href: '/import', label: 'Import' },
       { href: '/brands', label: 'Brand Logos' },
       { href: '/admin', label: 'Admin', adminOnly: true },
@@ -191,26 +191,26 @@ export const SECTIONS: NavSection[] = [
  * finds them. They are not tabs.
  */
 export const SEARCH_ALIASES: Array<NavItem & { section: string }> = [
-  { href: '/loyalty?tab=programs&type=airlines', label: 'Airline Miles', icon: '✈️', section: 'loyalty' },
-  { href: '/loyalty?tab=programs&type=hotels', label: 'Hotel Programs', icon: '✈️', section: 'loyalty' },
-  { href: '/loyalty?tab=programs&type=bank', label: 'Bank Rewards', icon: '✈️', section: 'loyalty' },
-  { href: '/loyalty?tab=programs&type=directory', label: 'Program Directory', icon: '✈️', section: 'loyalty' },
-  { href: '/cashback', label: 'Shopping Programs (cash-back sites)', icon: '✈️', section: 'loyalty' },
-  { href: '/loyalty?tab=overview#valuation', label: 'Asset Valuation', icon: '✈️', section: 'loyalty' },
-  { href: '/loyalty?tab=overview#expirations', label: 'Points Expirations', icon: '✈️', section: 'loyalty' },
-  { href: '/loyalty?tab=overview#by-member', label: 'Household Points', icon: '✈️', section: 'loyalty' },
-  { href: '/offers/expirations', label: 'Expirations', icon: '💳', section: 'cards' },
-  { href: '/offers/savings', label: 'Savings', icon: '💳', section: 'cards' },
-  { href: '/offers/market', label: 'Offer Market', icon: '💳', section: 'cards' },
-  { href: '/merchants', label: 'Merchants', icon: '💳', section: 'cards' },
+  { href: '/loyalty?tab=programs&type=airlines', label: 'Airline Miles', icon: 'loyalty', section: 'loyalty' },
+  { href: '/loyalty?tab=programs&type=hotels', label: 'Hotel Programs', icon: 'loyalty', section: 'loyalty' },
+  { href: '/loyalty?tab=programs&type=bank', label: 'Bank Rewards', icon: 'loyalty', section: 'loyalty' },
+  { href: '/loyalty?tab=programs&type=directory', label: 'Program Directory', icon: 'loyalty', section: 'loyalty' },
+  { href: '/cashback', label: 'Shopping Programs (cash-back sites)', icon: 'loyalty', section: 'loyalty' },
+  { href: '/loyalty?tab=overview#valuation', label: 'Asset Valuation', icon: 'loyalty', section: 'loyalty' },
+  { href: '/loyalty?tab=overview#expirations', label: 'Points Expirations', icon: 'loyalty', section: 'loyalty' },
+  { href: '/loyalty?tab=overview#by-member', label: 'Household Points', icon: 'loyalty', section: 'loyalty' },
+  { href: '/offers/expirations', label: 'Expirations', icon: 'cards', section: 'cards' },
+  { href: '/offers/savings', label: 'Savings', icon: 'cards', section: 'cards' },
+  { href: '/offers/market', label: 'Offer Market', icon: 'cards', section: 'cards' },
+  { href: '/merchants', label: 'Merchants', icon: 'cards', section: 'cards' },
 ];
 
 /** The phone's bottom bar; "More" opens the full section list. */
 export const BOTTOM_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Home', icon: '🏠' },
-  { href: '#search', label: 'Search', icon: '🔍' },
-  { href: '/action-center', label: 'Actions', icon: '⚡' },
-  { href: '/copilot', label: 'Copilot', icon: '🧭' },
+  { href: '/dashboard', label: 'Home', icon: 'home' },
+  { href: '#search', label: 'Search', icon: 'search' },
+  { href: '/action-center', label: 'Actions', icon: 'actions' },
+  { href: '/copilot', label: 'Copilot', icon: 'copilot' },
 ];
 
 const pathOf = (href: string) => href.split(/[?#]/)[0];
@@ -297,13 +297,13 @@ export const ADMIN_NAV: NavItem[] = allPages(true).filter((p) => !NAV.some((n) =
 
 /** What a household member's own sign-in sees. The household overview is added only when the owner shares it. */
 export const MEMBER_NAV: NavItem[] = [
-  { href: '/my', label: 'My view', icon: '🏠' },
-  { href: '/my/briefings', label: 'Briefings', icon: '🗞️' },
-  { href: '/my/notifications', label: 'Notifications', icon: '🔔' },
-  { href: '/my/mail', label: 'Mail & alerts', icon: '📬' },
-  { href: '/my/settings', label: 'Settings', icon: '⚙️' },
+  { href: '/my', label: 'My view', icon: 'home' },
+  { href: '/my/briefings', label: 'Briefings', icon: 'briefings' },
+  { href: '/my/notifications', label: 'Notifications', icon: 'bell' },
+  { href: '/my/mail', label: 'Mail & alerts', icon: 'mail' },
+  { href: '/my/settings', label: 'Settings', icon: 'settings' },
 ];
-export const MEMBER_HOUSEHOLD_NAV: NavItem = { href: '/my/household', label: 'Household', icon: '👪' };
+export const MEMBER_HOUSEHOLD_NAV: NavItem = { href: '/my/household', label: 'Household', icon: 'household' };
 
 /** The browser tab's title: "Benefits · PointWise". */
 export function pageTitle(pathname: string, search = ''): string {

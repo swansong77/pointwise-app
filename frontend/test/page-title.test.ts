@@ -6,7 +6,7 @@ describe('the browser tab', () => {
   it('is named after the page, its tab or its section', () => {
     expect(pageTitle('/benefits')).toBe('Benefits · PointWise');
     expect(pageTitle('/five24')).toBe('5/24 · PointWise');
-    expect(pageTitle('/settings/integrations')).toBe('Connections & Sync Hub · PointWise');
+    expect(pageTitle('/settings/integrations')).toBe('Connections · PointWise');
     expect(pageTitle('/wallet/some-card')).toBe('Wallet · PointWise');
     expect(pageTitle('/loyalty', 'tab=sync')).not.toBe(pageTitle('/loyalty'));
     expect(pageTitle('/my')).toBe('My view · PointWise');

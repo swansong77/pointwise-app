@@ -17,6 +17,7 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - On a phone, **Wallet**, **Portfolio**, **Spending** and **Loyalty** are readable without scrolling sideways.
 
 ### Added
+- **Add offers from PointWise Companion.** After reading a bank's offers page, tick the offers you want in the panel, or **Select All**, and press Add. It used to say "No approved offers", because they could be approved only in PointWise, under Offers, Automation.
 - **Dark mode.** Choose **Light**, **Dark** or **Match device** in the account menu or in **Settings**, **Appearance**. Each browser remembers its own choice.
 - **Benefits** shows your year: every credit's periods as used, missed, still open or not started, with a line at today.
 - **Loyalty** names the card behind a balance on the row itself, or lists the cards' digits when there are several.
@@ -25,6 +26,7 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - Each page has its own name in the browser tab. A wrong address and a crashed page each show a way back.
 
 ### Changed
+- PointWise presses no buttons at Chase, whose terms forbid scripts, or at Capital One. It lists the offers, and you add them there.
 - The app follows your device's "reduce motion" setting.
 - The days left on a credit count to its last usable day on every page. The card page used to show one day more.
 - Reminder buttons next to an item say only when they remind you.
@@ -40,6 +42,13 @@ What changed for people who use or run PointWise. A server follows the `main` br
 - Security and maintenance updates to the server's packages. One without a license is gone.
 
 ### Fixed
+- An offer counts as added only when the bank's page confirms it, and the panel says why any were not added.
+- Adding an offer for one store can no longer press the button of another whose name begins the same, such as Uber and Uber Eats.
+- An offer you added is no longer shown as redeemed because the next page you read didn't list it.
+- PointWise Companion asks which card an offers page is for when the page doesn't say. Citi's offers used to belong to no card.
+- Chase page buttons such as "Back to top", and Capital One's own banners, are no longer saved as offers. Read the offers page again to clear them.
+- An offers list with more than 300 offers is read to the end.
+- PointWise Companion keeps your choices when another tab finishes loading, and its messages stay in sight.
 - Two co-brand cards that show the same airline or hotel account no longer double its balance. A bank's own points, such as Chase or Citi ThankYou, are still added up card by card. A total that was doubled is corrected the next time you capture the page.
 - Capital One's rewards page can be captured when it shows only "12,345 miles", without a label. When a capture finds nothing, PointWise Companion's debug details show the page's reward lines with every digit hidden.
 - PointWise no longer asks you to OK a balance from an email that is older than the balance read from your card.

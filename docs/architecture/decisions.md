@@ -305,3 +305,14 @@ Format: Context · Options · Decision · Consequences · Status. Evidence and i
   4. A newer reading settles older ones that still wait for an OK.
 - **Consequences.** A balance that was doubled stays until the page is captured again, because a stored total doesn't say how it came about. A real expiry in a program recorded as "never" raises no alarm by itself. The account mentions the date, and the member can enter it.
 - **Status:** accepted (2026-12-29). Rules: [card balances](features/loyalty-platform.md#3-card-balances).
+
+## ADR-038 — Offers are approved in the extension's panel (amends ADR-024, ADR-033)
+
+- **Problem.** The extension read a bank's offers, but they could be approved only under Offers, Automation in PointWise. Nothing in the extension said so, and "Enroll Approved Offers" answered that there were none.
+- **Decision.**
+  1. The panel lists the offers it read with a tick box each. Ticking and pressing Add is the approval, for exactly those offers. Nothing is ticked for the member, except offers approved in PointWise before.
+  2. The extension's token may approve offers of accounts that the browser feeds. It can't approve for BenefitSync accounts.
+  3. Nothing is pressed on a bank whose catalog entry says `scripted: false`, on the server and in the panel.
+  4. An offer counts as added only after a second look at the page.
+- **Consequences.** A stolen extension token could mark offers as approved. It can't press anything at a bank, and approved offers cost nothing.
+- **Status:** accepted (2026-12-29).

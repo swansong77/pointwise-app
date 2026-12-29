@@ -5,6 +5,7 @@ import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { createHmac } from 'crypto';
 import { Handle, OfferSyncService } from './offer-sync.service';
+import { issuerForName } from '../domain/issuer-catalog';
 import { redact } from './redact';
 import { OFFER_REMOTE, RemoteOffers } from './remote';
 
@@ -105,10 +106,11 @@ export class EnrollmentService {
       const handle = opts.handle && opts.handle.ctx.accountId === account.id ? opts.handle : this.sync.connectorFor(account) && this.sync.canSync(account).ok ? { connector: this.sync.connectorFor(account)!, ctx: this.sync.ctxFor(account) } : undefined;
       if (!handle) {
         // extension, email and manual accounts: queue for the member's own browser
-        await this.prisma.offerSnapshotItem.updateMany({ where: { id: { in: live.map((i) => i.id) } }, data: { decision: 'APPROVED', decisionReason: 'Approved: your browser extension adds it when you click Enroll selected, or add it on the issuer\'s page and mark it done.' } });
+        const byHand = issuerForName(account.issuer?.name)?.scripted === false;
+        await this.prisma.offerSnapshotItem.updateMany({ where: { id: { in: live.map((i) => i.id) } }, data: { decision: 'APPROVED', decisionReason: byHand ? `Approved. Add it on ${account.issuer.name}'s site yourself, then read the offers again or choose I Added It.` : 'Approved. Open the bank\'s offers page and add it with PointWise Companion, or add it there yourself and choose I Added It.' } });
         for (const i of live) {
           await this.sync.event(userId, 'DECISION', opts.actor === 'AGENT' ? 'AGENT' : opts.actor, { itemId: i.id, action: 'approved', queued: true, mode: opts.mode });
-          out.push({ itemId: i.id, result: 'QUEUED', message: 'Waiting for your browser.' });
+          out.push({ itemId: i.id, result: 'QUEUED', message: byHand ? `Add them on ${account.issuer.name}'s site yourself.` : 'Waiting for your browser.' });
         }
         continue;
       }

@@ -53,7 +53,15 @@ const TERMS = [
 ];
 const isTerms = (l: string) => TERMS.some((r) => r.test(l));
 /** the bank's own products, not a merchant offer */
-const PRODUCT = /\b(card ?members?|additional card|credit card|charge card|(?:plus|gold|platinum|green|blue|cash|business|rewards|travel)\s+card|checking|savings|loans?|line of credit|pre-?approved|welcome offer|apply (?:now|today)|annual fee|refer a friend|travel more confidently|insurance|mortgage|personal loan)\b/i;
+const PRODUCT = /\b(card ?members?|additional card|credit card|charge card|(?:plus|gold|platinum|green|blue|cash|business|rewards|travel)\s+card|checking|savings|loans?|line of credit|pre-?approved|welcome offer|apply (?:now|today)|annual fee|refer a friend|travel more confidently|insurance|mortgage|personal loan|virtual cards?|refer (?:friends|and earn))\b/i;
+/** a label, never a store */
+const NOT_A_STORE = /^(?:(?:special |bonus |new |limited[- ]time )?(?:bonus|offers?|deals?|rewards?)|cash ?back|statement credit)$/i;
+/** "Etsy8% cash back": the store and its terms in one element, with no space between them */
+const GLUED = /^(.*?[a-z.&!)])(\$\s?\d[\d,]*(?:\.\d{2})?|\d{1,2}(?:\.\d+)?%)(\s*(?:cash ?back|back|off)\b.*)$/i;
+const TAGLINE = /^(?:watch|get|enjoy|save|shop|discover|explore|try|stream|find|book|learn|treat|make|premium|quality|great|fresh)\b/i;
+
+/** Something stored as an offer that is the bank's own banner or a page button. Readings before 2.1.0 kept a few. */
+export const isBankBanner = (merchant: string, title: string): boolean => PRODUCT.test(`${merchant} ${title}`) || NOT_A_STORE.test(merchant.trim()) || isNoise(merchant, pageHintsFor(null));
 const POINTS_ONLY = /\b\d[\d,]*\s*(?:bonus\s+)?(?:points|miles)\b/i;
 
 function cleanMerchant(s: string): string {
@@ -88,7 +96,7 @@ interface Group {
 export function parseOfferPage(text: string, opts: { issuerCode?: string | null; hints?: PageHints; now?: Date; max?: number } = {}): { offers: PageOffer[]; diagnostics: OfferDiagnostics } {
   const hints = opts.hints ?? pageHintsFor(opts.issuerCode);
   const now = opts.now ?? new Date();
-  const max = opts.max ?? 300;
+  const max = opts.max ?? 1000; // Citi lists several hundred
   const lines = pageLines(text);
   // a benefits page ("$25 To Go", "Earned this Year") also has "Receive up to $25 back…" lines: there, only an offer with
   // an expiry counts
@@ -119,7 +127,9 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
     if (firstTerms < 0) merchantAt = cands.length ? cands[cands.length - 1].i : -1;
     else {
       const before = cands.filter((c) => c.i < firstTerms);
-      merchantAt = before.length ? before[before.length - 1].i : (cands.find((c) => c.i > firstTerms)?.i ?? -1);
+      const last = before[before.length - 1];
+      const tagline = hints.taglines && before.length > 1 && last.i === before[before.length - 2].i + 1 && (TAGLINE.test(last.text) || last.text.split(' ').length >= 5);
+      merchantAt = tagline ? before[before.length - 2].i : before.length ? last.i : (cands.find((c) => c.i > firstTerms)?.i ?? -1);
     }
     // lines before the merchant that never got terms or an expiry: banners
     const orphans = cands.filter((c) => c.i < merchantAt && (firstTerms < 0 || c.i < firstTerms));
@@ -133,7 +143,7 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
     const reward = !!parsed && !parsed.issues.includes('reward not found');
     const productish = PRODUCT.test(all);
     const pointsBanner = reward && parsed!.offerType === 'POINTS_BONUS' && parsed!.minSpendCents == null && POINTS_ONLY.test(termsText);
-    if (!merchant || merchant.length < 2) {
+    if (!merchant || merchant.length < 2 || NOT_A_STORE.test(merchant)) {
       if (terms.length) unread.push(...terms.map((t) => maskLine(t).slice(0, 100)));
       return;
     }
@@ -196,7 +206,7 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
     // "Merchant: terms" on one line (and not a terms sentence that merely holds a colon)
     if (!isTerms(l.split(/:|\s[-–—]\s/)[0])) {
       const one = parseOfferLine(l);
-      if (one && one.merchantText && !one.issues.some((x) => x !== 'no expiry date') && !PRODUCT.test(l)) {
+      if (one && one.merchantText && !NOT_A_STORE.test(cleanMerchant(one.merchantText)) && !one.issues.some((x) => x !== 'no expiry date') && !PRODUCT.test(l)) {
         flush();
         blocks++;
         emit({ ...one, merchantText: cleanMerchant(one.merchantText), raw: maskLine(one.raw), enrolled: sectionKind(section, hints) === 'added', section, maxRedemptions: null, maxTotalCents: null, termsShown: true, terms: maskLine(one.raw).slice(0, 600) });
@@ -206,7 +216,9 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
     if (isTerms(l)) {
       if (cur && cur.entries.some((e) => e.kind === 'terms') && cur.entries.some((e) => e.kind === 'cand')) flush();
       cur ??= fresh();
-      cur.entries.push({ kind: 'terms', text: l });
+      const glued = cur.entries.some((e) => e.kind === 'cand') ? null : GLUED.exec(l);
+      if (glued && !isTerms(glued[1])) cur.entries.push({ kind: 'cand', text: glued[1] }, { kind: 'terms', text: `${glued[2]}${glued[3]}` });
+      else cur.entries.push({ kind: 'terms', text: l });
       continue;
     }
     if (l.length > 120) continue; // a paragraph of fine print

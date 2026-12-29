@@ -4,17 +4,18 @@
  */
 import {
   activeServer,
+  addOffers,
   askAccess,
   bankOrigins,
   chromeApi,
   currentTab,
+  currentTabById,
   fetchCompanionAdvice,
   getJson,
   loadSaved,
   logActivity,
   loyaltyCaptureOrigins,
   postJson,
-  pressAdd,
   readBankPage,
   readLoyaltyExtraction,
   readLoyaltyPage,
@@ -25,7 +26,7 @@ import {
   type Tab,
 } from './actions.js';
 import { autoFill, fillLoginForm } from './autologin.js';
-import { checkPage, esc, tokenLooksValid, trimText, type AddRequest, type IssuerInfo } from './cards-capture.js';
+import { checkPage, esc, tokenLooksValid, trimText, type AddRequest, type AddResult, type IssuerInfo } from './cards-capture.js';
 import { buildOverlaySpec, formatCents, injectCheckoutOverlayScript } from './checkout-advisor.js';
 import { cleanServers } from './common/servers.js';
 import {
@@ -42,7 +43,7 @@ import { ISSUERS } from './issuers.generated.js';
 import { analyzeRewardsExtraction, maskedRewardLines, checkCapture } from './loyalty-capture.js';
 import { MERCHANTS } from './merchants.generated.js';
 import { PROGRAMS } from './programs.generated.js';
-import { ago, detectSiteContext } from './view-model.js';
+import { addSummary, ago, counted, detectSiteContext, forCard, groupOffers, isRecommended, offersRead, offerTerms, type OpenOffer } from './view-model.js';
 
 type View = 'site' | 'cards' | 'loyalty' | 'activity' | 'settings';
 
@@ -60,6 +61,14 @@ let tab: Tab | undefined;
 let view: View = 'site';
 let cardFilter = '';
 let loyaltyFilter = '';
+/** ticked offers, kept when the panel redraws */
+const ticked = new Set<string>();
+/** offers are being added right now: the panel must not redraw or start a second run */
+let adding = false;
+/** the member pressed Stop */
+let stopping = false;
+/** offers per round: each round is approved, added, checked and recorded before the next, so a long run loses nothing */
+const ROUND = 50;
 
 function setView(next: View) {
   view = next;
@@ -169,7 +178,7 @@ async function renderSiteView() {
   if (ctx.kind === 'issuer') {
     const mine = cardsOf(savedState.cardsHousehold, member, ctx.issuer.code);
     const chosenKey = `${member?.id ?? '-'}:${ctx.issuer.code}`;
-    const chosenCardId = savedState.cardFor[chosenKey] ?? mine[0]?.walletCardId ?? '';
+    const chosenCardId = savedState.cardFor[chosenKey] ?? (mine.length === 1 ? mine[0].walletCardId : '');
     const linkedProg = ctx.program;
     const progAcct = linkedProg ? savedState.loyaltyHousehold?.accounts.find((a) => a.memberId === member?.id && a.programCode === linkedProg.code) : undefined;
     const loyaltyCard = linkedProg
@@ -191,13 +200,13 @@ async function renderSiteView() {
     const issuerCard = `
       <div class="card">
         <div class="title">${esc(ctx.issuer.name)} <span class="badge">${esc(ctx.issuer.category)}</span></div>
-        ${mine.length ? `<label class="small muted">Active card<select id="bank-card">${mine.map((c) => `<option value="${esc(c.walletCardId)}"${c.walletCardId === chosenCardId ? ' selected' : ''}>${esc(c.name)}${c.lastFour ? ` …${esc(c.lastFour)}` : ''}</option>`).join('')}</select></label>` : `<p class="muted">No cards loaded for ${esc(ctx.issuer.name)}.</p>`}
+        ${mine.length ? `<label class="small muted">Card on this page<select id="bank-card">${chosenCardId ? '' : '<option value="">Choose the card</option>'}${mine.map((c) => `<option value="${esc(c.walletCardId)}"${c.walletCardId === chosenCardId ? ' selected' : ''}>${esc(c.name)}${c.lastFour ? ` …${esc(c.lastFour)}` : ''}</option>`).join('')}</select></label>` : `<p class="muted">No cards loaded for ${esc(ctx.issuer.name)}.</p>`}
         <p class="small muted" style="margin-top:6px;">${esc(ctx.issuer.termsNote)}</p>
         <div style="display:grid;gap:8px;margin-top:10px;">
           <button id="read-offers" type="button" class="${ctx.preferLoyalty ? 'secondary' : 'primary'}">Read Offers on This Page</button>
-          <button id="enroll-offers" type="button" class="secondary">Enroll Approved Offers</button>
           <button id="read-credits" type="button" class="secondary">Read Benefit Credits</button>
         </div>
+        <div id="offer-list" class="stack"></div>
       </div>`;
     root.innerHTML = ctx.preferLoyalty ? `${loyaltyCard}${issuerCard}` : `${issuerCard}${loyaltyCard}`;
     root.querySelector('#cap-loyalty')?.addEventListener('click', () => { if (linkedProg) void runLoyaltyCapture(linkedProg.code, progAcct?.accountId); });
@@ -221,10 +230,11 @@ async function renderSiteView() {
       if (!savedState) return;
       savedState.cardFor[chosenKey] = val;
       void chromeApi().storage.local.set({ cardFor: savedState.cardFor });
+      void render();
     });
     root.querySelector('#read-offers')?.addEventListener('click', () => void runReadBank(ctx.issuer, 'offers'));
-    root.querySelector('#read-credits')?.addEventListener('click', () => void runReadBank(ctx.issuer, 'credits', chosenCardId));
-    root.querySelector('#enroll-offers')?.addEventListener('click', () => void runEnrollOffers(ctx.issuer));
+    root.querySelector('#read-credits')?.addEventListener('click', () => void runReadBank(ctx.issuer, 'credits', chosenCardId || undefined));
+    void showOffers(ctx.issuer);
     return;
   }
 
@@ -280,43 +290,147 @@ async function runReadBank(issuer: IssuerInfo, kind: 'offers' | 'credits', walle
   const path = kind === 'credits' ? 'card-extension/benefits/snapshot' : 'offer-automation/extension/snapshot';
   const payload = kind === 'credits'
     ? { householdMemberId: member?.id, issuerCode: issuer.code, walletCardId, text, capturedAt: new Date().toISOString(), preview: false, ...(read.path ? { pagePath: read.path } : {}) }
-    : { issuer: issuer.name, householdMemberId: member?.id, text, capturedAt: new Date().toISOString(), ...(read.path ? { pagePath: read.path } : {}) };
-  const res = await postJson<{ accepted?: boolean; accountId?: string | null; reason?: string; found?: number; updated?: number }>(server, savedState.token, path, payload);
+    : { issuer: issuer.name, householdMemberId: member?.id, text, capturedAt: new Date().toISOString(), ...(chosenCard(issuer)?.lastFour ? { chosenLastFour: chosenCard(issuer)!.lastFour!.slice(-5) } : {}), ...(read.path ? { pagePath: read.path } : {}) };
+  const res = await postJson<{ accepted?: boolean; accountId?: string | null; reason?: string; found?: number; enrolled?: number; cardMatched?: boolean; cardLastFour?: string | null; updated?: number }>(server, savedState.token, path, payload);
   if (res.ok && kind === 'offers' && res.body.accountId) {
     const key = `${member?.id ?? '-'}:${issuer.code}`;
     savedState.offerAccountFor[key] = res.body.accountId;
     void chromeApi().storage.local.set({ offerAccountFor: savedState.offerAccountFor });
   }
-  const msg = res.ok ? (kind === 'offers' ? `${res.body.found ?? 0} offers captured.` : `${res.body.updated ?? 0} credits updated.`) : res.message;
+  const msg = res.ok ? (kind === 'offers' ? offersRead(res.body, cardsOf(savedState.cardsHousehold, member, issuer.code).length) : `${res.body.updated ?? 0} credits updated.`) : res.message;
   await logActivity({ memberId: member?.id ?? null, subjectCode: issuer.code, subjectName: issuer.name, kind, outcome: res.ok ? 'SAVED' : 'FAILED', message: msg });
   say(msg, res.ok ? 'ok' : 'error');
+  if (!res.ok || kind !== 'offers') return;
+  // the page named the card: show that one as chosen, with its offers
+  const seen = res.body.cardMatched && res.body.cardLastFour ? cardsOf(savedState.cardsHousehold, member, issuer.code).filter((c) => c.lastFour?.slice(-4) === res.body.cardLastFour!.slice(-4)) : [];
+  if (seen.length === 1) {
+    savedState.cardFor[`${member?.id ?? '-'}:${issuer.code}`] = seen[0].walletCardId;
+    void chromeApi().storage.local.set({ cardFor: savedState.cardFor });
+  }
+  await renderSiteView();
 }
 
-async function runEnrollOffers(issuer: IssuerInfo) {
-  if (!tab?.id || !tab.url || !savedState || !server) return;
-  const key = `${member?.id ?? '-'}:${issuer.code}`;
-  const cachedAccountId = savedState.offerAccountFor[key];
+/** The card the member chose for this bank, or their only one there. */
+const chosenCard = (issuer: IssuerInfo) => {
+  const mine = cardsOf(savedState?.cardsHousehold ?? null, member, issuer.code);
+  const id = savedState?.cardFor[`${member?.id ?? '-'}:${issuer.code}`];
+  return mine.find((c) => c.walletCardId === id) ?? (mine.length === 1 ? mine[0] : undefined);
+};
+
+const offerQuery = (issuer: IssuerInfo) => {
   const qs = new URLSearchParams({ issuer: issuer.name });
-  if (cachedAccountId) qs.set('accountId', cachedAccountId);
   if (member?.id) qs.set('householdMemberId', member.id);
-  const approved = await getJson<{ accountId?: string | null; toAdd?: AddRequest[]; requests?: AddRequest[] }>(server, savedState.token, `offer-automation/extension/queue?${qs.toString()}`);
-  if (!approved.ok) return say(approved.message, 'error');
-  const resolvedAccountId = approved.body.accountId ?? cachedAccountId ?? undefined;
-  if (resolvedAccountId) {
-    savedState.offerAccountFor[key] = resolvedAccountId;
-    void chromeApi().storage.local.set({ offerAccountFor: savedState.offerAccountFor });
+  const cached = savedState?.offerAccountFor[`${member?.id ?? '-'}:${issuer.code}`];
+  if (cached) qs.set('accountId', cached);
+  return qs.toString();
+};
+
+/** The captured offers with a tick box each. Ticking and pressing Add is the member's approval; nothing is ticked for them except what they approved in PointWise. */
+async function showOffers(issuer: IssuerInfo) {
+  const box = document.getElementById('offer-list');
+  if (!box || !savedState || !server || adding) return;
+  const r = await getJson<{ accountId: string | null; offers: OpenOffer[]; pressable: boolean }>(server, savedState.token, `offer-automation/extension/offers?${offerQuery(issuer)}`);
+  if (!box.isConnected) return;
+  if (!r.ok) {
+    box.innerHTML = r.status === 404 ? '' : `<p class="small muted">${esc(r.message)}</p>`;
+    return;
   }
-  const reqs = approved.body.toAdd ?? approved.body.requests ?? [];
-  if (!reqs.length) return say('No approved offers waiting to enroll for this bank.', 'info');
-  const results = await pressAdd(tab.id, reqs);
-  await postJson(server, savedState.token, 'offer-automation/extension/enroll-results', {
-    ...(resolvedAccountId ? { accountId: resolvedAccountId } : { issuer: issuer.name, ...(member?.id ? { householdMemberId: member.id } : {}) }),
-    results,
+  const { accountId, pressable } = r.body;
+  // the bank's page shows one card's offers at a time
+  const digits = chosenCard(issuer)?.lastFour ?? null;
+  const offers = forCard(r.body.offers, digits);
+  const others = r.body.offers.length - offers.length;
+  if (!accountId || !offers.length) {
+    box.innerHTML = '<p class="small muted">No offers waiting. Open the bank\'s offers page and press Read Offers on This Page.</p>' + (others ? `<p class="small muted">${others} on your other cards here. Choose the card above to see them.</p>` : '');
+    return;
+  }
+  const { main, rest } = groupOffers(offers);
+  const row = (o: OpenOffer) => `<li><label class="check">${pressable ? `<input type="checkbox" value="${esc(o.id)}"${o.decision === 'APPROVED' || ticked.has(o.id) ? ' checked' : ''} />` : ''}<span class="main"><span class="name">${esc(o.merchant)}</span><span class="small muted">${esc(offerTerms(o))}${o.endsAt ? ` · ends ${esc(o.endsAt.slice(5, 10).replace('-', '/'))}` : ''}${o.cardLastFour ? ` · …${esc(o.cardLastFour)}` : ''}</span>${o.decision === 'FAILED' && o.reason ? `<span class="small">Last try: ${esc(o.reason)}</span>` : ''}</span></label>${isRecommended(o) ? '<span class="badge synced">Recommended</span>' : ''}</li>`;
+  box.innerHTML = `
+    <div class="section-title"><span>Offers to add (${offers.length})</span></div>
+    ${pressable ? `<div class="row-actions"><button id="pick-all" type="button" class="secondary">Select All (${offers.length})</button>${offers.some(isRecommended) ? `<button id="pick-rec" type="button" class="secondary">Select Recommended (${offers.filter(isRecommended).length})</button>` : ''}<button id="pick-none" type="button" class="secondary">Clear</button></div>` : ''}
+    ${main.length ? `<ul class="list">${main.map(row).join('')}</ul>` : ''}
+    ${rest.length ? `<details${main.length ? '' : ' open'}><summary>Worth less to you (${rest.length})</summary><ul class="list">${rest.map(row).join('')}</ul></details>` : ''}
+    ${others ? `<p class="small muted">${others} more on your other cards here. Choose the card above to see them.</p>` : ''}
+    ${pressable
+      ? '<div class="sticky"><button id="add-offers" type="button" class="primary"></button><p id="add-note" class="small muted"></p></div>'
+      : `<p class="small">PointWise presses no buttons on ${esc(issuer.name)}'s site. Add the ones you want there yourself, then press Read Offers on This Page again: PointWise marks the ones you added.</p>`}`;
+  if (!pressable) return;
+  const boxes = () => Array.from(box.querySelectorAll<HTMLInputElement>('input[type=checkbox]'));
+  const add = box.querySelector<HTMLButtonElement>('#add-offers')!;
+  const count = () => {
+    ticked.clear();
+    boxes().filter((b) => b.checked).forEach((b) => ticked.add(b.value));
+    const n = ticked.size;
+    add.disabled = !n;
+    add.textContent = n ? `Add ${n} ${n === 1 ? 'Offer' : 'Offers'} to Card` : 'Tick the Offers to Add';
+    box.querySelector('#add-note')!.textContent = `Presses the bank's own Add button for each offer you ticked, on the page you have open.${n > 20 ? ` Takes about ${counted(Math.ceil((n * 1.4) / 60), 'minute')}; you can stop at any time.` : ''}`;
+  };
+  box.onchange = count;
+  const pick = (id: string, want: (o: OpenOffer) => boolean) =>
+    box.querySelector(id)?.addEventListener('click', () => {
+      const ids = new Set(offers.filter(want).map((o) => o.id));
+      boxes().forEach((b) => { b.checked = ids.has(b.value); });
+      count();
+    });
+  pick('#pick-all', () => true);
+  pick('#pick-rec', isRecommended);
+  pick('#pick-none', () => false);
+  add.addEventListener('click', () => {
+    if (adding) {
+      stopping = true;
+      add.disabled = true;
+      add.textContent = 'Stopping…';
+      return;
+    }
+    adding = true;
+    stopping = false;
+    add.textContent = 'Stop';
+    box.querySelectorAll<HTMLButtonElement>('.row-actions button').forEach((b) => { b.disabled = true; });
+    boxes().forEach((b) => { b.disabled = true; });
+    void addTicked(issuer, accountId, [...ticked])
+      .catch(() => say('Something went wrong while adding. Read the offers again to see what was added.', 'error'))
+      .finally(() => {
+        adding = false;
+        void renderSiteView();
+      });
   });
-  const enrolled = results.filter((r) => r.outcome === 'SUCCESS').length;
-  const msg = `Enrolled ${enrolled} of ${reqs.length} approved offers.`;
-  await logActivity({ memberId: member?.id ?? null, subjectCode: issuer.code, subjectName: issuer.name, kind: 'offers', outcome: 'ENROLLED', message: msg });
-  say(msg, 'ok');
+  count();
+}
+
+async function addTicked(issuer: IssuerInfo, accountId: string, itemIds: string[]) {
+  if (!savedState || !server || !itemIds.length) return;
+  say('Starting…');
+  // asked first: the browser only shows its question right after the click
+  if ((await askAccess([...serverOrigins(savedState.servers), ...bankOrigins(issuer.domains)])) !== true) return say('Allow site access to add offers on this bank page.', 'info');
+  const page = await currentTab();
+  if (!page?.id) return;
+  const chk = checkPage(page.url, [issuer]);
+  if (!chk.ok) return say(chk.reason, 'error');
+  const total = itemIds.length;
+  const results: AddResult[] = [];
+  let trouble = '';
+  for (let at = 0; at < total && !stopping && !trouble; at += ROUND) {
+    const approved = await postJson<{ toAdd: AddRequest[] }>(server, savedState.token, 'offer-automation/extension/approve', { accountId, itemIds: itemIds.slice(at, at + ROUND) });
+    if (!approved.ok) {
+      trouble = approved.message;
+      break;
+    }
+    const tell = (done: number) => { if (at + done < total) say(`Adding ${at + done + 1} of ${total}… Leave the bank page open.`); };
+    tell(0);
+    const round = await addOffers(page.id, approved.body.toAdd, (url) => checkPage(url, [issuer]).ok, tell, () => stopping);
+    results.push(...round);
+    if (!round.length) continue;
+    const sent = await postJson(server, savedState.token, 'offer-automation/extension/enroll-results', { accountId, results: round });
+    if (!sent.ok) trouble = `PointWise could not record it: ${sent.message}`;
+    else if (!checkPage((await currentTabById(page.id))?.url, [issuer]).ok) trouble = 'The bank page was left, so the rest was not tried.';
+  }
+  if (!results.length) return say(trouble || (stopping ? 'Stopped. Nothing was added.' : 'These offers are already on your card.'), trouble ? 'error' : 'info');
+  const failed = results.some((r) => r.outcome === 'FAILURE');
+  const msg = [stopping ? `Stopped after ${results.length} of ${total}.` : '', addSummary(results), trouble].filter(Boolean).join(' ');
+  await logActivity({ memberId: member?.id ?? null, subjectCode: issuer.code, subjectName: issuer.name, kind: 'offers', outcome: failed || trouble || stopping ? 'PARTIAL' : 'ENROLLED', message: msg });
+  if (!stopping && !trouble) ticked.clear(); // after Stop, what was not tried stays ticked for the next go
+  say(msg, failed || trouble ? 'error' : 'ok');
 }
 
 async function runLoyaltyCapture(code: string, accountId?: string, confirmOverride = false) {
@@ -471,10 +585,11 @@ $('member').addEventListener('change', (e) => {
   void render();
 });
 chromeApi().tabs.onActivated.addListener(() => {
-  if (view === 'site') void renderSiteView();
+  if (view === 'site' && !adding) void renderSiteView();
 });
-chromeApi().tabs.onUpdated.addListener((_id, info) => {
-  if (info.status === 'complete' && view === 'site') void renderSiteView();
+chromeApi().tabs.onUpdated.addListener((id, info) => {
+  // only the tab in front: any other tab that finished loading used to redraw the panel
+  if (id === tab?.id && info.status === 'complete' && view === 'site' && !adding) void renderSiteView();
 });
 
 void (async () => {

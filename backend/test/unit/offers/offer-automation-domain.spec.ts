@@ -43,6 +43,19 @@ describe('offer snapshot diff', () => {
     expect(r.unchanged).toHaveLength(1);
   });
 
+  it('a page the member had open never says an added offer was used, and can say it was not added after all', () => {
+    const mk = (id: string, status: string, enrolled: boolean) => ({ id, status, contentHash: 'h', externalId: id, cardKey: 'c', merchantText: id, title: id, offerType: 'STATEMENT_CREDIT', valueCents: 1, percent: null, points: null, minSpendCents: null, endsAt: null, enrolled }) as never as import('../../../src/domain/offer-snapshot-diff').StoredItem;
+    const now = new Date('2026-12-29T12:00:00Z');
+    const stored = [mk('gone', 'ENROLLED', true), mk('pressed', 'ENROLLED', true), mk('really', 'ENROLLED', true), mk('wrongly-used', 'REDEEMED', false)];
+    const page = [mk('pressed', '', false), mk('really', '', true), mk('wrongly-used', '', true)];
+    const r = diffInventory(stored, page, now, { page: true });
+    expect([r.redeemed, r.removed, r.notAdded, r.reappeared].map((x) => x.map((i) => i.id))).toEqual([[], [], ['pressed'], ['wrongly-used']]);
+    // a page that marks nothing as added says nothing about it
+    expect(diffInventory(stored, [mk('pressed', '', false)], now, { page: true }).notAdded).toEqual([]);
+    // a full inventory from a connector still means "used"
+    expect(diffInventory(stored, page, now).redeemed.map((i) => i.id)).toEqual(['gone']);
+  });
+
   it('classifies what disappeared: expired, redeemed, removed', () => {
     const items = [
       stored({ id: '1', externalId: 'e', endsAt: day(-1) }),

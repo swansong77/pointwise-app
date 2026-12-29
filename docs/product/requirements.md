@@ -49,7 +49,7 @@ Help everyone use the right card every time: one place to track the cards you ho
 | W-ALERT | Offer keyword alerts | P2 | Launch |
 | W-PROF | Household profiles | P2 | Launch |
 | W-ADMIN | Admin portal (catalog CRUD, users, analytics) | P0 | MVP (basic) |
-| W-EXT | Browser extension: best card on merchant sites | P3 | Scale |
+| W-EXT | Browser extension: best card on merchant sites; read balances, credits and offers; add the offers a member ticks, on banks whose terms allow it | P3 | preview |
 | W-AI | Natural-language "ask my wallet" | P3 | Scale |
 | **Portfolio revision (2026-11-22)** | | | |
 | W-PORT | Card portfolio: active / AU / closed, value per card / holder / household (fees, benefit value, net, effective, return on spend, break-even) | P0 | delivered |

@@ -367,7 +367,7 @@ function ImportStatement() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {preview.rows.map((r, i) => (
-                  <tr key={i} className={r.duplicate ? 'text-slate-400' : ''}>
+                  <tr key={i} className={r.duplicate ? 'text-slate-500' : ''}>
                     <td className="whitespace-nowrap px-2 py-1.5">{shortDate(r.occurredAt)}</td>
                     <td className="px-2 py-1.5">
                       {r.description}

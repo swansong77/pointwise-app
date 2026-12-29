@@ -223,6 +223,21 @@ export function progressLine(t: SyncDashboard['totals'], total: number): string 
 /** Offers that can be acted on from the inbox. */
 export const actionable = (i: Pick<InboxItem, 'status' | 'decision'>): boolean => i.status === 'AVAILABLE' && i.decision !== 'IGNORED';
 
+/** What happened after Add Selected, and what is left to do for offers that wait for the member's own browser. */
+export function approveSummary(rows: Array<{ result: string; message?: string }>): string {
+  const waiting = rows.filter((r) => r.result === 'QUEUED');
+  const browser = waiting.filter((r) => r.message === 'Waiting for your browser.').length;
+  const added = rows.filter((r) => r.result === 'SUCCESS' || r.result === 'ALREADY_ADDED').length;
+  const failed = rows.filter((r) => !['QUEUED', 'SUCCESS', 'ALREADY_ADDED'].includes(r.result));
+  const more = [...new Set(waiting.map((r) => r.message).filter((m) => m && m !== 'Waiting for your browser.'))];
+  return [
+    added ? `${counted(added, 'offer')} added.` : '',
+    browser ? `${counted(browser, 'offer')} approved, not on your card yet. Open the bank's offers page and add them with PointWise Companion.` : '',
+    ...more.map((m) => `${counted(waiting.filter((r) => r.message === m).length, 'offer')} approved. ${m}`),
+    failed.length ? `${counted(failed.length, 'offer')} not added: ${failed[0].message ?? 'the bank did not accept it'}` : '',
+  ].filter(Boolean).join(' ');
+}
+
 /** Percent into dollars text for a rule's minimum value, which is stored in cents. */
 export const centsText = (cents: string): string => (/^\d+$/.test(cents) ? `$${(Number(cents) / 100).toFixed(2)}` : cents);
 

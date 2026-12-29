@@ -172,6 +172,6 @@ All Cards endpoints need a bearer token with the `cards:ingest` scope; nothing e
 ## Limits
 - **Unverified heuristics:** statement links, credit lines and offer buttons are found by text. Only the American Express credits and offers pages have been checked against a real capture. The other banks may lay their pages out differently.
 - **Checklist and statements:** a statement imported later limits a credit to what is left in its period, so a checklist amount and the same statement credit never add up past the credit's value. They can still add up twice below it. If you import a card's statements, let the statement record its credits.
-- **Add buttons:** **Enroll selected** looks for Add buttons in the page's main document, not inside shadow roots or frames.
+- **Add buttons:** the store's name must stand on a line of its own next to the button, and the offer must be visible on the page.
 - **Files that can't be fetched again:** a statement built in the page (a `blob:` download), one that can be downloaded only once, or one served from another site cannot be fetched again from the tab. The panel then asks you to drop the downloaded file.
 - **Bank terms:** your bank's terms may restrict automated tools. The panel shows each bank's note before first use.

@@ -28,8 +28,8 @@
 | Expiry reminders | Available | in the app. Email and push need setup on the server |
 | Matching credits to statements | Available | shows what matched, what didn't, and why |
 | Offer tracking and alerts | Available | |
-| Reading offers with the browser extension | Preview | issuer pages change without notice |
-| Adding an offer to your card for you | Preview | only after you approve that offer |
+| Reading offers with the browser extension | Preview | the whole page, not only what is on the screen. Issuer pages change without notice |
+| Adding an offer to your card for you | Preview | only the offers you tick, or all of them, with the bank's own button. Not at Chase or Capital One, where you press it yourself |
 | Plan a purchase | Available | compares card, offer and cash-back site |
 | Cash-back site rates | Preview | 19 sites known. Rates can be stale, and say how old they are |
 

@@ -71,7 +71,7 @@ test.describe('Offer automation', () => {
     await page.getByRole('button', { name: 'Offer Inbox' }).click();
     await page.getByLabel(/Select Hilton/).check();
     await page.getByTestId('add-selected').click();
-    await expect(page.getByTestId('approve-result')).toContainText('SUCCESS');
+    await expect(page.getByTestId('approve-result')).toContainText('1 offer added.');
     await page.getByTestId('inbox-tab-enrolled').click();
     await expect(page.getByTestId('inbox-item')).toHaveCount(1);
     await expect(page.getByTestId('inbox-item').first()).toContainText('Hilton');

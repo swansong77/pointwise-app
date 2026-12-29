@@ -191,7 +191,12 @@ export class OfferSyncService {
     const out = { added: 0, updated: 0, removed: 0, expired: 0, enrolled: 0, errors: 0, redeemed: 0, unchanged: 0, warnings: [] as string[], idempotent: false, newHighValue: 0, autoEnrolled: 0 };
     const hash = inventoryHash(inv.items);
     const last = await this.prisma.offerSnapshot.findFirst({ where: { accountId: account.id }, orderBy: { takenAt: 'desc' } });
-    if (!opts.partial && last && last.hash === hash) {
+    // the extension and a paste show what the member had open, which may be one tab of the bank's list
+    const page = opts.source === 'EXTENSION' || opts.source === 'USER_ENTERED';
+    const open = inv.items.filter((i) => !i.enrolled).map((i) => i.externalId);
+    // the same page as last time can still disagree with what was recorded since: an offer pressed but not added
+    const disagrees = page && !!last && last.hash === hash && inv.items.some((i) => i.enrolled) && (await this.prisma.offerSnapshotItem.count({ where: { accountId: account.id, ...(opts.cardScope !== undefined ? { cardKey: opts.cardScope } : {}), status: 'ENROLLED', externalId: { in: open } } })) > 0;
+    if (!opts.partial && last && last.hash === hash && !disagrees) {
       out.idempotent = true;
       out.unchanged = inv.items.length;
       await this.prisma.offerSnapshotItem.updateMany({ where: { accountId: account.id, ...(opts.cardScope !== undefined ? { cardKey: opts.cardScope } : {}), status: { in: ['AVAILABLE', 'ENROLLED'] } }, data: { lastSeenAt: now } });
@@ -213,7 +218,7 @@ export class OfferSyncService {
     }
     const rows = await this.prisma.offerSnapshotItem.findMany({ where: { accountId: account.id, ...(opts.cardScope !== undefined ? { cardKey: opts.cardScope } : {}) } });
     const stored: StoredItem[] = rows.map((r) => this.toStored(r));
-    const diff = diffInventory(stored, inv.items, now, { partial: opts.partial, cardScope: opts.cardScope });
+    const diff = diffInventory(stored, inv.items, now, { partial: opts.partial, cardScope: opts.cardScope, page });
     out.warnings.push(...diff.warnings);
     const byId = new Map(rows.map((r) => [r.id, r]));
     const merchants = await this.merchants();
@@ -264,6 +269,13 @@ export class OfferSyncService {
       await this.event(userId, 'ACTIVATED', opts.actor, { itemId: s.id, via: 'seen as enrolled on the issuer\'s site', accountId: account.id });
       out.enrolled++;
     }
+    for (const s of diff.notAdded) {
+      await this.prisma.offerSnapshotItem.update({ where: { id: s.id }, data: { status: 'AVAILABLE', enrolledAt: null, autoEnrolled: false, decision: 'FAILED', decisionReason: "The bank's page still shows it as not added.", lastSeenAt: now } });
+      const uo = byId.get(s.id)?.userOfferId;
+      if (uo) await this.prisma.userOffer.updateMany({ where: { id: uo }, data: { activationStatus: 'PENDING', activatedAt: null, activationVerifiedBy: null } });
+      await this.event(userId, 'UPDATED', opts.actor, { itemId: s.id, accountId: account.id, note: "the bank's page still shows it as not added" });
+      out.updated++;
+    }
     for (const s of diff.removed) {
       await this.prisma.offerSnapshotItem.update({ where: { id: s.id }, data: { status: 'REMOVED', removedAt: now } });
       await this.event(userId, 'REMOVED', opts.actor, { itemId: s.id, accountId: account.id, merchant: s.merchantText });
@@ -299,7 +311,7 @@ export class OfferSyncService {
         out.autoEnrolled = r.filter((x) => x.result === 'SUCCESS' || x.result === 'ALREADY_ADDED').length;
         out.errors += r.filter((x) => x.result !== 'SUCCESS' && x.result !== 'ALREADY_ADDED').length;
       } else {
-        await this.prisma.offerSnapshotItem.updateMany({ where: { id: { in: toEnroll } }, data: { decision: 'APPROVED', decisionReason: 'Queued: your browser extension adds it when you click Enroll selected.' } });
+        await this.prisma.offerSnapshotItem.updateMany({ where: { id: { in: toEnroll } }, data: { decision: 'APPROVED', decisionReason: 'Chosen by your rules. Open the bank\'s offers page and add it with PointWise Companion.' } });
       }
     }
     await this.notifyChanges(userId, account, { highValue, newCount: out.added, autoEnrolled: out.autoEnrolled, now });

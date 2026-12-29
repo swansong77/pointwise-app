@@ -51,6 +51,7 @@ export interface ChromeApi {
     getURL(p: string): string;
   };
   tabs: {
+    get(id: number): Promise<Tab>;
     query(q: { active: boolean; currentWindow?: boolean; lastFocusedWindow?: boolean }): Promise<Tab[]>;
     create(o: { url: string; active?: boolean }): Promise<Tab>;
     update(id: number, o: { url: string }): Promise<Tab>;
@@ -176,6 +177,9 @@ export async function currentTab(): Promise<Tab | undefined> {
   const [tab] = await chromeApi().tabs.query({ active: true, lastFocusedWindow: true });
   return tab;
 }
+
+/** A tab as it is now; undefined when it was closed. */
+export const currentTabById = (id: number): Promise<Tab | undefined> => chromeApi().tabs.get(id).catch(() => undefined);
 
 /** Cross-browser helper: Chrome/Edge sidePanel, Firefox browser.sidebarAction, or Safari tab fallback. */
 export async function openCompanionPanel(): Promise<boolean> {
@@ -303,13 +307,63 @@ export async function pressAdd(tabId: number, requests: AddRequest[]): Promise<A
   if (!lists.length) return [];
   const rank = (r: AddResult) => (r.outcome === 'SUCCESS' ? 3 : r.outcome === 'ALREADY_ADDED' ? 2 : r.message && !r.message.includes('not found') ? 1 : 0);
   return requests.map((req, idx) => {
-    let best: AddResult = { externalId: req.externalId, cardKey: req.cardKey, outcome: 'FAILURE', message: 'The offer was not found on this page.' };
+    let best: AddResult = { externalId: req.externalId, cardKey: req.cardKey, outcome: 'FAILURE', message: 'The offer was not found on this page. Open the full offers list, or scroll until it shows, and try again.' };
     for (const list of lists) {
       const cand = list[idx];
       if (cand && rank(cand) > rank(best)) best = cand;
     }
     return best;
   });
+}
+
+/**
+ * Presses the Add buttons one after the other, then looks again: an offer counts as added only when its Add button is gone
+ * or says so. A slow page gets a second look. After Stop, only the offers already tried are returned. Stops, and says so for the rest, when the tab left the bank's page.
+ */
+export async function addOffers(tabId: number, requests: AddRequest[], onBank: (url: string | undefined) => boolean, progress: (done: number) => void, stopped: () => boolean = () => false, waitMs = 1200): Promise<AddResult[]> {
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const here = async () => {
+    try {
+      return onBank((await chromeApi().tabs.get(tabId)).url);
+    } catch {
+      return false; // the tab was closed
+    }
+  };
+  const fail = (r: AddRequest, message: string): AddResult => ({ externalId: r.externalId, cardKey: r.cardKey, outcome: 'FAILURE', message });
+  const LEFT = 'The bank page was closed or left before this one.';
+  const out: AddResult[] = [];
+  let left = false;
+  for (const r of requests) {
+    if (stopped()) break;
+    left ||= !(await here());
+    if (left) {
+      out.push(fail(r, LEFT));
+      continue;
+    }
+    const res = await pressAdd(tabId, [r]).then((x) => x[0], () => undefined);
+    out.push(res ?? fail(r, 'The page could not be read. Reload it and try again.'));
+    progress(out.length);
+    if (res?.outcome === 'SUCCESS') await wait(waitMs);
+  }
+  let open = requests.slice(0, out.length).map((r, i) => ({ ...r, byTerms: out[i].byTerms })).filter((_, i) => out[i].outcome === 'SUCCESS');
+  const key = (x: { externalId: string; cardKey: string }) => `${x.cardKey}|${x.externalId}`;
+  let refused = new Map<string, AddResult>();
+  for (const ms of [waitMs, waitMs * 3]) {
+    if (!open.length) break;
+    await wait(ms);
+    if (!(await here())) {
+      refused = new Map(open.map((r) => [key(r), fail(r, 'The bank page was left before PointWise could check this one. Read the offers again.')]));
+      break;
+    }
+    const frames = await chromeApi().scripting.executeScript({ target: { tabId, allFrames: true }, func: pageAddScript as never, args: [open, true] }).catch(() => null);
+    if (!frames) {
+      refused = new Map(open.map((r) => [key(r), fail(r, 'PointWise could not check this one. Read the offers again.')]));
+      break;
+    }
+    refused = new Map(frames.flatMap((f) => (f.result as AddResult[] | undefined) ?? []).filter((x) => x.outcome === 'FAILURE').map((x) => [key(x), x]));
+    open = open.filter((r) => refused.has(key(r)));
+  }
+  return out.map((x) => refused.get(key(x)) ?? x).map(({ byTerms: _, ...x }) => x); // the server takes no other fields
 }
 
 export type ApiResult<T> = { ok: true; body: T } | { ok: false; status: number; message: string };

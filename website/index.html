@@ -132,7 +132,7 @@
       <div><dt>Credit reports</dt><dd>Read card opening dates from the PDFs you download yourself.</dd></div>
       <div><dt>Typing it in</dt><dd>Pick a card from 252 US cards and add its opening date.</dd></div>
       <div><dt>Your mailbox <span class="tag">Preview</span></dt><dd>Read balances and card alerts from known senders. Read-only.</dd></div>
-      <div><dt>Browser extension <span class="tag">Preview</span></dt><dd>Read the offers or balance on the page you have open, when you click.</dd></div>
+      <div><dt>Browser extension <span class="tag">Preview</span></dt><dd>Read the offers or balance on the bank’s page you have open, when you click. Then tick card offers, or select them all, and add them to your card in one go.</dd></div>
     </dl>
   </div>
 </section>
@@ -165,7 +165,7 @@
       <div><h3>Available</h3><p class="note">Works in a normal install and is covered by automated tests.</p>
         <ul><li>Best card by store and category</li><li>Credits, offers and annual fees</li><li>5/24 and next-card comparison</li><li>Points, status and certificates</li><li>Light and dark mode, on desktop and phone</li><li>Statement and spreadsheet import</li><li>Encrypted backups and passkeys</li></ul></div>
       <div><h3>Preview</h3><p class="note">Built, but depends on websites or services we haven’t fully confirmed.</p>
-        <ul><li>Browser extension, which you load yourself</li><li>Mailbox reading and forwarded alerts</li><li>Trips from confirmation emails</li><li>Scheduled account reading: 110 recipes, of which only Hilton Honors is confirmed with a real account</li></ul></div>
+        <ul><li>Browser extension, which you load yourself</li><li>Adding card offers with the extension. Tested on copies of the banks’ pages so far</li><li>Mailbox reading and forwarded alerts</li><li>Trips from confirmation emails</li><li>Scheduled account reading: 110 recipes, of which only Hilton Honors is confirmed with a real account</li></ul></div>
       <div><h3>Planned</h3><p class="note">Doesn’t exist yet, and has no date.</p>
         <ul><li>A version we host, for people who don’t want to run a server</li></ul></div>
     </div>
@@ -222,6 +222,7 @@ bash start.sh</code></pre></div>
     <h2>Questions</h2>
     <div>
         <details><summary>Do I have to give it my bank password?</summary><p>No. Statements, emails, spreadsheets and the browser extension don’t need one. Saving a loyalty sign-in or connecting an account is optional.</p></details>
+        <details><summary>Can it add card offers for me?</summary><p>Yes, with the browser extension, at American Express, Citi, Bank of America, Wells Fargo and U.S. Bank. You choose the offers, and it presses the bank’s own button for each, in your own signed-in browser. At Chase and Capital One it lists the offers, and you press the buttons. This is a preview.</p></details>
         <details><summary>Who can see my data?</summary><p>Whoever controls the server can read its database. Run it yourself, or use a server run by someone you trust with your finances.</p></details>
         <details><summary>Does it work on a phone?</summary><p>Yes. It installs from the browser on iPhone and Android and can send notifications. That needs an HTTPS address, which the <a href="https://github.com/swansong77/pointwise-app/blob/main/docs/guides/07-phone-app.md">phone guide</a> sets up for free.</p></details>
         <details><summary>Does it work outside the United States?</summary><p>The card catalog, 5/24 and credit reports are for the US, and amounts are in dollars. You can add other cards by hand.</p></details>

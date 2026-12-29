@@ -1,6 +1,6 @@
 import { parseCreditPage, usedFromTracker } from "../../../src/domain/benefit-tracker";
 import { statementDigits } from "../../../src/domain/email-alerts";
-import { parseOfferPage } from "../../../src/domain/offer-page";
+import { parseOfferPage, isBankBanner } from "../../../src/domain/offer-page";
 import { AMEX_BENEFITS, AMEX_BENEFITS_GLUED, AMEX_OFFERS } from "./fixtures/amex";
 import { unglue } from "../../../src/domain/page-blocks";
 import { statusParts } from "../../../src/domain/benefit-tracker";
@@ -150,6 +150,24 @@ describe("other banks' offers and credits pages (public wording; not checked aga
       { m: "Example Pharmacy", enrolled: true, percent: 10, value: 0, min: null, cap: null, ends: "2026-12-31" },
     ]);
     expect(statementDigits(F.CHASE_OFFERS.split("\n"))).toBe("4321");
+  });
+
+  it("Chase: page buttons are no stores, and a tagline is not the store's name", () => {
+    const page = ["Chase Offers", "All offers (6)", "See all offers", "Chase Travel$100 back", "Winc", "Personalized wine, delivered$40 cash back", "YouTube TV", "Watch live TV from 100+ channels", "$20 cash back", "AG1 - Foundational Nutrition Supplement25% cash back", "Back to top", "Etsy8% cash back", "HP.com - Tech for Work, Home & Gaming8% cash back"].join("\n");
+    expect(offers(page, "CHASE").map((o) => [o.m, o.percent ?? o.value])).toEqual([["Chase Travel", 100_00], ["Winc", 40_00], ["YouTube TV", 20_00], ["AG1", 25], ["Etsy", 8], ["HP.com", 8]]);
+  });
+
+  it("Capital One: the account page's own banners are not offers", () => {
+    const page = ["Create & Manage Virtual Cards", "Earn up to $1,500", "Refer Friends", "Earn up to $1,500", "Bonus", "Spend $20, earn 1,000 miles"].join("\n");
+    expect(offers(page, "CAPITAL_ONE")).toEqual([]);
+    expect(isBankBanner("Create & Manage Virtual Cards", "Earn up to $1,500")).toBe(true);
+    expect(isBankBanner("Back to top", "Back to top: Etsy8% cash back")).toBe(true);
+    expect([isBankBanner("Walmart", "Walmart: $5 Back"), isBankBanner("Best Buy", "Best Buy: 10% back"), isBankBanner("Bonus Books", "Bonus Books: 5% back")]).toEqual([false, false, false]);
+  });
+
+  it("Citi: a list of several hundred is read to the end", () => {
+    const page = ["Citi Merchant Offers", ...Array.from({ length: 420 }, (_, i) => [`Shop${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))} Store`, "5% Back"]).flat()].join("\n");
+    expect(offers(page, "CITI")).toHaveLength(420);
   });
 
   it("Capital One Offers: terms above the merchant, no expiry, checking banner dropped", () => {

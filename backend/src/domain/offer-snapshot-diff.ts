@@ -68,6 +68,8 @@ export interface DiffResult {
   redeemed: StoredItem[];
   /** now shown as enrolled by the issuer although we had them as available */
   newlyEnrolled: StoredItem[];
+  /** recorded as added, but the bank's page, which does tell added offers apart, still lists it as not added */
+  notAdded: StoredItem[];
   /** offers that had been removed and are back */
   reappeared: StoredItem[];
   /** the inventory shrank so much it is probably a read failure; removals were not applied */
@@ -99,13 +101,18 @@ const ACTIVE: ItemStatus[] = ['AVAILABLE', 'ENROLLED'];
  * Compares the stored state of one account with a new inventory. Offers already EXPIRED, REMOVED or REDEEMED that are
  * not in the inventory stay as they are. Duplicate external ids in the inventory keep the first. A partial inventory
  * (an email that mentions only some offers) never removes, expires or redeems anything by absence.
+ *
+ * `page`: read from the page the member had open. Such a page often shows one tab or section only, so an added offer that
+ * is not on it was not "used": it stays added until its end date, or until a statement credit shows it was used.
  */
-export function diffInventory(stored: StoredItem[], incoming: InvItem[], now: Date, opts: { partial?: boolean; cardScope?: string } = {}): DiffResult {
+export function diffInventory(stored: StoredItem[], incoming: InvItem[], now: Date, opts: { partial?: boolean; cardScope?: string; page?: boolean } = {}): DiffResult {
   const scopedStored = opts.cardScope !== undefined ? stored.filter((s) => s.cardKey === opts.cardScope) : stored;
   const seen = new Map<string, InvItem>();
   for (const i of incoming) if (!seen.has(itemKey(i))) seen.set(itemKey(i), i);
   const prev = new Map(scopedStored.map((s) => [itemKey(s), s]));
-  const res: DiffResult = { added: [], updated: [], unchanged: [], removed: [], expired: [], redeemed: [], newlyEnrolled: [], reappeared: [], suspicious: false, warnings: [] };
+  const res: DiffResult = { added: [], updated: [], unchanged: [], removed: [], expired: [], redeemed: [], newlyEnrolled: [], notAdded: [], reappeared: [], suspicious: false, warnings: [] };
+
+  const tellsAdded = incoming.some((i) => i.enrolled);
 
   for (const [key, next] of seen) {
     const old = prev.get(key);
@@ -120,12 +127,13 @@ export function diffInventory(stored: StoredItem[], incoming: InvItem[], now: Da
       continue;
     }
     const changes = changesBetween(old, next);
-    if (old.status === 'REMOVED' || old.status === 'EXPIRED') {
+    if (old.status === 'REMOVED' || old.status === 'EXPIRED' || (old.status === 'REDEEMED' && opts.page && next.enrolled)) {
       // an offer we had written off is shown again (a renewed or extended offer)
       if (!(next.endsAt && next.endsAt.getTime() <= now.getTime())) res.reappeared.push(old);
       continue;
     }
     if (old.status === 'AVAILABLE' && next.enrolled) res.newlyEnrolled.push(old);
+    if (old.status === 'ENROLLED' && !next.enrolled && opts.page && tellsAdded) res.notAdded.push(old);
     if (changes.length) res.updated.push({ stored: old, next, changes });
     else res.unchanged.push(old);
   }
@@ -136,7 +144,9 @@ export function diffInventory(stored: StoredItem[], incoming: InvItem[], now: Da
   for (const s of missing) {
     if (s.endsAt && s.endsAt.getTime() <= now.getTime()) res.expired.push(s);
     else if (shrank) continue;
-    else if (s.status === 'ENROLLED') res.redeemed.push(s);
+    else if (s.status === 'ENROLLED') {
+      if (!opts.page) res.redeemed.push(s);
+    }
     else res.removed.push(s);
   }
   if (shrank) {

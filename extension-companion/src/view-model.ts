@@ -15,6 +15,56 @@ export const PROGRAM_CATEGORY_LABEL: Record<ProgramCategory, string> = {
 
 export { CARD_CAT_LABEL };
 
+/** One captured offer that isn't on the card yet (GET offer-automation/extension/offers). */
+export interface OpenOffer {
+  id: string;
+  merchant: string;
+  title: string;
+  valueCents: number;
+  endsAt: string | null;
+  decision: string;
+  reason: string | null;
+  score: number | null;
+  cardLastFour: string | null;
+}
+
+export const isRecommended = (o: Pick<OpenOffer, 'decision'>): boolean => o.decision === 'RECOMMENDED' || o.decision === 'APPROVED';
+
+/** "Nordstrom: Spend $200 or more, earn $50 back" → the part after the store, which stands above it. */
+export function offerTerms(o: Pick<OpenOffer, 'merchant' | 'title'>): string {
+  if (!o.title.toLowerCase().startsWith(o.merchant.toLowerCase())) return o.title;
+  return o.title.slice(o.merchant.length).replace(/^\s*[:\u2013\u2014-]?\s*/, '') || 'Terms not shown on the page';
+}
+
+/** Recommended ones and those to look at first; what PointWise set aside as not worth much folds away. */
+export function groupOffers(offers: OpenOffer[]): { main: OpenOffer[]; rest: OpenOffer[] } {
+  return { main: offers.filter((o) => o.decision !== 'IGNORED'), rest: offers.filter((o) => o.decision === 'IGNORED') };
+}
+
+export const counted = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
+
+/** The offers of one card, and those the page did not tie to a card. No card chosen: all of them. */
+export function forCard(offers: OpenOffer[], lastFour: string | null): OpenOffer[] {
+  return lastFour ? offers.filter((o) => !o.cardLastFour || o.cardLastFour.slice(-4) === lastFour.slice(-4)) : offers;
+}
+
+/** What a reading of the offers page gave, and which card it was saved for. */
+export function offersRead(b: { accepted?: boolean; reason?: string; found?: number; enrolled?: number; cardMatched?: boolean; cardLastFour?: string | null }, cardsHere: number): string {
+  if (b.accepted === false) return b.reason ?? 'No offers were recognised on this page.';
+  const found = b.found ?? 0;
+  const head = `${found} ${found === 1 ? 'offer' : 'offers'} read${b.cardMatched && b.cardLastFour ? ` for the card …${b.cardLastFour}` : ''}${b.enrolled ? `, ${b.enrolled} already added` : ''}.`;
+  return !b.cardMatched && cardsHere > 1 ? `${head} The page doesn't say which card it is for: choose the card above and read again.` : head;
+}
+
+/** "9 of 11 offers added. 2 not added: The offer was not found on this page." */
+export function addSummary(results: Array<{ outcome: string; message?: string }>): string {
+  const ok = results.filter((r) => r.outcome !== 'FAILURE').length;
+  const why = new Map<string, number>();
+  for (const r of results) if (r.outcome === 'FAILURE') why.set(r.message ?? 'The page did not accept it.', (why.get(r.message ?? 'The page did not accept it.') ?? 0) + 1);
+  const n = results.length;
+  return [`${ok} of ${n} ${n === 1 ? 'offer' : 'offers'} added.`, ...[...why].map(([m, c]) => `${c} not added: ${m}`)].join(' ');
+}
+
 export type TabContext =
   | { kind: 'none' }
   | { kind: 'issuer'; issuer: IssuerInfo; host: string; program?: ProgramInfo; preferLoyalty?: boolean }

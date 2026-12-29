@@ -9,7 +9,7 @@
  *  - a statement is the file the member downloads (fetched again from their tab), a statement link the member
  *    confirms (only for banks whose terms do not forbid scripts), or a file the member drops in;
  *  - everything goes to the member's OWN PointWise server with a revocable token; the server parses and discards it;
- *  - "Enroll selected" presses the issuer's own Add buttons on the open page, only for offers the member approved in
+ *  - adding offers presses the issuer's own Add buttons on the open page, only for offers the member approved in
  *    PointWise, only on their click. Page selectors are text heuristics, unverified against the real sites.
  */
 import { hostMatches } from './common/net.js';
@@ -230,6 +230,10 @@ export interface AddRequest {
   cardKey: string;
   merchantText: string;
   cardLastFour?: string | null;
+  /** the offer's terms: tells two offers of one store apart */
+  terms?: string | null;
+  /** when checking: the terms were needed to find it, so another offer of the store doesn't count */
+  byTerms?: boolean;
 }
 
 export interface AddResult {
@@ -237,14 +241,19 @@ export interface AddResult {
   cardKey: string;
   outcome: 'SUCCESS' | 'FAILURE' | 'ALREADY_ADDED';
   message?: string;
+  byTerms?: boolean;
 }
 
 /**
  * Runs inside the page (every frame): for each approved offer, verifies the active card matches `cardLastFour` when
  * specified, finds the offer block (including open shadow roots and multi-issuer button labels) and clicks Add/Enroll/Activate/Select.
  * Never touches anything else. Self-contained, so it can be injected.
+ *
+ * With `check` it presses nothing: FAILURE means the offer's Add button is still there, so the bank did not take the click.
  */
-export function pageAddScript(requests: AddRequest[]): AddResult[] {
+export function pageAddScript(requests: AddRequest[], check = false): AddResult[] {
+  // the page may write "Macy’s®" where the captured name has "Macy's"
+  const plain = (s: string) => s.toLowerCase().replace(/[\u2018\u2019\u0060]/g, "'").replace(/[\u00ae\u2122\u2120]/g, '').replace(/\s+/g, ' ').trim();
   const results: AddResult[] = [];
   const buttons: HTMLElement[] = [];
   const collectButtons = (root: Document | ShadowRoot | Element) => {
@@ -258,6 +267,17 @@ export function pageAddScript(requests: AddRequest[]): AddResult[] {
   };
   collectButtons(document);
 
+  // "Uber" must not press "Uber Eats", nor "HP" "HP.com": a line of the block is the store's name, alone or followed by its terms
+  const names = (block: HTMLElement, name: string) => {
+    const said = (line: string) => {
+      const l = plain(line).replace(/^[^a-z0-9$]+/, '');
+      if (l === name || l.endsWith(` at ${name}`)) return true;
+      // the button may name the store itself: "Add Nordstrom offer", "Add to card for Nordstrom"
+      if (l.replace(/^(?:add|enroll|activate|select)(?: to card)?(?: (?:the )?(?:offer|deal))?(?: in| for| from)? /, '').replace(/ (?:offer|deal|to card|offer to card)$/, '') === name) return true;
+      return l.startsWith(name) && /^(?:$|\s*[-\u2013\u2014:|,(]|\s*\$?\d)/.test(l.slice(name.length));
+    };
+    return (block.innerText || '').split('\n').some(said) || said(block.textContent || '') || Array.from(block.querySelectorAll('*')).some((e) => said(e.textContent || ''));
+  };
   const label = (b: HTMLElement) =>
     [b.innerText || b.textContent || '', b.getAttribute('aria-label') || '', b.getAttribute('title') || '']
       .map((s) => s.replace(/\s+/g, ' ').trim().toLowerCase())
@@ -280,6 +300,8 @@ export function pageAddScript(requests: AddRequest[]): AddResult[] {
     .join(' ');
   const tailRe = /(?:ending\s+in|\.\.\.|…|\*{2,4}|[-xX•])\s*(\d{4,5})\b/g;
   for (const m of selText.matchAll(tailRe)) activeDigits.push(m[1]);
+  // no such element: the masked card numbers in the page's text ("Platinum Card ••••31009"), so offers read for one card are never added to another
+  if (!activeDigits.length) for (const m of (document.body?.innerText || document.body?.textContent || '').matchAll(/(?:ending\s+in|\.{3}|\u2026|[\u2022*]{2,})\s*(\d{4,5})(?!\d)/g)) activeDigits.push(m[1]);
   const digitMatches = (a: string, b: string) => {
     const ca = a.replace(/\D/g, '');
     const cb = b.replace(/\D/g, '');
@@ -294,33 +316,45 @@ export function pageAddScript(requests: AddRequest[]): AddResult[] {
       results.push({ ...base, outcome: 'FAILURE', message: `Switch to card …${r.cardLastFour} before adding this offer.` });
       continue;
     }
-    const name = r.merchantText.trim().toLowerCase();
+    const name = plain(r.merchantText);
     if (!name) {
       results.push({ ...base, outcome: 'FAILURE', message: 'No merchant name to look for.' });
       continue;
     }
     // A button belongs to the offer when the smallest block around it that names the merchant holds only that one action button
-    const candidates = buttons.filter((b) => {
+    const said = new Map<HTMLElement, string>();
+    let candidates = buttons.filter((b) => {
       if (!isActionLabel(label(b), name)) return false;
       let block: HTMLElement | null = b;
       for (let depth = 0; depth < 8 && block !== null; depth++) {
-        const t = (block.innerText || block.textContent || '').toLowerCase();
+        const t = plain(block.innerText || block.textContent || '');
         if (t.includes(name)) {
           if (t.length >= 1500) return false;
+          if (!names(block, name)) return false;
           const found: HTMLElement = block;
           const inside = buttons.filter((x) => isActionLabel(label(x), name) && (found.contains(x) || x.getRootNode() === found.shadowRoot));
+          if (inside.length === 1) said.set(b, t);
           return inside.length === 1;
         }
         block = hostOrParent(block);
       }
       return false;
     });
-    if (candidates.length === 0) results.push({ ...base, outcome: 'FAILURE', message: 'The offer was not found on this page.' });
+    const terms = plain(r.terms ?? '').replace(/^[^:]{0,120}:\s*/, (m) => (m.startsWith(name) ? '' : m));
+    let byTerms = false;
+    if (terms.length >= 4 && (r.byTerms || (!check && candidates.length > 1))) {
+      candidates = candidates.filter((b) => said.get(b)?.includes(terms));
+      byTerms = true;
+    }
+    if (check) {
+      const still = candidates.some((b) => !isAddedLabel(label(b)) && !(b as HTMLButtonElement).disabled);
+      results.push(still ? { ...base, outcome: 'FAILURE', message: 'The bank did not confirm it. Look at the offer on the page.' } : { ...base, outcome: 'SUCCESS' });
+    } else if (candidates.length === 0) results.push({ ...base, outcome: 'FAILURE', message: 'The offer was not found on this page. Open the full offers list, or scroll until it shows, and try again.' });
     else if (candidates.length > 1) results.push({ ...base, outcome: 'FAILURE', message: 'More than one match; add this one yourself.' });
     else if (isAddedLabel(label(candidates[0]))) results.push({ ...base, outcome: 'ALREADY_ADDED' });
     else {
       candidates[0].click();
-      results.push({ ...base, outcome: 'SUCCESS' });
+      results.push({ ...base, outcome: 'SUCCESS', ...(byTerms ? { byTerms } : {}) });
     }
   }
   return results;

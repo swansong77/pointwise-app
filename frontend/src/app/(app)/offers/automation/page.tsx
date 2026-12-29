@@ -12,6 +12,7 @@ import { Tabs } from '@/components/charts';
 import { money, shortDate, counted } from '@/lib/format';
 import {
   actionable,
+  approveSummary,
   centsText,
   DECISION_LABEL,
   decisionPhrase,
@@ -82,7 +83,7 @@ function InboxList({ tab }: { tab: InboxTab }) {
       </div>
       {approve.data && (
         <p className="mb-2 rounded bg-slate-50 p-2 text-sm" role="status" data-testid="approve-result">
-          {approve.data.map((r) => r.result).join(', ')}
+          {approveSummary(approve.data)}
         </p>
       )}
       <ul className="divide-y divide-slate-100 text-sm" data-testid="inbox-list">

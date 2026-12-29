@@ -414,6 +414,8 @@ describe('extension intake', () => {
     const us = `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}/${d.getUTCFullYear()}`;
     return `Hilton: Spend $500, get $100 back, expires ${us}\nUber Eats - 10% back up to $20 - ends ${us}\nsome navigation text`;
   };
+  // at most five tokens may be active
+  afterEach(async () => { await prisma.personalAccessToken.deleteMany({ where: { userId } }); });
   const ingest = (body: object, t: string) => api(app).post(`${V}/extension/snapshot`).set(bearer(t)).send(body);
 
   it('accepts a page with an offers token, parses and discards the text, and is idempotent', async () => {
@@ -444,6 +446,57 @@ describe('extension intake', () => {
     expect(res.body.results.map((r: { result: string }) => r.result)).toEqual(['SUCCESS', 'FAILURE', 'UNKNOWN']);
     expect((await prisma.offerSnapshotItem.findUniqueOrThrow({ where: { id: items[0].id } })).status).toBe('ENROLLED');
     expect((await prisma.offerSnapshotItem.findUniqueOrThrow({ where: { id: items[1].id } })).decision).toBe('FAILED');
+  });
+
+  it('the panel lists what was read and approves only the ticked offers', async () => {
+    const acct = await makeAccount({ kind: 'EXTENSION', optIn: false });
+    const tok = (await post('/tokens').expect(201)).body.token as string;
+    await ingest({ accountId: acct.id, text: PAGE(26) }, tok).expect(201);
+    const list = await api(app).get(`${V}/extension/offers?accountId=${acct.id}`).set(bearer(tok)).expect(200);
+    expect(list.body.offers).toHaveLength(2);
+    const approve = (itemIds: string[], accountId = acct.id) => api(app).post(`${V}/extension/approve`).set(bearer(tok)).send({ accountId, itemIds });
+    const r = await approve([list.body.offers[1].id]).expect(201);
+    expect(r.body.toAdd).toHaveLength(1);
+    expect(r.body.toAdd[0].merchantText).toBe(list.body.offers[1].merchant);
+    const after = await api(app).get(`${V}/extension/offers?accountId=${acct.id}`).set(bearer(tok)).expect(200);
+    expect(after.body.offers.map((o: { decision: string }) => o.decision === 'APPROVED')).toEqual([true, false]);
+    // an offer of another account, an empty choice and a missing token are refused
+    const elsewhere = await makeAccount({ kind: 'EXTENSION', optIn: false });
+    await approve([list.body.offers[0].id], elsewhere.id).expect(404);
+    await approve([]).expect(400);
+    await api(app).post(`${V}/extension/approve`).send({ accountId: acct.id, itemIds: [list.body.offers[0].id] }).expect(401);
+    // BenefitSync adds its own offers
+    await prisma.offerAccount.update({ where: { id: acct.id }, data: { connectorKind: 'BENEFITSYNC' } });
+    await approve([list.body.offers[0].id]).expect(400);
+  });
+
+  it('the panel finds the extension account even when a BenefitSync account of the bank was never synced', async () => {
+    const issuer = await prisma.issuer.upsert({ where: { name: 'Citi' }, update: {}, create: { name: 'Citi' } });
+    const ext = await makeAccount({ kind: 'EXTENSION', optIn: false });
+    const remote = await makeAccount({ kind: 'EXTENSION', optIn: false });
+    await prisma.offerAccount.updateMany({ where: { id: { in: [ext.id, remote.id] } }, data: { issuerId: issuer.id } });
+    await prisma.offerAccount.update({ where: { id: remote.id }, data: { connectorKind: 'BENEFITSYNC', lastSyncAt: null } });
+    const tok = (await post('/tokens').expect(201)).body.token as string;
+    await ingest({ accountId: ext.id, text: PAGE(27) }, tok).expect(201);
+    const list = await api(app).get(`${V}/extension/offers?issuer=Citi`).set(bearer(tok)).expect(200);
+    expect(list.body).toMatchObject({ accountId: ext.id, pressable: true });
+    expect(list.body.offers).toHaveLength(2);
+  });
+
+  it('nothing is pressed on a bank whose terms forbid scripts', async () => {
+    const issuer = await prisma.issuer.upsert({ where: { name: 'Chase' }, update: {}, create: { name: 'Chase' } });
+    const acct = await makeAccount({ kind: 'EXTENSION', optIn: false });
+    await prisma.offerAccount.update({ where: { id: acct.id }, data: { issuerId: issuer.id } });
+    const tok = (await post('/tokens').expect(201)).body.token as string;
+    await ingest({ accountId: acct.id, text: PAGE(28) }, tok).expect(201);
+    const list = await api(app).get(`${V}/extension/offers?accountId=${acct.id}`).set(bearer(tok)).expect(200);
+    expect(list.body.pressable).toBe(false);
+    const id = list.body.offers[0].id as string;
+    await api(app).post(`${V}/extension/approve`).set(bearer(tok)).send({ accountId: acct.id, itemIds: [id] }).expect(400);
+    const r = await post('/approve', { itemIds: [id] }).expect(201);
+    expect(r.body[0].message).toBe("Add them on Chase's site yourself.");
+    expect((await api(app).get(`${V}/extension/queue?accountId=${acct.id}`).set(bearer(tok)).expect(200)).body.toAdd).toEqual([]);
+    await prisma.offerAccount.delete({ where: { id: acct.id } }); // later tests count Chase offers
   });
 
   it('a manual account can be marked done and a paste works like a capture', async () => {

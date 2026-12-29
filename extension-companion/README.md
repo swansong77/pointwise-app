@@ -27,11 +27,24 @@ After an update of PointWise, run `make companion-build` again and press the rel
 
 | Tab | What it does |
 |---|---|
-| **This Site** | what can be done on the page you have open: **Capture Balance & Cards** on a loyalty page, **Read Offers on This Page**, **Enroll Approved Offers** and **Read Benefit Credits** on a bank's page, the best card on a store's page |
+| **This Site** | what can be done on the page you have open: **Capture Balance & Cards** on a loyalty page, **Read Offers on This Page**, the list of offers to add, and **Read Benefit Credits** on a bank's page, the best card on a store's page |
 | **Cards** | your cards, by bank |
 | **Loyalty** | your programs, and when each was last read |
 | **Activity** | what the extension did |
 | **Settings** | your server, the token, and the checkout advice |
+
+## Add offers to your card
+
+1. Open the bank's offers page and press **Read Offers on This Page**. If the panel asks which card the page is for, choose it and read again.
+2. Tick the offers you want, or press **Select All** or **Select Recommended**. Those worth less to you are folded away below, and **Select All** includes them.
+3. Press **Add … Offers to Card** and leave the bank's page open. The extension presses the bank's own button for each one, then checks that the bank took it. It says why any were not added. A hundred offers take two to three minutes, and **Stop** ends it early: what was added is kept, and the rest stays ticked.
+
+| Bank | Adding |
+|---|---|
+| American Express, Citi, Bank of America, Wells Fargo, U.S. Bank | by the extension, for the offers you ticked |
+| Chase, Capital One | by you. The extension reads the list but presses nothing. Add an offer on the bank's page, read again, and PointWise marks it |
+
+The extension reads and adds from the **whole page**, not only what is on your screen. It can't see what the bank hasn't loaded yet. If the list grows as you scroll, or has a **View all** or **Load more** button, use that first. Offers behind another tab need that tab open. If the bank changes its page, adding may stop working until the extension is updated.
 
 ## When a capture finds nothing
 

@@ -9,7 +9,7 @@ import { EnrollmentService } from './enrollment.service';
 import { BenefitSyncClient, benefitSyncConfigured } from '../benefitsync/benefitsync.client';
 import { BenefitSyncRemote, OFFER_REMOTE } from './remote';
 import { MockConnector } from './mock-connector';
-import { CreateOfferAccountDto, EnrollResultsDto, IngestSnapshotDto, InboxQuery, ItemIdsDto, PasteDto, PolicyDto, RuleDto, SyncDto, UpdateOfferAccountDto } from './offer-automation.dto';
+import { CreateOfferAccountDto, EnrollResultsDto, ExtensionApproveDto, IngestSnapshotDto, InboxQuery, ItemIdsDto, PasteDto, PolicyDto, RuleDto, SyncDto, UpdateOfferAccountDto } from './offer-automation.dto';
 import { OfferAutomationService } from './offer-automation.service';
 import { OfferAutomationJobs } from './offer-automation.jobs';
 import { CONNECTORS, OfferSyncService } from './offer-sync.service';
@@ -148,6 +148,19 @@ export class OfferExtensionController {
     @Query('householdMemberId', new ParseUUIDPipe({ optional: true })) householdMemberId?: string,
   ) {
     return this.svc.approvedForExtension(await this.user(req), { accountId, issuer, cardKey: cardKey || undefined, householdMemberId });
+  }
+  /** The offers read from the bank's page that aren't on the card yet, for the panel's list. */
+  @Get('offers') async offers(
+    @Req() req: Request,
+    @Query('accountId', new ParseUUIDPipe({ optional: true })) accountId?: string,
+    @Query('issuer') issuer?: string,
+    @Query('householdMemberId', new ParseUUIDPipe({ optional: true })) householdMemberId?: string,
+  ) {
+    return this.svc.openForExtension(await this.user(req), { accountId, issuer, householdMemberId });
+  }
+  /** The member ticked these offers in the panel and pressed Add: that is the approval. Returns what the panel may press. */
+  @Post('approve') async approve(@Req() req: Request, @Body() dto: ExtensionApproveDto) {
+    return this.svc.approveFromExtension(await this.user(req), dto);
   }
   @Get('approved') async approved(
     @Req() req: Request,

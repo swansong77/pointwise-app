@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 
 const KINDS = ['MOCK', 'EXTENSION', 'EMAIL', 'MANUAL', 'ISSUER_LOGIN'] as const;
 const MFA = ['NONE', 'SMS', 'APP', 'AUTHENTICATOR', 'PASSKEY'] as const;
@@ -79,6 +79,7 @@ export class IngestSnapshotDto {
   @ApiPropertyOptional({ description: 'issuer name when no account id is given' }) @IsOptional() @IsString() @MaxLength(80) issuer?: string;
   @ApiPropertyOptional({ description: 'with issuer: whose offers these are; that member\'s account for the issuer is used (or made)' }) @IsOptional() @IsUUID() householdMemberId?: string;
   @ApiPropertyOptional({ description: 'last four digits of the card the page shows, to tie offers to the right card' }) @IsOptional() @IsString() @MaxLength(5) lastFour?: string;
+  @ApiPropertyOptional({ description: 'last digits of the card the member chose; used only when the page shows none of their cards' }) @IsOptional() @IsString() @MaxLength(5) chosenLastFour?: string;
   @ApiProperty({ description: 'the visible text of the offers page; parsed then discarded' }) @IsString() @MinLength(10) @MaxLength(60_000) text: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(64) pageHash?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() capturedAt?: string;
@@ -92,6 +93,11 @@ export class EnrollResultDto {
   @IsString() @MaxLength(120) cardKey: string;
   @IsIn(['SUCCESS', 'FAILURE', 'ALREADY_ADDED']) outcome: 'SUCCESS' | 'FAILURE' | 'ALREADY_ADDED';
   @IsOptional() @IsString() @MaxLength(200) message?: string;
+}
+
+export class ExtensionApproveDto {
+  @ApiProperty({ description: 'the account whose offers the member ticked' }) @IsUUID() accountId: string;
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @IsUUID('all', { each: true }) itemIds: string[];
 }
 
 export class EnrollResultsDto {

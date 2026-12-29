@@ -7,6 +7,7 @@ What we plan to work on, in order. There are no dates: this is a small project, 
 The aim is that someone who has never met us can install PointWise and trust what it says.
 
 - Confirm the most-used loyalty and issuer recipes with real accounts
+- Confirm adding card offers on each bank's real page
 - Re-check the most-held cards against the issuers' own pages
 - Publish PointWise Companion in the browser stores
 - Numbered releases with upgrade notes

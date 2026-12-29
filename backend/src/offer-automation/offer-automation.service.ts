@@ -1,14 +1,14 @@
 import { counted } from '../domain/words';
 import { capturedAt } from '../domain/captured-at';
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { OfferEventType, Prisma } from '@prisma/client';
+import { OfferConnectorKind, OfferEventType, Prisma } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PAT_PREFIX, hashToken } from '../common/pat';
 import { PrismaService } from '../common/prisma.service';
 import { daysLeft, duplicateCounts } from '../domain/offer-smart-enroll';
 import { InvItem } from '../domain/offer-snapshot-diff';
 import { parseOfferText } from '../domain/offer-import';
-import { parseOfferPage } from '../domain/offer-page';
+import { isBankBanner, parseOfferPage } from '../domain/offer-page';
 import { offersHint } from '../domain/capture-hints';
 import { pageDigits } from '../domain/email-alerts';
 import { cardFromDigits } from '../domain/page-activity';
@@ -37,6 +37,12 @@ const MAX_ACTIVE_TOKENS = 5;
 const HISTORY_TYPES: OfferEventType[] = ['DISCOVERED', 'UPDATED', 'REMOVED', 'EXPIRED', 'REDEEMED', 'ACTIVATED', 'AUTO_ENROLLED', 'ENROLL_ATTEMPT', 'DECISION', 'SYNC', 'RULE_CHANGED', 'IMPORTED'];
 
 /** Accounts, rules, policy, the offer inbox and dashboards, and the extension and paste intake. */
+/** False for banks whose terms forbid scripts, or that are read by hand only (Chase, Capital One): nothing is pressed there. */
+export const mayPress = (issuerName: string | null | undefined): boolean => issuerForName(issuerName)?.scripted !== false;
+
+/** Accounts whose offers the member adds in their own browser. */
+const BROWSER_KINDS: OfferConnectorKind[] = ['EXTENSION', 'MANUAL', 'EMAIL'];
+
 @Injectable()
 export class OfferAutomationService {
   constructor(
@@ -451,12 +457,14 @@ export class OfferAutomationService {
       const lines = pageLines(dto.text);
       cardKey = cardFromDigits(cards, pageDigits(lines), lines, /offers|deals/i)?.id ?? '';
     }
+    const chosen = dto.chosenLastFour?.replace(/\D/g, '') ?? '';
     if (!cardKey && !sent && cards.length === 1) cardKey = cards[0].id;
     // the page shows another member's card of this bank and none of this member's: nothing is saved (as for credits)
     if (via === 'EXTENSION' && !sent && !cardKey && !dto.confirmMember) {
       const mismatch = await this.offersMemberMismatch(userId, account, dto.text);
       if (mismatch) return { accepted: false, accountId: account.id, reason: mismatch.reason, mismatch, found: 0, diagnostics: null, toAdd: [] as Array<{ externalId: string; cardKey: string }> };
     }
+    if (!cardKey && !sent && chosen && byDigits(chosen).length === 1) cardKey = byDigits(chosen)[0].id;
     const cat = issuerForName(account.issuer.name);
     let items: InvItem[] = [];
     let diagnostics: ReturnType<OfferAutomationService['parsePage']>['diagnostics'] | null = null;
@@ -471,11 +479,17 @@ export class OfferAutomationService {
     if (!items.length && !diagnostics?.creditsPage) items = this.parseText(dto.text, cardKey);
     const hint = diagnostics ? offersHint(diagnostics, items.length, { issuerName: cat?.name ?? account.issuer.name, pageUrl: cat?.offersUrl ?? account.issuer.offersUrl, pagePath: dto.pagePath }) : null;
     const diag = diagnostics ? { sections: diagnostics.sections, blocks: diagnostics.blocks, crossSells: diagnostics.crossSells, unread: diagnostics.unread, creditsPage: diagnostics.creditsPage, textLength: diagnostics.textLength, hint } : null;
+    // banners an earlier version stored as offers: a page with only banners would otherwise leave them there for good
+    if (via === 'EXTENSION') {
+      const old = await this.prisma.offerSnapshotItem.findMany({ where: { accountId: account.id, status: 'AVAILABLE', endsAt: null }, select: { id: true, merchantText: true, title: true } });
+      const banners = old.filter((o) => isBankBanner(o.merchantText, o.title)).map((o) => o.id);
+      if (banners.length) await this.prisma.offerSnapshotItem.updateMany({ where: { id: { in: banners } }, data: { status: 'REMOVED', removedAt: new Date() } });
+    }
     if (items.length === 0) return { accepted: false, accountId: account.id, reason: hint ?? 'No offers were recognised on this page.', found: 0, diagnostics: diag, toAdd: [] as Array<{ externalId: string; cardKey: string }> };
     const result = await this.sync.applyInventory(account, { items, cards: [] }, { source: via, actor: via === 'USER_ENTERED' ? 'USER' : 'SYSTEM', partial: via === 'EMAIL', ...(via === 'EMAIL' ? {} : { cardScope: cardKey }) });
     await this.prisma.offerAccount.update({ where: { id: account.id }, data: { lastSyncAt: capturedAt(dto.capturedAt), syncHealth: 'HEALTHY', lastError: null } });
     await this.sync.event(userId, 'SYNC', via === 'USER_ENTERED' ? 'USER' : 'SYSTEM', { action: 'snapshot', accountId: account.id, via, found: items.length, pageHash: dto.pageHash ?? null });
-    return { accepted: true, accountId: account.id, found: items.length, enrolled: enrolledCount || items.filter((i) => i.enrolled).length, crossSells: diagnostics?.crossSells ?? 0, cardKey: cardKey || null, cardMatched: !!cardKey, cardLastFour: cards.find((c) => c.id === cardKey)?.lastFour?.slice(-5) ?? null, diagnostics: diag, added: result.added, updated: result.updated, removed: result.removed, expired: result.expired, unchanged: result.unchanged, idempotent: result.idempotent, warnings: result.warnings, toAdd: await this.queueFor(userId, account.id, cardKey || undefined) };
+    return { accepted: true, accountId: account.id, found: items.length, enrolled: enrolledCount || items.filter((i) => i.enrolled).length, crossSells: diagnostics?.crossSells ?? 0, cardKey: cardKey || null, cardMatched: !!cardKey, cardLastFour: cards.find((c) => c.id === cardKey)?.lastFour?.slice(-5) ?? null, diagnostics: diag, added: result.added, updated: result.updated, removed: result.removed, expired: result.expired, unchanged: result.unchanged, idempotent: result.idempotent, warnings: result.warnings, toAdd: !mayPress(account.issuer.name) ? [] : await this.queueFor(userId, account.id, cardKey || undefined) };
   }
 
   /**
@@ -504,9 +518,10 @@ export class OfferAutomationService {
       where: {
         userId,
         ...profileFilter,
+        connectorKind: { in: BROWSER_KINDS }, // BenefitSync adds its own offers; its account must not hide the extension's
         issuer: { OR: [...names.map((n) => ({ name: { equals: n, mode: 'insensitive' as const } })), { aliases: { hasSome: names } }] },
       },
-      orderBy: [{ lastSyncAt: 'desc' }, { createdAt: 'asc' }],
+      orderBy: [{ lastSyncAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'asc' }],
       select: { id: true },
     });
     return found?.id ?? null;
@@ -517,14 +532,44 @@ export class OfferAutomationService {
     if (!opts.accountId && !opts.issuer?.trim()) throw new BadRequestException('Provide accountId or issuer.');
     const resolvedId = await this.findExtensionAccount(userId, opts);
     if (!resolvedId) return { accountId: null, toAdd: [], requests: [] };
-    const toAdd = await this.queueFor(userId, resolvedId, opts.cardKey);
+    const account = await this.sync.loadAccount(userId, resolvedId);
+    const toAdd = mayPress(account.issuer?.name) ? await this.queueFor(userId, resolvedId, opts.cardKey) : [];
     return { accountId: resolvedId, toAdd, requests: toAdd };
   }
 
-  /** Offers approved for the extension to add in the member's own browser, optionally scoped to one wallet card. */
-  async queueFor(userId: string, accountId: string, cardKey?: string) {
+  /** Offers read from the bank's page and not on the card yet: approved ones first, then by score. */
+  async openForExtension(userId: string, opts: { accountId?: string; issuer?: string; householdMemberId?: string }, now = new Date()) {
+    if (!opts.accountId && !opts.issuer?.trim()) throw new BadRequestException('Provide accountId or issuer.');
+    const accountId = await this.findExtensionAccount(userId, opts);
+    if (!accountId) return { accountId: null, offers: [], pressable: false };
+    const pressable = mayPress((await this.sync.loadAccount(userId, accountId)).issuer?.name);
     const rows = await this.prisma.offerSnapshotItem.findMany({
-      where: { userId, accountId, status: 'AVAILABLE', decision: 'APPROVED', ...(cardKey ? { cardKey } : {}) },
+      where: { userId, accountId, status: 'AVAILABLE', OR: [{ endsAt: null }, { endsAt: { gte: new Date(now.getTime() - 86_400_000) } }] },
+      select: { id: true, merchantText: true, title: true, valueCents: true, endsAt: true, decision: true, decisionReason: true, score: true, walletCardId: true },
+      orderBy: [{ score: { sort: 'desc', nulls: 'last' } }, { endsAt: { sort: 'asc', nulls: 'last' } }],
+      take: 1000,
+    });
+    const ids = [...new Set(rows.map((r) => r.walletCardId).filter((x): x is string => !!x))];
+    const cards = new Map((ids.length ? await this.prisma.walletCard.findMany({ where: { id: { in: ids } }, select: { id: true, lastFour: true } }) : []).map((w) => [w.id, w.lastFour?.slice(-5) ?? null]));
+    const offers = rows.map((r) => ({ id: r.id, merchant: r.merchantText, title: r.title, valueCents: r.valueCents, endsAt: r.endsAt, decision: r.decision, reason: r.decisionReason, score: r.score, cardLastFour: r.walletCardId ? (cards.get(r.walletCardId) ?? null) : null }));
+    return { accountId, pressable, offers: [...offers.filter((o) => o.decision === 'APPROVED'), ...offers.filter((o) => o.decision !== 'APPROVED')] };
+  }
+
+  /** Approves exactly the ticked offers of one browser-fed account and returns only those for pressing. */
+  async approveFromExtension(userId: string, dto: { accountId: string; itemIds: string[] }) {
+    const account = await this.sync.loadAccount(userId, dto.accountId);
+    if (!(BROWSER_KINDS as string[]).includes(account.connectorKind)) throw new BadRequestException('These offers are added by another service, not in your browser.');
+    if (!mayPress(account.issuer?.name)) throw new BadRequestException(`PointWise doesn't press buttons on ${account.issuer.name}'s site. Add the offer there yourself, then read the offers again.`);
+    const ids = [...new Set(dto.itemIds)];
+    if ((await this.prisma.offerSnapshotItem.count({ where: { id: { in: ids }, userId, accountId: dto.accountId } })) !== ids.length) throw new NotFoundException('One or more offers were not found. Read the offers again.');
+    await this.enrollment.approve(userId, ids);
+    return { accountId: dto.accountId, toAdd: await this.queueFor(userId, dto.accountId, undefined, ids) };
+  }
+
+  /** Offers approved for the extension to add in the member's own browser, optionally scoped to one wallet card. */
+  async queueFor(userId: string, accountId: string, cardKey?: string, ids?: string[]) {
+    const rows = await this.prisma.offerSnapshotItem.findMany({
+      where: { userId, accountId, status: 'AVAILABLE', decision: 'APPROVED', ...(cardKey ? { cardKey } : {}), ...(ids ? { id: { in: ids } } : {}) },
       select: { externalId: true, cardKey: true, walletCardId: true, merchantText: true, title: true, terms: true, minSpendCents: true, valueCents: true },
     });
     const wcIds = [...new Set(rows.map((r) => r.walletCardId).filter((x): x is string => !!x))];
@@ -542,7 +587,7 @@ export class OfferAutomationService {
     }));
   }
 
-  /** The extension reports what happened after the member clicked Enroll selected. */
+  /** The extension reports what happened after the member pressed Add. */
   async enrollResults(userId: string, dto: EnrollResultsDto) {
     const resolvedId = await this.findExtensionAccount(userId, { accountId: dto.accountId, issuer: dto.issuer, householdMemberId: dto.householdMemberId });
     if (!resolvedId) throw new NotFoundException('No offer account found for this issuer.');

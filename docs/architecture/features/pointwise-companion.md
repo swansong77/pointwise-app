@@ -2,7 +2,7 @@
 
 One browser extension (`extension-companion/`, Manifest V3, plain TypeScript, no bundler, no remote code) for loyalty balances, card offers, statements, benefit credits and advice at checkout. It took over from two older ones, `extension/` ([loyalty](loyalty-extension.md)) and `extension-offers/` ([cards](cards-extension.md)). Those still build and are still tested, but new work goes here. To install and use it, see the [extension's README](../../../extension-companion/README.md).
 
-Decisions: ADR-019, ADR-031 to ADR-034 and ADR-037 in the [decision log](../decisions.md).
+Decisions: ADR-019, ADR-031 to ADR-034, ADR-037 and ADR-038 in the [decision log](../decisions.md).
 
 ## Parts
 
@@ -34,6 +34,19 @@ Decisions: ADR-019, ADR-031 to ADR-034 and ADR-037 in the [decision log](../deci
 **Capture debug details** is for finding out why a capture failed. When nothing was found, it lists the lines that mention points or miles with every digit replaced (`maskedRewardLines`). When something was found, it shows the real cards and balances, so that version isn't for sharing.
 
 Some pages show a balance without a label, such as "12,345 miles" alone. A program can allow that with `bareBalance` in its rule. It counts only when the page has a single such number. Capital One is the only program that uses it.
+
+## Adding offers
+
+1. `POST /offer-automation/extension/snapshot` stores the offers. The text is the whole loaded page in every frame, off-screen parts and folded sections included, up to 60,000 characters. What the bank loads only on scrolling isn't there yet. The page's own card digits decide which card they are for. When it shows none, the card chosen in the panel counts (`chosenLastFour`).
+2. `GET /offer-automation/extension/offers` lists what isn't on the card yet, and says whether the bank's buttons may be pressed (`pressable`). They may not when the issuer catalog says `scripted: false`: Chase, whose terms forbid scripts, and Capital One.
+3. `POST /offer-automation/extension/approve` takes the ticked offers. Ticking and pressing **Add** is the member's approval (ADR-038).
+4. The panel works in rounds of 50: approve, press, check, record. Stopping or leaving the page loses at most the record of the round it is in, and the next reading restores that.
+5. `addOffers` presses one at a time (`pageAddScript`). A button belongs to an offer when a line of its block **is** the store's name, so "Uber" never presses "Uber Eats". Two offers of one store are told apart by their terms.
+6. It looks again after about one and four seconds. An offer whose Add button is still there counts as not added. The results go to `POST /offer-automation/extension/enroll-results`.
+
+A later reading can correct this. If the page tells added offers apart and still lists one as not added, it becomes available again. An added offer that is missing from a page read in the browser stays added, because the page may show one tab only.
+
+**Checked on real pages:** reading, for American Express, Chase and Citi. Pressing has only been tested on copies made for the tests.
 
 ## Browsers
 

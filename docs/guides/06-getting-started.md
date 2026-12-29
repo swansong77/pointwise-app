@@ -21,7 +21,7 @@ Nothing in this guide needs the password of your bank, card issuer or airline ac
 | **Loyalty points, status, certificates** | Connect a mailbox: program emails ("your balance is…", "miles will expire") are read by themselves | same mailbox as above | partly |
 | | Upload a program's PDF statement | 2 minutes per statement | no |
 | | PointWise Companion, the browser extension: on your click it reads the program page you are looking at | 10 minutes once, then one click per capture | no |
-| **Offers** (card-linked deals) | PointWise Companion: one click reads your issuer's offers page | same extension as above | no |
+| **Offers** (card-linked deals) | PointWise Companion: one click reads your issuer's offers page, and one more adds the offers you tick | same extension as above | no |
 | Cards and loyalty accounts only | Type it in | seconds each | no |
 
 Start with **cards, then statements, then loyalty**. That alone gives you most of the value.
@@ -203,7 +203,9 @@ Open **Loyalty**. You will see your balances, what expires in the next 30 days, 
 
 ## Step 5: Offers
 
-**PointWise Companion**, the same extension as in Step 4, works in your own signed-in bank tab, on your click. It imports the latest statement (the one you download, a statement link you choose, or a file you drop), reads the bank's benefit credits page, and reads card-linked offers. After you approve offers in PointWise, it can press the bank's own "Add" button for exactly the ones you chose. Without it, upload statements under **Spending** and add offers by hand in **Offers**.
+**PointWise Companion**, the same extension as in Step 4, works in your own signed-in bank tab, on your click. It imports the latest statement (the one you download, a statement link you choose, or a file you drop), reads the bank's benefit credits page, and reads card-linked offers. To add offers, open the bank's offers page, press **Read Offers on This Page**, tick the ones you want, or **Select All**, and press **Add … Offers to Card**. The extension presses the bank's own button for exactly those and checks that the bank took them. At Chase and Capital One it only reads the list, and you press the buttons.
+
+The extension reads the **whole page**, not only what is on your screen. It can't read what the bank hasn't loaded yet: if the list grows as you scroll, or has a **View all** or **Load more** button, do that first. Without it, upload statements under **Spending** and add offers by hand in **Offers**.
 
 ## Step 5b: Cash-back sites (optional)
 
@@ -251,6 +253,8 @@ Open **Benefits**. The chart below the totals, **Your credits in 2026** (or whic
 | A loyalty value changed by itself | a better source (an email or statement) corrected a hand-typed number. The history under **Sync & Imports** shows what changed and why. |
 | An airline or hotel balance is twice what it should be | it was stored before PointWise knew that two cards can show one account. Capture the page once more |
 | PointWise Companion finds nothing on a page | wait until the page shows your balance and capture again. If that doesn't help, open **Capture debug details** under the button and send it to the server owner. When nothing was found, every digit in it is hidden |
+| An offer is "not added" | the reason stands next to it. Most often the bank's page doesn't have the offer loaded: open the full list, or scroll until it shows, and try again |
+| The extension asks which card the page is for | some banks don't show it. Choose the card at the top of the panel, then read again |
 | A member's link says it is not valid | it expired (7 days), was already used, or was replaced by a newer one. Make a new invitation in Household. |
 
 ## Your data and privacy

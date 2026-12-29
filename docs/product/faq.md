@@ -37,7 +37,10 @@ The card catalog, 5/24 and credit reports are for the US, and amounts are in dol
 It's a starting point. Most catalog entries haven't been re-checked with the issuer. Administrators can see which under **Card Data**. Check the issuer's terms before you apply.
 
 **Will it add offers to my cards for me?**
-The browser extension can press the bank's own button for offers you have approved, in your own signed-in browser. This is a preview.
+Yes, for the offers you tick, or all of them: the browser extension presses the bank's own button in your own signed-in browser, and checks that the bank took it. At Chase and Capital One you press it yourself. This is a preview.
+
+**Does the extension read only what's on my screen?**
+No, the whole page, including the part you would have to scroll to. It can't read what the bank hasn't loaded yet. If the list grows as you scroll, or has a "View all" or "Load more" button, use that first. Offers behind another tab need that tab open.
 
 **Does it use AI?**
 Only if you want it to. Rankings, 5/24 and reminders are plain calculations. A cloud model gets data only after the administrator adds one and you agree, and then only a masked summary.

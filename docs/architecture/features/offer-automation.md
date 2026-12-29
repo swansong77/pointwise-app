@@ -42,7 +42,7 @@ Three bad logins lock the account until you unlock it. Network failures and ende
 Realized savings are statement credits matched to an offer (the existing activation check), so the figure is conservative; "Enrolled and Waiting" is the value of offers you are enrolled in that have not ended.
 
 ## API
-`/api/v1/offer-automation`: `accounts`, `sync`, `inbox?tab=`, `counts`, `approve`, `ignore`, `items/:id/mark-enrolled`, `history`, `attempts`, `savings`, `rules`, `policy`, `tokens`, and the extension endpoints `extension/snapshot`, `extension/queue`, `extension/enroll-results`.
+`/api/v1/offer-automation`: `accounts`, `sync`, `inbox?tab=`, `counts`, `approve`, `ignore`, `items/:id/mark-enrolled`, `history`, `attempts`, `savings`, `rules`, `policy`, `tokens`, and the extension endpoints `extension/snapshot`, `extension/offers`, `extension/approve`, `extension/queue`, `extension/enroll-results`.
 
 ## Security
 Logins, sessions and device-trust markers are AES-256-GCM encrypted with a key from `TOKEN_ENC_KEY`, are write-only through the API, and are redacted from audit rows, events, notifications and AI tools. The Merchant Offer Agent's tools never see them.

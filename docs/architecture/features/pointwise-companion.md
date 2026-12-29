@@ -68,11 +68,11 @@ Some pages show a balance without a label, such as "12,345 miles" alone. A progr
 5. `addOffers` presses one at a time (`pageAddScript`). A button belongs to an offer when a line of its block **is** the store's name, so "Uber" never presses "Uber Eats". Two offers of one store are told apart by their terms.
 6. It looks again after about one and four seconds. An offer whose Add button is still there counts as not added. The results go to `POST /offer-automation/extension/enroll-results`.
 
-A later reading can correct this. If the page tells added offers apart and still lists one as not added, it becomes available again. An added offer that is missing from a page read in the browser stays added, because the page may show one tab only.
+A later reading can correct this. If the page tells added offers apart and still lists one as not added, it becomes available again, but only six hours after it was added. Until the bank's page is loaded again, it goes on listing what was just added. An added offer that is missing from a page read in the browser stays added, because the page may show one tab only.
 
 Capital One's offers are on a site of their own, `capitaloneoffers.com`. There a store may be a logo only, so the picture's description is read as its name, on that site alone. Rates such as "Up to 8X miles" are kept as text, because they aren't a number of miles. This was built from public descriptions, not from a capture.
 
-**Checked on real pages:** reading, for American Express, Chase and Citi. Pressing has only been tested on copies made for the tests.
+**Checked on real pages:** reading, for American Express, Chase and Citi. Pressing, for American Express. At the other banks it has only been tested on copies made for the tests.
 
 ## Browsers
 

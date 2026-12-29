@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { ToolRegistry } from '../../src/ai/tools';
@@ -468,6 +470,47 @@ describe('extension intake', () => {
     // BenefitSync adds its own offers
     await prisma.offerAccount.update({ where: { id: acct.id }, data: { connectorKind: 'BENEFITSYNC' } });
     await approve([list.body.offers[0].id]).expect(400);
+  });
+
+  it('an added offer stays added when the page is read again before the bank refreshed it, and comes back only later', async () => {
+    const acct = await makeAccount({ kind: 'EXTENSION', optIn: false });
+    const tok = (await post('/tokens').expect(201)).body.token as string;
+    const page = (names: string[]) => ['Added to Card (1)', 'Ooma', 'Expires 12/11/2099', 'Recommended Offers', ...names.flatMap((n) => [n, 'Spend $50 or more, earn $10 back', 'Expires 12/31/2099'])].join('\n');
+    const one = async (name: string) => prisma.offerSnapshotItem.findFirstOrThrow({ where: { accountId: acct.id, merchantText: name } });
+    await ingest({ accountId: acct.id, text: page(['Example Shoes', 'Example Books']) }, tok).expect(201);
+    const shoes = await one('Example Shoes');
+    await api(app).post(`${V}/extension/enroll-results`).set(bearer(tok)).send({ accountId: acct.id, results: [{ externalId: shoes.externalId, cardKey: shoes.cardKey, outcome: 'SUCCESS' }] }).expect(201);
+    // the page still open lists it as before; then with one line more
+    for (const names of [['Example Shoes', 'Example Books'], ['Example Shoes', 'Example Books', 'Example Tea']]) {
+      await ingest({ accountId: acct.id, text: page(names) }, tok).expect(201);
+      expect((await one('Example Shoes')).status).toBe('ENROLLED');
+    }
+    // refreshed: it left the open list, and is still added
+    await ingest({ accountId: acct.id, text: page(['Example Books', 'Example Tea']) }, tok).expect(201);
+    expect(await one('Example Shoes')).toMatchObject({ status: 'ENROLLED', decision: 'ENROLLED' });
+    // the next day the bank offers it again: it was not added after all
+    await prisma.offerSnapshotItem.update({ where: { id: shoes.id }, data: { enrolledAt: new Date(Date.now() - 86_400_000) } });
+    await ingest({ accountId: acct.id, text: page(['Example Shoes', 'Example Books']) }, tok).expect(201);
+    expect((await one('Example Shoes')).status).toBe('AVAILABLE');
+  });
+
+  it('the migration gives back only offers that were added and have left the open list', async () => {
+    const acct = await makeAccount({ kind: 'EXTENSION', optIn: false });
+    const tok = (await post('/tokens').expect(201)).body.token as string;
+    await ingest({ accountId: acct.id, text: ['A', 'B', 'C', 'D'].map((n) => `Shop ${n}: Spend $50, get $10 back, expires 12/31/2099`).join('\n') }, tok).expect(201);
+    const items = await prisma.offerSnapshotItem.findMany({ where: { accountId: acct.id }, orderBy: { merchantText: 'asc' } });
+    const taken = { decision: 'FAILED' as const, decisionReason: "The bank's page still shows it as not added.", enrolledAt: null };
+    await prisma.offerSnapshotItem.update({ where: { id: items[0].id }, data: { ...taken, status: 'REMOVED', removedAt: new Date() } }); // added, gone from the list
+    await prisma.offerSnapshotItem.update({ where: { id: items[1].id }, data: { ...taken, status: 'AVAILABLE' } }); // added, still listed as open
+    await prisma.offerSnapshotItem.update({ where: { id: items[2].id }, data: { ...taken, status: 'REMOVED' } }); // never added
+    await prisma.offerSnapshotItem.update({ where: { id: items[3].id }, data: { status: 'REMOVED' } }); // simply ended
+    const at = new Date('2026-12-29T20:31:00Z');
+    for (const i of [0, 1, 3]) await prisma.enrollmentAttempt.create({ data: { userId, itemId: items[i].id, accountId: acct.id, mode: 'BULK_APPROVAL', actor: 'USER', result: 'SUCCESS', createdAt: at } });
+    const sql = readFileSync(join(__dirname, '..', '..', 'prisma', 'migrations', '20270127000000_added_offers_stay_added', 'migration.sql'), 'utf8').replace(/^--.*$/gm, '');
+    for (const q of sql.split(';').filter((x) => x.trim())) await prisma.$executeRawUnsafe(q);
+    const after = await prisma.offerSnapshotItem.findMany({ where: { accountId: acct.id }, orderBy: { merchantText: 'asc' } });
+    expect(after.map((x) => x.status)).toEqual(['ENROLLED', 'AVAILABLE', 'REMOVED', 'REMOVED']);
+    expect(after[0]).toMatchObject({ enrolledAt: at, removedAt: null, decision: 'ENROLLED' });
   });
 
   it('the panel finds the extension account even when a BenefitSync account of the bank was never synced', async () => {

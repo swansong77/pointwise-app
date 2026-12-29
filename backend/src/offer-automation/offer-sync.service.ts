@@ -30,6 +30,9 @@ const SOURCE_BY_KIND: Record<string, OfferSource> = { MOCK: 'CONNECTOR', ISSUER_
 export const MOVED_TO_BENEFITSYNC = 'Issuer sign-ins moved out of PointWise to BenefitSync. Connect this account through BenefitSync in Settings → Connections.';
 const noWait = () => process.env.NODE_ENV === 'test' || process.env.OFFER_SYNC_PACING === 'off';
 
+/** A bank's page that was open while offers were added is taken at its word again after this long. */
+const RELOADED_BY_NOW_MS = 6 * 3_600_000;
+
 /**
  * The one pipeline for scheduled, manual and retried syncs and for inventories pushed by BenefitSync, the extension,
  * email or a paste: read the inventory, diff against the previous snapshot, score, decide, enroll according to the
@@ -194,8 +197,10 @@ export class OfferSyncService {
     // the extension and a paste show what the member had open, which may be one tab of the bank's list
     const page = opts.source === 'EXTENSION' || opts.source === 'USER_ENTERED';
     const open = inv.items.filter((i) => !i.enrolled).map((i) => i.externalId);
-    // the same page as last time can still disagree with what was recorded since: an offer pressed but not added
-    const disagrees = page && !!last && last.hash === hash && inv.items.some((i) => i.enrolled) && (await this.prisma.offerSnapshotItem.count({ where: { accountId: account.id, ...(opts.cardScope !== undefined ? { cardKey: opts.cardScope } : {}), status: 'ENROLLED', externalId: { in: open } } })) > 0;
+    // the same page as last time can still disagree with what was recorded since: an offer pressed but not added. Only when that
+    // was a while ago: until the bank's page is loaded again it goes on listing what was just added
+    const settled = new Date(now.getTime() - RELOADED_BY_NOW_MS);
+    const disagrees = page && !!last && last.hash === hash && inv.items.some((i) => i.enrolled) && (await this.prisma.offerSnapshotItem.count({ where: { accountId: account.id, ...(opts.cardScope !== undefined ? { cardKey: opts.cardScope } : {}), status: 'ENROLLED', OR: [{ enrolledAt: null }, { enrolledAt: { lt: settled } }], externalId: { in: open } } })) > 0;
     if (!opts.partial && last && last.hash === hash && !disagrees) {
       out.idempotent = true;
       out.unchanged = inv.items.length;
@@ -270,6 +275,8 @@ export class OfferSyncService {
       out.enrolled++;
     }
     for (const s of diff.notAdded) {
+      const added = byId.get(s.id)?.enrolledAt;
+      if (added && added > settled) continue;
       await this.prisma.offerSnapshotItem.update({ where: { id: s.id }, data: { status: 'AVAILABLE', enrolledAt: null, autoEnrolled: false, decision: 'FAILED', decisionReason: "The bank's page still shows it as not added.", lastSeenAt: now } });
       const uo = byId.get(s.id)?.userOfferId;
       if (uo) await this.prisma.userOffer.updateMany({ where: { id: uo }, data: { activationStatus: 'PENDING', activatedAt: null, activationVerifiedBy: null } });

@@ -2,6 +2,11 @@
 
 What changed for people who use or run PointWise. A server follows the `main` branch, and **Unreleased**, when it is there, is what `main` has gained since the last numbered release. The admin page shows which version a server runs.
 
+## 2.2.2 (2026-12-29)
+
+### Fixed
+- Offers you added stay added when you read the bank's page again before it has refreshed. PointWise used to take them back. Offers affected by this are put right by the update.
+
 ## 2.2.1 (2026-12-29)
 
 ### Added

@@ -9,7 +9,7 @@ import { PrismaService } from '../common/prisma.service';
 import { daysLeft, duplicateCounts } from '../domain/offer-smart-enroll';
 import { InvItem } from '../domain/offer-snapshot-diff';
 import { parseOfferText } from '../domain/offer-import';
-import { isBankBanner, parseOfferPage } from '../domain/offer-page';
+import { isBankBanner, matchOwnPage, parseOfferPage, type OwnPageOffer } from '../domain/offer-page';
 import { offersHint } from '../domain/capture-hints';
 import { pageDigits } from '../domain/email-alerts';
 import { cardFromDigits } from '../domain/page-activity';
@@ -363,7 +363,7 @@ export class OfferAutomationService {
    * card), so an "Added to Card" offer first seen without its terms stays the same offer when its terms show.
    */
   parsePage(text: string, cardKey: string, issuerCode?: string | null, now = new Date(), offersPage = false) {
-    const { offers, diagnostics } = parseOfferPage(text, { issuerCode, now, offersPage });
+    const { offers, ownPage, diagnostics } = parseOfferPage(text, { issuerCode, now, offersPage });
     const seen = new Set<string>();
     const items: InvItem[] = [];
     for (const p of offers) {
@@ -374,7 +374,7 @@ export class OfferAutomationService {
       seen.add(externalId);
       items.push({ externalId, cardKey, merchantText: p.merchantText, title: p.raw.slice(0, 140), category: null, offerType: p.offerType, valueCents: p.valueCents, percent: p.percent, points: p.points, minSpendCents: p.minSpendCents, terms: p.terms ?? p.raw.slice(0, 600), endsAt: p.endsAt, enrolled: p.enrolled });
     }
-    return { items, diagnostics, enrolled: offers.filter((o) => o.enrolled).length };
+    return { items, ownPage, diagnostics, enrolled: offers.filter((o) => o.enrolled).length };
   }
 
   private async accountForIngest(userId: string, dto: { accountId?: string; issuer?: string; householdMemberId?: string }) {
@@ -472,10 +472,12 @@ export class OfferAutomationService {
     let items: InvItem[] = [];
     let diagnostics: ReturnType<OfferAutomationService['parsePage']>['diagnostics'] | null = null;
     let enrolledCount = 0;
+    let ownPage: OwnPageOffer | null = null;
     if (via === 'EXTENSION') {
       // the bank's offers page itself: "5,000 miles" next to a store is an offer there, and a banner elsewhere
       const page = this.parsePage(dto.text, cardKey, cat?.code, new Date(), !!cat?.offersUrl && !!dto.pagePath && new URL(cat.offersUrl).pathname === dto.pagePath);
       items = page.items;
+      ownPage = page.ownPage;
       diagnostics = page.diagnostics;
       enrolledCount = page.enrolled;
     }
@@ -489,11 +491,26 @@ export class OfferAutomationService {
       const banners = old.filter((o) => isBankBanner(o.merchantText, o.title)).map((o) => o.id);
       if (banners.length) await this.prisma.offerSnapshotItem.updateMany({ where: { id: { in: banners } }, data: { status: 'REMOVED', removedAt: new Date() } });
     }
+    if (ownPage) return this.ingestOwnPage(userId, account, ownPage, cardKey, cards.find((c) => c.id === cardKey)?.lastFour?.slice(-5) ?? null, diag);
     if (items.length === 0) return { accepted: false, accountId: account.id, reason: hint ?? 'No offers were recognised on this page.', found: 0, diagnostics: diag, toAdd: [] as Array<{ externalId: string; cardKey: string }> };
     const result = await this.sync.applyInventory(account, { items, cards: [] }, { source: via, actor: via === 'USER_ENTERED' ? 'USER' : 'SYSTEM', partial: via === 'EMAIL', ...(via === 'EMAIL' ? {} : { cardScope: cardKey }) });
     await this.prisma.offerAccount.update({ where: { id: account.id }, data: { lastSyncAt: capturedAt(dto.capturedAt), syncHealth: 'HEALTHY', lastError: null } });
     await this.sync.event(userId, 'SYNC', via === 'USER_ENTERED' ? 'USER' : 'SYSTEM', { action: 'snapshot', accountId: account.id, via, found: items.length, pageHash: dto.pageHash ?? null });
     return { accepted: true, accountId: account.id, found: items.length, enrolled: enrolledCount || items.filter((i) => i.enrolled).length, crossSells: diagnostics?.crossSells ?? 0, cardKey: cardKey || null, cardMatched: !!cardKey, cardLastFour: cards.find((c) => c.id === cardKey)?.lastFour?.slice(-5) ?? null, diagnostics: diag, added: result.added, updated: result.updated, removed: result.removed, expired: result.expired, unchanged: result.unchanged, idempotent: result.idempotent, warnings: result.warnings, toAdd: !mayPress(account.issuer.name) ? [] : await this.queueFor(userId, account.id, cardKey || undefined) };
+  }
+
+  /**
+   * One offer's own page (Chase opens it when an offer is pressed). It is not the list: nothing is added or taken away from
+   * its other offers, only the offer it is about is recorded as added when the page says so.
+   */
+  private async ingestOwnPage(userId: string, account: { id: string }, own: OwnPageOffer, cardKey: string, cardLastFour: string | null, diagnostics: unknown) {
+    const rows = await this.prisma.offerSnapshotItem.findMany({ where: { userId, accountId: account.id, cardKey, status: { in: ['AVAILABLE', 'ENROLLED'] } }, select: { id: true, merchantText: true, title: true, terms: true, status: true, lastSeenAt: true } });
+    const offer = matchOwnPage(own, rows);
+    const base = { accountId: account.id, cardKey: cardKey || null, cardMatched: !!cardKey, cardLastFour, found: 0, added: 0, diagnostics, toAdd: [] as Array<{ externalId: string; cardKey: string }> };
+    if (!offer) return { ...base, accepted: false, reason: "This is one offer's own page, and PointWise doesn't have that offer yet. Go back to the offers list and read it first." };
+    if (!own.enrolled) return { ...base, accepted: false, reason: `This is the page of the ${offer.merchantText} offer, and it isn't added yet. Add it here, or go back to the offers list.` };
+    if (offer.status === 'AVAILABLE') await this.enrollment.markEnrolled(userId, offer.id, 'EXTENSION', { result: 'ALREADY_ADDED' });
+    return { ...base, accepted: true, found: 1, enrolled: 1, ownPage: offer.merchantText };
   }
 
   /**

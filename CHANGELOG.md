@@ -2,6 +2,15 @@
 
 What changed for people who use or run PointWise. A server follows the `main` branch, and **Unreleased**, when it is there, is what `main` has gained since the last numbered release. The admin page shows which version a server runs.
 
+## Unreleased
+
+### Fixed
+- Chase: after an offer is added, Chase opens that offer's own page. PointWise read it as a list and stored a store called "Offer details". It now recognizes the page: **Read Offers on This Page** there records that offer as added, and **Show Me Each One** moves on by itself.
+- Chase: labels such as "New offers loaded" and "Pay with Freedom" are no longer taken for stores, and a store's line standing inside another offer is read as its own offer. Entries stored that way are removed.
+
+### Changed
+- The extension says more clearly that **Show Me Each One** presses nothing, and the switch for **Automatic adding** is above the list of offers.
+
 ## 2.3.0 (2026-12-29)
 
 ### Added

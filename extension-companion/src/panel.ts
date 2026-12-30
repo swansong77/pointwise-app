@@ -339,7 +339,7 @@ async function runReadBank(issuer: IssuerInfo, kind: 'offers' | 'credits', walle
   const payload = kind === 'credits'
     ? { householdMemberId: member?.id, issuerCode: issuer.code, walletCardId, text, capturedAt: new Date().toISOString(), preview: false, ...(read.path ? { pagePath: read.path } : {}) }
     : { issuer: issuer.name, householdMemberId: member?.id, text, capturedAt: new Date().toISOString(), ...(chosenCard(issuer)?.lastFour ? { chosenLastFour: chosenCard(issuer)!.lastFour!.slice(-5) } : {}), ...(read.path ? { pagePath: read.path } : {}) };
-  const res = await postJson<{ accepted?: boolean; accountId?: string | null; reason?: string; found?: number; enrolled?: number; cardMatched?: boolean; cardLastFour?: string | null; updated?: number }>(server, savedState.token, path, payload);
+  const res = await postJson<{ ownPage?: string; accepted?: boolean; accountId?: string | null; reason?: string; found?: number; enrolled?: number; cardMatched?: boolean; cardLastFour?: string | null; updated?: number }>(server, savedState.token, path, payload);
   if (res.ok && kind === 'offers' && res.body.accountId) {
     const key = `${member?.id ?? '-'}:${issuer.code}`;
     savedState.offerAccountFor[key] = res.body.accountId;
@@ -410,13 +410,13 @@ async function showOffers(issuer: IssuerInfo) {
   box.innerHTML = `
     <div class="section-title"><span>Offers to add (${offers.length})</span></div>
     ${choose ? `<div class="row-actions"><button id="pick-all" type="button" class="secondary">Select All (${offers.length})</button>${offers.some(isRecommended) ? `<button id="pick-rec" type="button" class="secondary">Select Recommended (${offers.filter(isRecommended).length})</button>` : ''}<button id="pick-none" type="button" class="secondary">Clear</button></div>` : ''}
+    ${pressable ? '' : `<details id="press-choice"${allowed ? '' : ' class="card"'}><summary>Automatic adding at ${esc(issuer.name)}: ${allowed ? 'on' : 'off. PointWise can press the buttons for you'}</summary><p class="small">${esc(pressNote(issuer.code, issuer.name))}</p><button id="press-toggle" type="button" class="secondary">${allowed ? 'Turn Off' : 'Turn On Automatic Adding'}</button></details>`}
     ${main.length ? `<ul class="list">${main.map(row).join('')}</ul>` : ''}
     ${rest.length ? `<details${main.length ? '' : ' open'}><summary>Worth less to you (${rest.length})</summary><ul class="list">${rest.map(row).join('')}</ul></details>` : ''}
     ${others ? `<p class="small muted">${others} more on your other cards here. Choose the card above to see them.</p>` : ''}
     ${choose
       ? `<div class="sticky">${allowed ? '<button id="add-offers" type="button" class="primary"></button>' : ''}${showable ? `<button id="show-offers" type="button" class="${allowed ? 'secondary' : 'primary'}"></button>` : ''}<p id="add-note" class="small muted"></p></div>`
-      : '<p class="small">Update PointWise on your server to add offers here.</p>'}
-    ${pressable ? '' : `<details id="press-choice"><summary>Automatic adding at ${esc(issuer.name)}: ${allowed ? 'on' : 'off'}</summary><p class="small">${esc(pressNote(issuer.code, issuer.name))}</p><button id="press-toggle" type="button" class="secondary">${allowed ? 'Turn Off' : 'Turn On Automatic Adding'}</button></details>`}`;
+      : '<p class="small">Update PointWise on your server to add offers here.</p>'}`;
   box.querySelector('#press-toggle')?.addEventListener('click', () => {
     if (!savedState || adding) return;
     savedState.pressAt = { ...savedState.pressAt, [issuer.code]: !allowed };
@@ -440,7 +440,7 @@ async function showOffers(issuer: IssuerInfo) {
     }
     box.querySelector('#add-note')!.textContent = add
       ? `Presses the bank's own Add button for each offer you ticked, on the page you have open.${n > 20 ? ` Takes about ${counted(Math.ceil((n * 1.4) / 60), 'minute')}; you can stop at any time.` : ''}`
-      : `PointWise goes to each offer you ticked and frames it. You press ${issuer.name}'s button, and it moves on.`;
+      : `PointWise frames each ticked offer on the page. It doesn't press anything: you press ${issuer.name}'s button. To have it pressed for you, turn on Automatic adding above.`;
   };
   box.onchange = count;
   const pick = (id: string, want: (o: OpenOffer) => boolean) =>
@@ -543,6 +543,7 @@ async function guideTicked(issuer: IssuerInfo, accountId: string, chosen: OpenOf
   if (!chk.ok) return say(chk.reason, 'error');
   let press: 'added' | 'skip' | 'end' | null = null;
   let added = 0;
+  let already = 0;
   let trouble = '';
   say('');
   box.innerHTML = `<div class="card guide"><p id="guide-at" class="small muted"></p><p class="name" id="guide-name"></p><p id="guide-terms"></p><p id="guide-say" role="status"></p><button id="guide-added" type="button" class="primary">I Added It</button><div class="row-actions"><button id="guide-skip" type="button" class="secondary">Skip</button><button id="guide-end" type="button" class="secondary">Finish</button></div></div>`;
@@ -573,7 +574,7 @@ async function guideTicked(issuer: IssuerInfo, accountId: string, chosen: OpenOf
       }
       if (v?.found) {
         shown = everShown = true;
-        text('#guide-say', v.touched ? `Did ${issuer.name} add it? Then press I Added It.` : `Framed in blue on the page. Press ${issuer.name}'s button there.`);
+        text('#guide-say', v.touched ? `Did ${issuer.name} add it? Then press I Added It.` : `Framed in blue on the page. Now press ${issuer.name}'s button there yourself.`);
       } else {
         const was = shown;
         shown = false; // framed again as soon as it is back
@@ -586,16 +587,17 @@ async function guideTicked(issuer: IssuerInfo, accountId: string, chosen: OpenOf
       const sent = await postJson(server, savedState.token, 'offer-automation/extension/enroll-results', { accountId, results: [{ externalId: r.externalId, cardKey: r.cardKey, outcome }] });
       if (!sent.ok) trouble = `PointWise could not record it: ${sent.message}`;
       else {
-        added++;
+        if (outcome === 'ALREADY_ADDED') already++;
+        else added++;
         ticked.delete(o.id);
       }
     }
     if (trouble || press === 'end') break;
   }
   await guideOffer(page.id, null, 'clear');
-  const msg = [`${added} of ${chosen.length} ${chosen.length === 1 ? 'offer' : 'offers'} added.`, trouble].filter(Boolean).join(' ');
-  if (added) await logActivity({ memberId: member?.id ?? null, subjectCode: issuer.code, subjectName: issuer.name, kind: 'offers', outcome: added === chosen.length ? 'ENROLLED' : 'PARTIAL', message: msg });
-  say(msg, trouble ? 'error' : added ? 'ok' : 'info');
+  const msg = [`${added} of ${chosen.length} ${chosen.length === 1 ? 'offer' : 'offers'} added.`, already ? `${already} ${already === 1 ? 'was' : 'were'} already on your card at ${issuer.name}.` : '', trouble].filter(Boolean).join(' ');
+  if (added || already) await logActivity({ memberId: member?.id ?? null, subjectCode: issuer.code, subjectName: issuer.name, kind: 'offers', outcome: added + already === chosen.length ? 'ENROLLED' : 'PARTIAL', message: msg });
+  say(msg, trouble ? 'error' : added || already ? 'ok' : 'info');
 }
 
 async function runLoyaltyCapture(code: string, accountId?: string, confirmOverride = false) {

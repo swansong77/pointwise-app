@@ -435,6 +435,27 @@ describe('extension intake', () => {
     expect(none.body.accepted).toBe(false);
   });
 
+  it("an offer's own page at Chase marks that offer as added and touches no other", async () => {
+    const chase = await prisma.issuer.findFirstOrThrow({ where: { name: 'Chase' } });
+    const acct = await prisma.offerAccount.create({ data: { userId, issuerId: chase.id, holderLabel: 'own page', connectorKind: 'EXTENSION' } });
+    const tok = (await post('/tokens').expect(201)).body.token as string;
+    const list = ['Chase Offers', 'Moen', '10% cash back', 'Etsy', '8% cash back', 'Lyft', '10% cash back', 'Funko', '20% cash back', 'eBay', '5% cash back', 'New offers loaded', 'Ooma35% cash back'].join('\n');
+    expect((await ingest({ accountId: acct.id, text: list }, tok).expect(201)).body.found).toBe(6);
+    const own = (badge: string) => ['10% cash back', 'Offer details', 'Earn 10% cash back on all of your Moen purchases, until a $50.00 cash back maximum is reached.', badge, 'Shop now', 'Funko', '20% cash back', 'Tinder', '15% cash back'].filter(Boolean).join('\n');
+    const not = await ingest({ accountId: acct.id, text: own('') }, tok).expect(201);
+    expect(not.body).toMatchObject({ accepted: false, reason: expect.stringContaining("isn't added yet") });
+    const yes = await ingest({ accountId: acct.id, text: own('Added to card') }, tok).expect(201);
+    expect(yes.body).toMatchObject({ accepted: true, ownPage: 'Moen' });
+    await ingest({ accountId: acct.id, text: own('Added to card') }, tok).expect(201);
+    const rows = await prisma.offerSnapshotItem.findMany({ where: { accountId: acct.id }, orderBy: { merchantText: 'asc' } });
+    expect(rows.map((r) => `${r.merchantText} ${r.status}`).sort()).toEqual(['Etsy AVAILABLE', 'Funko AVAILABLE', 'Lyft AVAILABLE', 'Moen ENROLLED', 'Ooma AVAILABLE', 'eBay AVAILABLE']);
+    // the list, which doesn't say "added" in words, takes nothing back
+    await ingest({ accountId: acct.id, text: list }, tok).expect(201);
+    expect((await prisma.offerSnapshotItem.findFirstOrThrow({ where: { accountId: acct.id, merchantText: 'Moen' } })).status).toBe('ENROLLED');
+    const unknown = await ingest({ accountId: acct.id, text: own('Added to card').replace('Moen', 'Nobody Knows') }, tok).expect(201);
+    expect(unknown.body).toMatchObject({ accepted: false, reason: expect.stringContaining('read it first') });
+  });
+
   it('queues approved offers for the browser and records what the browser did', async () => {
     const acct = await makeAccount({ kind: 'EXTENSION', optIn: false });
     const tok = (await post('/tokens').expect(201)).body.token as string;

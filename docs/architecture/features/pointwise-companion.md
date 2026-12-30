@@ -71,6 +71,8 @@ Some pages show a balance without a label, such as "12,345 miles" alone. A progr
 
 **Showing offers one by one** (`src/guide.ts`, `guideTicked` in the panel) works at every bank. `pageGuideScript` scrolls to the offer and draws a frame around it. The panel looks about every 0.7 seconds. It records the offer when its block says it was added, or when the member presses **I Added It**. A click without a visible sign is never taken as added. The file contains no click.
 
+**An offer's own page** (Chase opens it after a press) has the full terms under "Offer details", then a badge, then similar offers. `parseOfferPage` returns it as `ownPage`, never as a store. `ingestOwnPage` finds the one stored offer of that card whose store the terms name and whose reward they repeat, and records it as added when the badge says so. It adds and removes nothing else. The layout comes from what one member's readings stored (Dec 2026).
+
 **The list of banks** comes from `GET /offer-automation/extension/waiting`: per bank, how many offers wait and when its page was last read. A token limited to one member gets that member's only.
 
 A later reading can correct this. If the page tells added offers apart and still lists one as not added, it becomes available again, but only six hours after it was added. Until the bank's page is loaded again, it goes on listing what was just added. An added offer that is missing from a page read in the browser stays added, because the page may show one tab only.

@@ -61,6 +61,8 @@ export function isNoise(line: string, hints: PageHints): boolean {
   if (/[•·*]{2,}\s?\d{4,5}\b/.test(line) || /(?:x{2,}|X{2,})[\s-]?\d{4,5}\b/.test(line)) return true;
   if (/^(membership rewards|ultimate rewards|thankyou|points balance|available credit|current balance|statement balance|payment due|minimum payment)\b/i.test(l)) return true;
   if (/^saved from offers\b/i.test(l)) return true;
+  // "Pay with Freedom (...1234)": the card an offer is for
+  if (/^pay with\b.*\(\D*\d{4,5}\)$/i.test(l)) return true;
   return false;
 }
 

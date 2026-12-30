@@ -113,6 +113,18 @@ export function pageGuideScript(r: AddRequest | null, mode: GuideMode): GuideVie
         .some((l) => l.length <= 80 && !/\b(?:not|be|get|to be|until|once|when|recently|newly|just)\s+(?:added|activated|enrolled|selected)\b/.test(l) && (/^[\u2713\u2714]?\s*(?:offer |deal )?(?:added|activated|enrolled|selected|saved)(?: to (?:your )?card)?[.!]?$/.test(l) || (l.includes(name) && /\b(?:added|activated|enrolled)\b/.test(l)))),
     );
   };
+  // Chase opens the offer's own page after a press: its full terms stand under "Offer details", its badge right after them
+  const leaves = all.filter((e) => !e.children.length && !e.shadowRoot && plain(e.textContent ?? '') && visible(e));
+  const heading = leaves.findIndex((e) => plain(e.textContent ?? '') === 'offer details');
+  if (heading >= 0) {
+    const after = leaves.slice(heading + 1, heading + 9).map((e) => plain(e.textContent ?? ''));
+    const reward = /\d+(?:\.\d+)?\s*%|\$\s?\d[\d,]*/.exec(terms)?.[0] ?? '';
+    const own = after.findIndex((t) => ` ${t.replace(/[^a-z0-9]+/g, ' ')} `.includes(` ${name.replace(/[^a-z0-9]+/g, ' ').trim()} `) && t.includes(reward));
+    if (own >= 0 && after.slice(own + 1).some((t) => /^[\u2713\u2714]?\s*(?:added|activated)(?: to (?:your )?card)?[.!]?$/.test(t))) {
+      unmark();
+      return { found: true, added: true, touched: false, otherCard: false };
+    }
+  }
   const target = blocks.find((b) => !isAdded(b)) ?? blocks[0];
   if (!target) {
     if (mode === 'show') unmark();

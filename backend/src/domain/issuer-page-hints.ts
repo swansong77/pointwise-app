@@ -16,13 +16,15 @@ export interface PageHints {
   noise: string[];
   /** the page puts a tagline between the store's name and its terms ("YouTube TV" · "Watch live TV from 100+ channels" · "$20 cash back") */
   taglines?: boolean;
+  /** the heading above the full terms on an offer's own page, which has that one offer (and maybe similar ones), not the list */
+  ownPage?: string;
 }
 
 const GENERIC: PageHints = {
   headers: ['credits', 'benefits', 'card benefits', 'your benefits', 'credit progress', 'track progress', 'offers', 'all offers', 'your offers', 'my offers', 'deals', 'cash back deals', 'in progress', 'completed', 'expired', 'expiring soon', 'new offers', 'available offers', 'available', 'recommended offers', 'recommended for you', 'offers for you', 'added offers', 'activated', 'enrolled', 'used', 'redeemed'],
   added: ['added to card', 'added', 'enrolled', 'activated', 'saved', 'selected', 'your offers', 'my offers', 'added offers', 'activated offers'],
   available: ['recommended offers', 'recommended for you', 'offers for you', 'available offers', 'available', 'all offers', 'new offers', 'new', 'more offers', 'explore offers'],
-  noise: ['view all', 'view all offers', 'view details', 'view more', 'see all', 'see all offers', 'see more offers', 'back to top', 'skip to main content', 'see details', 'see terms', 'details', 'terms', 'terms apply', 'terms and conditions', 'learn more', 'explore now', 'apply now', 'show more', 'show less', 'load more', 'close', 'menu', 'new', 'limited time', 'online', 'online only', 'in store', 'in-store', 'add to card', 'add offer', 'add', 'activate', 'enroll', 'enroll now', 'remove', 'share', 'filter', 'sort', 'sort by', 'search', 'back', 'next', 'previous', 'more', 'expand', 'collapse', 'track progress', 'how it works', 'expiring soon', 'ending soon', 'featured', 'trending', 'popular', 'exclusive', 'go to website', 'visit website', 'more categories', 'all categories'],
+  noise: ['view all', 'view all offers', 'view details', 'view more', 'see all', 'see all offers', 'see more offers', 'back to top', 'skip to main content', 'see details', 'see terms', 'details', 'terms', 'terms apply', 'terms and conditions', 'learn more', 'explore now', 'apply now', 'show more', 'show less', 'load more', 'close', 'menu', 'new', 'limited time', 'online', 'online only', 'in store', 'in-store', 'add to card', 'add offer', 'add', 'activate', 'enroll', 'enroll now', 'remove', 'share', 'filter', 'sort', 'sort by', 'search', 'back', 'next', 'previous', 'more', 'expand', 'collapse', 'track progress', 'how it works', 'expiring soon', 'ending soon', 'featured', 'trending', 'popular', 'exclusive', 'go to website', 'visit website', 'more categories', 'all categories', 'new offers loaded', 'on a subscription purchase'],
 };
 
 /** Per bank, by issuer code (issuer-catalog.ts). */
@@ -33,7 +35,7 @@ const BY_ISSUER: Record<string, Partial<PageHints>> = {
     available: ['recommended offers', 'amex offers'],
     noise: ['save to card', 'enroll in benefit', 'see more benefits', 'view benefit'],
   },
-  CHASE: { headers: ['chase offers', 'all offers', 'added offers', 'new offers', 'card benefits'], added: ['added', 'added offers', 'activated'], available: ['all offers', 'new offers', 'chase offers'], noise: ['+', 'add offer', 'shop now'], taglines: true },
+  CHASE: { headers: ['chase offers', 'all offers', 'added offers', 'new offers', 'card benefits'], added: ['added', 'added offers', 'activated'], available: ['all offers', 'new offers', 'chase offers'], noise: ['+', 'add offer', 'shop now', 'offer details'], taglines: true, ownPage: 'offer details' },
   CAPITAL_ONE: { headers: ['capital one offers', 'credits', 'travel credit', 'benefits'], added: ['activated', 'added'], available: ['all offers', 'featured offers', 'capital one offers'], noise: ['shop now', 'view offer', 'get offer', 'get this deal', 'activate offer', 'activate now', 'shop online', 'in-store only', 'online and in-store', 'exclusions apply', 'favorite', 'home', 'my offers', 'categories', 'for you'] },
   CITI: { headers: ['citi merchant offers', 'merchant offers', 'enrolled offers', 'available offers', 'card benefits'], added: ['enrolled', 'enrolled offers'], available: ['available offers', 'merchant offers', 'citi merchant offers'], noise: ['enroll', 'enroll in offer'] },
   BOA: { headers: ['bankamerideals', 'selected deals', 'available deals', 'my deals'], added: ['selected', 'selected deals', 'my deals'], available: ['available deals', 'new deals', 'bankamerideals'], noise: ['select', 'select deal'] },
@@ -48,7 +50,7 @@ export function pageHintsFor(issuerCode?: string | null): PageHints {
   const extra = issuerCode ? BY_ISSUER[issuerCode.toUpperCase()] : undefined;
   if (!extra) return GENERIC;
   const join = (k: 'headers' | 'added' | 'available' | 'noise') => [...new Set([...GENERIC[k], ...(extra[k] ?? [])])];
-  return { headers: join('headers'), added: join('added'), available: join('available'), noise: join('noise'), ...(extra.taglines ? { taglines: true } : {}) };
+  return { headers: join('headers'), added: join('added'), available: join('available'), noise: join('noise'), ...(extra.taglines ? { taglines: true } : {}), ...(extra.ownPage ? { ownPage: extra.ownPage } : {}) };
 }
 
 export const HINTED_ISSUERS = Object.keys(BY_ISSUER);

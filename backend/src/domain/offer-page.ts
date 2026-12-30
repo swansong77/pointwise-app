@@ -28,6 +28,28 @@ export interface PageOffer extends ParsedOffer {
   terms: string | null;
 }
 
+/** An offer's own page (Chase opens it after a press): its full terms, and whether the page says it is on the card. */
+export interface OwnPageOffer {
+  terms: string;
+  enrolled: boolean;
+}
+
+/**
+ * Which stored offer an own page is about: the one whose store the terms name and whose reward they repeat. The longest
+ * name wins ("Uber Eats" over "Uber"); of two rows of one store, the one listed last. Null when none or unclear.
+ */
+export function matchOwnPage<T extends { merchantText: string; terms?: string | null; title: string; lastSeenAt: Date }>(own: OwnPageOffer, stored: T[]): T | null {
+  const words = (s: string) => ` ${s.toLowerCase().replace(/['\u2019\u00ae\u2122\u2120]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const reward = (s: string) => /\d+(?:\.\d+)?\s*%|\$\s?\d[\d,]*(?:\.\d{2})?/.exec(s)?.[0].replace(/[\s,]|\.00$/g, '') ?? null;
+  const text = words(own.terms);
+  const rewardThere = reward(own.terms);
+  const hits = stored.filter((o) => words(o.merchantText).trim().length >= 2 && text.includes(words(o.merchantText)) && !!rewardThere && reward(o.terms ?? o.title) === rewardThere);
+  const longest = Math.max(0, ...hits.map((o) => words(o.merchantText).length));
+  const best = hits.filter((o) => words(o.merchantText).length === longest);
+  if (new Set(best.map((o) => words(o.merchantText))).size > 1) return null;
+  return best.sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime())[0] ?? null;
+}
+
 export interface OfferDiagnostics {
   textLength: number;
   lines: number;
@@ -59,7 +81,7 @@ const PRODUCT = /\b(card ?members?|additional card|credit card|charge card|(?:pl
 /** a label, never a store */
 const NOT_A_STORE = /^(?:(?:special |bonus |new |limited[- ]time )?(?:bonus|offers?|deals?|rewards?)|cash ?back|statement credit)$/i;
 /** "Etsy8% cash back": the store and its terms in one element, with no space between them */
-const GLUED = /^(.*?[a-z.&!)])(\$\s?\d[\d,]*(?:\.\d{2})?|\d{1,2}(?:\.\d+)?%)(\s*(?:cash ?back|back|off)\b.*)$/i;
+const GLUED = /^(.*?[a-z.&!)+])(\$\s?\d[\d,]*(?:\.\d{2})?|\d{1,3}(?:\.\d+)?%)(\s*(?:cash ?back|back|off)\b.*)$/i;
 /** where an offer counts ("Use in-store only", "Use only at 12 Example Road"): part of its terms, never the store */
 const WHERE = /^(?:use|valid|redeem(?:able)?|good|available)\s+(?:only\s+)?(?:in[- ]?stores?|online|at|in[- ]person|in[- ]app)\b/i;
 const TAGLINE = /^(?:watch|get|enjoy|save|shop|discover|explore|try|stream|find|book|learn|treat|make|premium|quality|great|fresh)\b/i;
@@ -100,7 +122,7 @@ interface Group {
   section: string | null;
 }
 
-export function parseOfferPage(text: string, opts: { issuerCode?: string | null; hints?: PageHints; now?: Date; max?: number; offersPage?: boolean } = {}): { offers: PageOffer[]; diagnostics: OfferDiagnostics } {
+export function parseOfferPage(text: string, opts: { issuerCode?: string | null; hints?: PageHints; now?: Date; max?: number; offersPage?: boolean } = {}): { offers: PageOffer[]; ownPage: OwnPageOffer | null; diagnostics: OfferDiagnostics } {
   const hints = opts.hints ?? pageHintsFor(opts.issuerCode);
   const now = opts.now ?? new Date();
   const max = opts.max ?? 1000; // Citi lists several hundred
@@ -117,6 +139,8 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
   let cur: Group | null = null;
   /** the previous line closed an offer (its expiry), so a badge now belongs to it */
   let justEmitted = false;
+  let own: OwnPageOffer | null = null;
+  let inOwn = false;
   const fresh = (): Group => ({ entries: [], where: null, expiry: null, sawExpiry: false, added: false, section });
 
   const emit = (o: PageOffer) => {
@@ -187,7 +211,28 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
     }
   };
 
-  for (const l of lines) {
+  for (const [at, l] of lines.entries()) {
+    if (hints.ownPage && !own && l.toLowerCase() === hints.ownPage) {
+      const badge: boolean = (cur as Group | null)?.added === true || (justEmitted && offers[offers.length - 1]?.enrolled === true);
+      flush();
+      own = { terms: '', enrolled: badge };
+      inOwn = true;
+      justEmitted = false;
+      continue;
+    }
+    if (inOwn && own) {
+      if (ADDED_BADGE.test(l)) {
+        own.enrolled = true;
+        continue;
+      }
+      if (!own.terms) {
+        if (isTerms(l)) own.terms = maskLine(l);
+        continue;
+      }
+      // more small print, a button or the end date; a short line begins the similar offers below
+      if (l.length > 120 || isNoise(l, hints) || EXPIRY.test(l) || DAYS_LEFT.test(l) || WHERE.test(l)) continue;
+      inOwn = false;
+    }
     // a bare "Added" / "Enrolled" (no count) is the badge of the offer it sits in, or of the one that just ended
     if (ADDED_BADGE.test(l) && !/\(\d+\)/.test(l)) {
       if (cur?.entries.length) cur.added = true;
@@ -226,6 +271,16 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
     }
     if (isTerms(l)) {
       if (cur && cur.entries.some((e) => e.kind === 'terms') && cur.entries.some((e) => e.kind === 'cand')) flush();
+      // "Ollie's" · "Etsy8% cash back" · "5% cash back": another store's line stands inside this offer
+      const inside = cur && cur.entries.length && cur.entries.every((e) => e.kind === 'cand') ? GLUED.exec(l) : null;
+      const next = inside && lines.slice(at + 1).find((x) => !isNoise(x, hints));
+      if (inside && next && !isTerms(inside[1]) && isTerms(next) && !GLUED.test(next)) {
+        const outer: Group | null = cur;
+        cur = { ...fresh(), entries: [{ kind: 'cand', text: inside[1] }, { kind: 'terms', text: `${inside[2]}${inside[3]}` }] };
+        flush();
+        cur = outer;
+        continue;
+      }
       cur ??= fresh();
       const glued = cur.entries.some((e) => e.kind === 'cand') ? null : GLUED.exec(l);
       if (glued && !isTerms(glued[1])) cur.entries.push({ kind: 'cand', text: glued[1] }, { kind: 'terms', text: `${glued[2]}${glued[3]}` });
@@ -244,5 +299,5 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
   flush();
 
   const creditsPage = progressLines >= 2 || sections.some((s) => /credit|spend progress|completed benefits/.test(s));
-  return { offers, diagnostics: { textLength: text.length, lines: lines.length, sections, blocks, crossSells, unread: unread.slice(0, 5), creditsPage } };
+  return { offers, ownPage: own?.terms ? own : null, diagnostics: { textLength: text.length, lines: lines.length, sections, blocks, crossSells, unread: unread.slice(0, 5), creditsPage } };
 }

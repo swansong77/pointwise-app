@@ -65,8 +65,9 @@ export function forCard(offers: OpenOffer[], lastFour: string | null): OpenOffer
 }
 
 /** What a reading of the offers page gave, and which card it was saved for. */
-export function offersRead(b: { accepted?: boolean; reason?: string; found?: number; enrolled?: number; cardMatched?: boolean; cardLastFour?: string | null }, cardsHere: number): string {
+export function offersRead(b: { ownPage?: string; accepted?: boolean; reason?: string; found?: number; enrolled?: number; cardMatched?: boolean; cardLastFour?: string | null }, cardsHere: number): string {
   if (b.accepted === false) return b.reason ?? 'No offers were recognised on this page.';
+  if (b.ownPage) return `${b.ownPage} is on your card. Recorded in PointWise.`;
   const found = b.found ?? 0;
   const head = `${found} ${found === 1 ? 'offer' : 'offers'} read${b.cardMatched && b.cardLastFour ? ` for the card …${b.cardLastFour}` : ''}${b.enrolled ? `, ${b.enrolled} already added` : ''}.`;
   return !b.cardMatched && cardsHere > 1 ? `${head} The page doesn't say which card it is for: choose the card above and read again.` : head;

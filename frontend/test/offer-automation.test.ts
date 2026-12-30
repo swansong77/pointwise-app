@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { actionable, approveSummary, centsText, decisionPhrase, describeRule, dollarsToCents, progressLine, RULE_EXAMPLES, scoreTone, syncFinished } from '@/lib/offer-automation';
 import { checkPage, hostMatches, issuerForHost, joinFrames, lastDigits, normalizeServer, pageAddScript, pageTextScript, sha256Hex, statementLinksScript, tokenLooksValid, trimText } from '../../extension-offers/src/capture';
 import { pageAddScript as companionAdd, pageTextScript as companionText } from '../../extension-companion/src/cards-capture';
-import { addSummary, forCard, groupOffers, maskedOfferLines, offersRead } from '../../extension-companion/src/view-model';
+import { joinViews, pageGuideScript } from '../../extension-companion/src/guide';
+import { addSummary, forCard, groupOffers, maskedOfferLines, offerBanks, offersRead, pressNote } from '../../extension-companion/src/view-model';
 import { ISSUERS } from '../../extension-offers/src/issuers.generated';
 
 describe('offer automation helpers', () => {
@@ -219,6 +220,20 @@ describe('adding offers from PointWise Companion', () => {
     expect(pressed).toEqual(['Uber', 'Nordstrom - Special Offer']);
   });
 
+  it('never presses the neighbour of an offer that has no button', () => {
+    document.body.innerHTML = '<main><div class="offer"><p>Hilton</p><p>Spend $50, get $10 back</p></div><div class="offer"><p>Avis</p><p>Spend $90, get $20 back</p><button>Add to Card</button></div></main>';
+    let presses = 0;
+    document.querySelector('button')!.addEventListener('click', () => { presses += 1; });
+    expect(companionAdd([req('Hilton')])[0].outcome).toBe('FAILURE');
+    expect(presses).toBe(0);
+    expect(companionAdd([req('Avis')])[0].outcome).toBe('SUCCESS');
+  });
+
+  it('takes terms that stand partly beside the name and partly beside the button as one offer', () => {
+    document.body.innerHTML = '<div class="offer"><div><p>Hilton</p><p>Earn $10 back</p></div><div><p>when you spend $50</p><button>Add to Card</button></div></div>';
+    expect(companionAdd([{ ...req('Hilton'), terms: 'Earn $10 back when you spend $50' }])[0].outcome).toBe('SUCCESS');
+  });
+
   it('tells two offers of one store apart by their terms, also when checking', () => {
     document.body.innerHTML = ['$5 Back', '$9 Back'].map((t) => `<div class="offer"><p>Twin Shop</p> <p>${t}</p> <button>Enroll</button></div>`).join('');
     document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.closest('.offer')!.remove()));
@@ -267,6 +282,95 @@ describe('adding offers from PointWise Companion', () => {
     expect(offersRead({ found: 104, enrolled: 10, cardMatched: true, cardLastFour: '71005' }, 9)).toBe('104 offers read for the card …71005, 10 already added.');
     expect(offersRead({ found: 1, cardMatched: false }, 3)).toBe("1 offer read. The page doesn't say which card it is for: choose the card above and read again.");
     expect(offersRead({ accepted: false, reason: 'Wrong page.' }, 1)).toBe('Wrong page.');
+  });
+
+  const at = (hostname: string, f: () => void) => {
+    const real = window.location;
+    Object.defineProperty(window, 'location', { configurable: true, value: { hostname, pathname: '/' } });
+    try {
+      f();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: real });
+    }
+  };
+
+  it('presses Chase\'s + icon once, alone or inside a button, and knows its check mark', () => {
+    document.body.innerHTML = `
+      <div class="t" role="button"><span>Potbelly</span><span>7% cash back</span><mds-icon type="ico_add_circle"></mds-icon></div>
+      <div class="t"><span>Moen</span><span>10% cash back</span><button aria-label="Add offer"><mds-icon type="ico_add_circle"></mds-icon></button></div>
+      <div class="t"><span>eBay</span><span>5% cash back</span><mds-icon type="ico_checkmark_filled"></mds-icon></div>`;
+    const pressed: string[] = [];
+    document.querySelectorAll('.t').forEach((t) => t.addEventListener('click', () => pressed.push(t.firstElementChild!.textContent!)));
+    expect(companionAdd([req('Potbelly'), req('Moen'), req('eBay')]).map((r) => r.outcome)).toEqual(['SUCCESS', 'SUCCESS', 'ALREADY_ADDED']);
+    expect(pressed).toEqual(['Potbelly', 'Moen']);
+  });
+
+  it('Capital One: presses Activate, never a button that opens the store', () => {
+    document.body.innerHTML = `
+      <div class="t"><img alt="Example Outfitters logo"><span>Up to 8X miles</span><button>Get this deal</button></div>
+      <div class="t"><img alt="Example Grill logo"><span>10% back</span><button>Activate Offer</button></div>`;
+    const pressed: string[] = [];
+    document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => pressed.push(b.textContent!)));
+    at('capitaloneoffers.com', () => {
+      const r = companionAdd([req('Example Outfitters'), req('Example Grill'), req('Nowhere')]);
+      expect(r.map((x) => [x.outcome, !!x.opensStore])).toEqual([['FAILURE', true], ['SUCCESS', false], ['FAILURE', false]]);
+    });
+    expect(pressed).toEqual(['Activate Offer']);
+  });
+
+  describe('showing offers one by one', () => {
+    const ask = (merchantText: string, terms: string | null = null, cardLastFour: string | null = null) => ({ externalId: 'x', cardKey: 'c', merchantText, terms, cardLastFour });
+    const framed = () => [...document.querySelectorAll('[data-pointwise-offer]')].map((e) => e.id);
+
+    it('frames the right offer and never clicks', () => {
+      document.body.innerHTML = `<main><div id="a"><p>Twin Shop</p><p>5% cash back</p><button>+</button></div><div id="b"><p>Twin Shop</p><p>15% cash back</p><button>+</button></div><div id="c"><p>Twin Shop Kids</p><p>5% cash back</p><button>+</button></div></main>`;
+      let clicks = 0;
+      document.addEventListener('click', () => { clicks += 1; });
+      expect(pageGuideScript(ask('Twin Shop', '5% cash back'), 'show')).toEqual({ found: true, added: false, touched: false, otherCard: false });
+      expect(framed()).toEqual(['a']);
+      pageGuideScript(ask('Twin Shop', '15% cash back'), 'show');
+      expect(framed()).toEqual(['b']);
+      expect(clicks).toBe(0);
+      document.querySelector<HTMLElement>('#b button')!.click(); // the member
+      expect(pageGuideScript(ask('Twin Shop', '15% cash back'), 'look')).toMatchObject({ found: true, added: false, touched: true });
+      document.querySelector('#b button')!.outerHTML = '<span>Added</span>';
+      expect(pageGuideScript(ask('Twin Shop', '15% cash back'), 'look')).toMatchObject({ added: true });
+      pageGuideScript(null, 'clear');
+      expect(framed()).toEqual([]);
+      expect(document.querySelector<HTMLElement>('#b')!.style.outline).toBe('');
+    });
+
+    it('takes only a clear sign as added', () => {
+      const says = (badge: string) => {
+        document.body.innerHTML = `<main><div id="a"><p>Moen</p><p>10% cash back</p>${badge}</div></main>`;
+        return pageGuideScript(ask('Moen', '10% cash back'), 'look').added;
+      };
+      expect(['<span>Added</span>', '<button aria-label="Added to your card"></button>', '<mds-icon type="ico_checkmark_filled"></mds-icon>', '<b>✓ Activated</b>'].map(says)).toEqual([true, true, true, true]);
+      expect(['<span>Recently added</span>', '<button>Add</button>', '<span>Not added</span>', '<p>Offer must be activated before you shop</p>', '<mds-icon type="ico_add_circle"></mds-icon>'].map(says)).toEqual([false, false, false, false, false]);
+    });
+
+    it('finds a store that is only a logo, and one inside a shadow root', () => {
+      document.body.innerHTML = '<main><a id="l"><img alt="Example Outfitters logo"><div>Up to 8X miles</div></a><a><img alt="Other logo"><div>Up to 8X miles</div></a><div id="h"></div></main>';
+      expect(pageGuideScript(ask('Example Outfitters', 'Up to 8X miles'), 'show').found).toBe(true);
+      expect(framed()).toEqual(['l']);
+      document.querySelector('#h')!.attachShadow({ mode: 'open' }).innerHTML = '<div><h3>Uber</h3><p>$10 Back</p><button>Enroll</button></div>';
+      expect(pageGuideScript(ask('Uber', '$10 Back'), 'look').found).toBe(true);
+    });
+
+    it('says when the page is open for another card or has no such offer', () => {
+      document.body.innerHTML = '<p>Sapphire (...4321)</p><main><div><p>Moen</p><p>10% cash back</p></div></main>';
+      expect(pageGuideScript(ask('Moen', '10% cash back', '9999'), 'show')).toMatchObject({ found: false, otherCard: true });
+      expect(pageGuideScript(ask('Moen', '10% cash back', '4321'), 'show').found).toBe(true);
+      expect(pageGuideScript(ask('Moe', '10% cash back'), 'show').found).toBe(false);
+      expect(joinViews([null, { found: false, added: false, touched: true, otherCard: false }])).toMatchObject({ found: false, touched: true });
+    });
+  });
+
+  it('lists the banks the member has cards at, those with offers first', () => {
+    const b = offerBanks(['CHASE', 'AMEX', 'AMEX', 'NOBANK'], ISSUERS, [{ code: 'CHASE', waiting: 3, lastReadAt: '2026-12-29T00:00:00Z' }]);
+    expect(b.map((x) => [x.code, x.waiting])).toEqual([['CHASE', 3], ['AMEX', 0]]);
+    expect(b.every((x) => x.url.startsWith('https://'))).toBe(true);
+    expect(pressNote('CHASE', 'Chase')).toMatch(/could restrict or close/);
   });
 
   it('says how many were added and why the others were not', () => {

@@ -60,6 +60,8 @@ const PRODUCT = /\b(card ?members?|additional card|credit card|charge card|(?:pl
 const NOT_A_STORE = /^(?:(?:special |bonus |new |limited[- ]time )?(?:bonus|offers?|deals?|rewards?)|cash ?back|statement credit)$/i;
 /** "Etsy8% cash back": the store and its terms in one element, with no space between them */
 const GLUED = /^(.*?[a-z.&!)])(\$\s?\d[\d,]*(?:\.\d{2})?|\d{1,2}(?:\.\d+)?%)(\s*(?:cash ?back|back|off)\b.*)$/i;
+/** where an offer counts ("Use in-store only", "Use only at 12 Example Road"): part of its terms, never the store */
+const WHERE = /^(?:use|valid|redeem(?:able)?|good|available)\s+(?:only\s+)?(?:in[- ]?stores?|online|at|in[- ]person|in[- ]app)\b/i;
 const TAGLINE = /^(?:watch|get|enjoy|save|shop|discover|explore|try|stream|find|book|learn|treat|make|premium|quality|great|fresh)\b/i;
 
 /** Something stored as an offer that is the bank's own banner or a page button. Readings before 2.1.0 kept a few. */
@@ -68,6 +70,7 @@ const POINTS_ONLY = /\b\d[\d,]*\s*(?:bonus\s+)?(?:points|miles)\b/i;
 
 function cleanMerchant(s: string): string {
   return s
+    .replace(/^shop (?:now )?(?:at|with)\s+(.+?)!?$/i, '$1')
     .replace(/\s*[-–—]\s*special (?:amex |american express |card ?member )?offer\b.*$/i, '')
     .replace(/[®™℠]/g, '')
     .replace(/^[✓✔•·\s]+|[\s:–—-]+$/g, '')
@@ -89,6 +92,8 @@ function expiryOf(rest: string, now: Date): Date | null {
 
 interface Group {
   entries: Array<{ kind: 'cand' | 'terms'; text: string }>;
+  /** where it counts, as the page says it */
+  where: string | null;
   expiry: Date | null;
   sawExpiry: boolean;
   added: boolean;
@@ -112,7 +117,7 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
   let cur: Group | null = null;
   /** the previous line closed an offer (its expiry), so a badge now belongs to it */
   let justEmitted = false;
-  const fresh = (): Group => ({ entries: [], expiry: null, sawExpiry: false, added: false, section });
+  const fresh = (): Group => ({ entries: [], where: null, expiry: null, sawExpiry: false, added: false, section });
 
   const emit = (o: PageOffer) => {
     if (offers.length < max) offers.push(o);
@@ -176,6 +181,10 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
       termsShown: reward,
       terms: terms.length ? maskLine(termsText).slice(0, 600) : null,
     });
+    if (g.where && terms.length) {
+      const o = offers[offers.length - 1];
+      o.raw = `${o.raw} (${maskLine(g.where)})`;
+    }
   };
 
   for (const l of lines) {
@@ -221,6 +230,10 @@ export function parseOfferPage(text: string, opts: { issuerCode?: string | null;
       const glued = cur.entries.some((e) => e.kind === 'cand') ? null : GLUED.exec(l);
       if (glued && !isTerms(glued[1])) cur.entries.push({ kind: 'cand', text: glued[1] }, { kind: 'terms', text: `${glued[2]}${glued[3]}` });
       else cur.entries.push({ kind: 'terms', text: l });
+      continue;
+    }
+    if (WHERE.test(l) && l.length <= 120) {
+      if (cur) cur.where = l;
       continue;
     }
     if (l.length > 120) continue; // a paragraph of fine print

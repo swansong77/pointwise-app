@@ -329,3 +329,15 @@ Format: Context · Options · Decision · Consequences · Status. Evidence and i
 - **Not chosen.** The Chrome Web Store would make this a single click and update by itself. It costs a one-time fee and a review of each version, and belongs to whoever publishes it. The connecting part works the same with a copy from a store, so this can still be done later. Decided on 2026-12-29: not for now.
 - **Consequences.** Browsers still ask for Developer mode, and updates need the file once more.
 - **Status:** accepted (2026-12-29).
+
+## ADR-040 — Adding offers at Chase and Capital One (amends ADR-024, ADR-033, ADR-038)
+
+- **Problem.** The extension listed offers at Chase and Capital One, but adding them was left entirely to the member. Chase's terms count scripts as unauthorized use. Capital One's terms for offers were not checked.
+- **Decision.**
+  1. By default, PointWise shows each ticked offer on the bank's page and the member presses the button. That mode has no code that clicks.
+  2. The member may turn on automatic adding for a bank, in one browser, after reading what it risks. The server approves offers for pressing there only when the extension says that the member did.
+  3. It runs only while the member watches, for ticked offers. It doesn't disguise itself, doesn't answer a bank's checks, and stops when the page doesn't react as expected.
+  4. Buttons that open a store are never pressed. Shopping through an offer counts only when it leads to the purchase, so pressing them in bulk would achieve nothing.
+- **Unchanged.** PointWise's server and the sync services don't sign in to Chase or Capital One and press nothing there.
+- **Consequences.** A member who turns this on at Chase risks their account. The extension, the guide and the FAQ say so.
+- **Status:** accepted (2026-12-29).

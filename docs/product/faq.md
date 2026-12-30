@@ -40,7 +40,7 @@ The card catalog, 5/24 and credit reports are for the US, and amounts are in dol
 It's a starting point. Most catalog entries haven't been re-checked with the issuer. Administrators can see which under **Card Data**. Check the issuer's terms before you apply.
 
 **Will it add offers to my cards for me?**
-Yes, for the offers you tick, or all of them: the browser extension presses the bank's own button in your own signed-in browser, and checks that the bank took it. At Chase and Capital One you press it yourself. This is a preview.
+Yes, for the offers you tick, or all of them: the browser extension presses the bank's own button in your own signed-in browser, and checks that the bank took it. At Chase and Capital One it shows you each offer and you press the button, unless you turn on automatic adding there. Chase's terms count scripts as unauthorized use, so Chase could restrict or close your accounts for it. Most Capital One offers have nothing to add: you open the store from the offer each time you shop. This is a preview.
 
 **Does the extension read only what's on my screen?**
 No, the whole page, including the part you would have to scroll to. It can't read what the bank hasn't loaded yet. If the list grows as you scroll, or has a "View all" or "Load more" button, use that first. Offers behind another tab need that tab open.

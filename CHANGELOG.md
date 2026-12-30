@@ -2,6 +2,21 @@
 
 What changed for people who use or run PointWise. A server follows the `main` branch, and **Unreleased**, when it is there, is what `main` has gained since the last numbered release. The admin page shows which version a server runs.
 
+## 2.3.0 (2026-12-29)
+
+### Added
+- Adding offers at Chase and Capital One. PointWise Companion can show the offers you ticked one by one on the bank's page: it frames the offer, you press the bank's button, and it moves on. **Show Me Each One** does the same at every other bank, for offers that couldn't be added.
+- Automatic adding at Chase and Capital One, for each bank and browser, off until you turn it on. Chase's terms count scripts as unauthorized use, and the extension says so first. At Capital One only offers with an Activate button can be added; the others open the store when you shop.
+- The extension lists your banks with the number of offers waiting at each, and opens their offers pages.
+
+### Changed
+- If a page doesn't say which card its offers are for, choosing the card in the extension reads the page again by itself.
+- Offers that couldn't be added stay ticked.
+
+### Fixed
+- When an offer had no Add button, the extension could press the button of the offer beside it.
+- Notes such as "Use in-store only", "Go to website" or "Terms apply." are no longer taken for the store's name.
+
 ## 2.2.2 (2026-12-29)
 
 ### Fixed

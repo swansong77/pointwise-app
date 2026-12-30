@@ -18,6 +18,10 @@ export { CARD_CAT_LABEL };
 /** One captured offer that isn't on the card yet (GET offer-automation/extension/offers). */
 export interface OpenOffer {
   id: string;
+  /** missing from servers before 2.3.0: then offers can't be shown one by one */
+  externalId?: string;
+  cardKey?: string;
+  terms?: string | null;
   merchant: string;
   title: string;
   valueCents: number;
@@ -75,6 +79,22 @@ export function addSummary(results: Array<{ outcome: string; message?: string }>
   for (const r of results) if (r.outcome === 'FAILURE') why.set(r.message ?? 'The page did not accept it.', (why.get(r.message ?? 'The page did not accept it.') ?? 0) + 1);
   const n = results.length;
   return [`${ok} of ${n} ${n === 1 ? 'offer' : 'offers'} added.`, ...[...why].map(([m, c]) => `${c} not added: ${m}`)].join(' ');
+}
+
+/** What the member should know before turning on automatic adding where the bank speaks against scripts. */
+export function pressNote(code: string, name: string): string {
+  if (code === 'CAPITAL_ONE') return "PointWise presses Activate where an offer has it. Most Capital One offers have nothing to add: you open the store from the offer each time you shop. Capital One's terms for offers were not checked.";
+  if (code === 'CHASE') return "Chase's terms count scripts as unauthorized use. Chase could restrict or close your accounts for this. PointWise doesn't hide what it does. You decide, for your own accounts.";
+  return `${name}'s terms may not allow this. You decide, for your own accounts.`;
+}
+
+/** The banks where this member has cards and offers can be read, those with waiting offers first. */
+export function offerBanks(codes: string[], issuers: IssuerInfo[], banks: Array<{ code: string; waiting: number; lastReadAt: string | null }>): Array<{ code: string; name: string; url: string; waiting: number; lastReadAt: string | null }> {
+  const have = new Set(codes);
+  return issuers
+    .filter((i) => have.has(i.code) && i.offersUrl)
+    .map((i) => ({ code: i.code, name: i.name, url: i.offersUrl!, waiting: 0, lastReadAt: null, ...banks.find((b) => b.code === i.code) }))
+    .sort((a, b) => b.waiting - a.waiting || a.name.localeCompare(b.name));
 }
 
 export type TabContext =

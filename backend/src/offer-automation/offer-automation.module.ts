@@ -166,6 +166,11 @@ export class OfferExtensionController {
     const ask = { accountId, issuer, householdMemberId };
     return this.svc.openForExtension(await this.user(req, ask), ask);
   }
+  /** How many offers wait at each bank, for the panel's list of banks. */
+  @Get('waiting') async waiting(@Req() req: Request, @Query('householdMemberId', new ParseUUIDPipe({ optional: true })) householdMemberId?: string) {
+    const ask = { householdMemberId };
+    return this.svc.waitingForExtension(await this.user(req, ask), ask);
+  }
   /** The member ticked these offers in the panel and pressed Add: that is the approval. Returns what the panel may press. */
   @Post('approve') async approve(@Req() req: Request, @Body() dto: ExtensionApproveDto) {
     return this.svc.approveFromExtension(await this.user(req, { accountId: dto.accountId }), dto);

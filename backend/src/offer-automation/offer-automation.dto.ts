@@ -98,6 +98,7 @@ export class EnrollResultDto {
 export class ExtensionApproveDto {
   @ApiProperty({ description: 'the account whose offers the member ticked' }) @IsUUID() accountId: string;
   @ApiProperty({ type: [String] }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @IsUUID('all', { each: true }) itemIds: string[];
+  @ApiPropertyOptional({ description: "the member turned on automatic adding for this bank, whose terms speak against scripts" }) @IsOptional() @IsBoolean() memberAllowsPressing?: boolean;
 }
 
 export class EnrollResultsDto {

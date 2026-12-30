@@ -16,7 +16,7 @@ How PointWise protects a household's data, and what it doesn't do yet. For peopl
 - Access tokens for the extension and other apps can do only what they were made for, and can be revoked.
 - A browser connected for a household member reaches only that member's cards, points and offers, whatever the extension asks for. Setup links work once, for seven days, and are stored as hashes.
 - A server tells browser extensions on the home network its address, so they can find it. It tells web pages nothing, and nothing about the household.
-- The extension presses a bank's own Add button only for offers you ticked, and nothing else on a bank's page. It presses nothing at Chase or Capital One, and the server refuses to approve offers for the extension there.
+- The extension presses a bank's own Add button only for offers you ticked, and nothing else on a bank's page. At Chase and Capital One it presses nothing unless the member turned on automatic adding for that bank in their own browser. Without that, the server refuses to approve offers for the extension there. The mode that shows offers one by one contains no code that clicks. A token stolen from the extension could claim that choice, but it can't press anything at a bank.
 - **Whoever controls the server can read its database.** Encryption protects the items below, not everything.
 
 ## Encryption

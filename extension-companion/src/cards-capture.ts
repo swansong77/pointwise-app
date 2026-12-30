@@ -253,6 +253,8 @@ export interface AddResult {
   outcome: 'SUCCESS' | 'FAILURE' | 'ALREADY_ADDED';
   message?: string;
   byTerms?: boolean;
+  /** nothing to add: the offer is on the page, but its button opens the store (Capital One) */
+  opensStore?: boolean;
 }
 
 /**
@@ -265,10 +267,11 @@ export interface AddResult {
 export function pageAddScript(requests: AddRequest[], check = false): AddResult[] {
   // the page may write "Macy’s®" where the captured name has "Macy's"
   const plain = (s: string) => s.toLowerCase().replace(/[\u2018\u2019\u0060]/g, "'").replace(/[\u00ae\u2122\u2120]/g, '').replace(/\s+/g, ' ').trim();
+  const rewards = (t: string) => (t.match(/\d\s*%|\$\s?\d|\d\s*x\s+(?:miles|points)|\d\s*(?:bonus )?(?:miles|points)\b/g) ?? []).length;
   const results: AddResult[] = [];
   const buttons: HTMLElement[] = [];
   const collectButtons = (root: Document | ShadowRoot | Element) => {
-    root.querySelectorAll('button, [role="button"], a').forEach((el) => {
+    root.querySelectorAll('button, [role="button"], a, mds-icon').forEach((el) => {
       if (el instanceof HTMLElement) buttons.push(el);
     });
     root.querySelectorAll('*').forEach((el) => {
@@ -289,21 +292,35 @@ export function pageAddScript(requests: AddRequest[], check = false): AddResult[
     };
     return (block.innerText || '').split('\n').some(said) || said(block.textContent || '') || Array.from(block.querySelectorAll('*')).some((e) => said(e.textContent || ''));
   };
+  // Chase draws its + and its check mark as an icon element without words
+  const icon = (b: HTMLElement) => (b.tagName === 'MDS-ICON' ? (/add|plus/i.test(b.getAttribute('type') ?? '') ? 'add' : /check/i.test(b.getAttribute('type') ?? '') ? 'added' : 'icon') : '');
   const label = (b: HTMLElement) =>
-    [b.innerText || b.textContent || '', b.getAttribute('aria-label') || '', b.getAttribute('title') || '']
+    icon(b) || ([b.innerText || b.textContent || '', b.getAttribute('aria-label') || '', b.getAttribute('title') || '']
       .map((s) => s.replace(/\s+/g, ' ').trim().toLowerCase())
-      .find(Boolean) ?? '';
+      .find(Boolean) ?? '');
   const isAddedLabel = (l: string) => /\b(added|enrolled|activated|selected|saved)\b/.test(l) || /^✓/.test(l);
   const isActionLabel = (l: string, merchantLower: string) => {
+    if (/^(?:get|shop|view|see)\b/.test(l)) return false; // opens the store or the details
     if (isAddedLabel(l)) return true;
     if (l === '+' || l === 'add +' || /^(add|add to card|add offer|enroll|activate|select)(\b|$)/.test(l)) return true;
     return /^(add|enroll|activate|select)\b/.test(l) && (!merchantLower || l.includes(merchantLower) || l.includes('offer') || l.includes('deal') || l.includes('card'));
+  };
+  // the + icon inside a button that already says Add is the same button
+  const acts = (b: HTMLElement, name: string) => {
+    if (!isActionLabel(label(b), name)) return false;
+    if (b.tagName !== 'MDS-ICON') return true;
+    const around = b.parentElement?.closest<HTMLElement>('button, [role="button"], a');
+    return !around || !isActionLabel(label(around), name);
   };
   const hostOrParent = (el: HTMLElement): HTMLElement | null => {
     if (el.parentElement) return el.parentElement;
     const root = el.getRootNode();
     return root && 'host' in root && (root as ShadowRoot).host instanceof HTMLElement ? ((root as ShadowRoot).host as HTMLElement) : null;
   };
+  // Capital One: most offers have no Add button. The store is opened from the offer each time, and that is not done for the member
+  const opensStore = (name: string) =>
+    /(^|\.)capitalone(?:offers)?\.com$/i.test(location.hostname) &&
+    (Array.from(document.querySelectorAll('img')).some((i) => plain(i.alt).replace(/\s*\b(?:merchant |brand |company )?(?:logo|image|icon)$/, '').trim() === name) || (document.body ? names(document.body, name) : false));
   // Best-effort active card detection in this frame (dropdown or selected card header)
   const activeDigits: string[] = [];
   const selText = Array.from(document.querySelectorAll('select, [aria-selected="true"], [class*="selected-card" i], [data-testid*="selected-card" i]'))
@@ -335,15 +352,19 @@ export function pageAddScript(requests: AddRequest[], check = false): AddResult[
     // A button belongs to the offer when the smallest block around it that names the merchant holds only that one action button
     const said = new Map<HTMLElement, string>();
     let candidates = buttons.filter((b) => {
-      if (!isActionLabel(label(b), name)) return false;
+      if (!acts(b, name)) return false;
       let block: HTMLElement | null = b;
+      let own = 0; // rewards in the button's own offer: a block with more of them holds a neighbour too
       for (let depth = 0; depth < 8 && block !== null; depth++) {
-        const t = plain(block.innerText || block.textContent || '');
+        const pics = /(^|\.)capitaloneoffers\.com$/i.test(location.hostname) ? Array.from(block.querySelectorAll('img')).map((x) => x.alt.replace(/\s*\b(?:merchant |brand |company )?(?:logo|image|icon)\b\s*$/i, '')) : [];
+        const t = plain([...pics, block.innerText || block.textContent || ''].join(' '));
+        if (own && rewards(t) > Math.max(own, rewards(plain(`${r.merchantText} ${r.terms ?? ''}`)))) return false;
+        own ||= rewards(t);
         if (t.includes(name)) {
           if (t.length >= 1500) return false;
-          if (!names(block, name)) return false;
+          if (!pics.some((x) => plain(x) === name) && !names(block, name)) return false;
           const found: HTMLElement = block;
-          const inside = buttons.filter((x) => isActionLabel(label(x), name) && (found.contains(x) || x.getRootNode() === found.shadowRoot));
+          const inside = buttons.filter((x) => acts(x, name) && (found.contains(x) || x.getRootNode() === found.shadowRoot));
           if (inside.length === 1) said.set(b, t);
           return inside.length === 1;
         }
@@ -360,7 +381,8 @@ export function pageAddScript(requests: AddRequest[], check = false): AddResult[
     if (check) {
       const still = candidates.some((b) => !isAddedLabel(label(b)) && !(b as HTMLButtonElement).disabled);
       results.push(still ? { ...base, outcome: 'FAILURE', message: 'The bank did not confirm it. Look at the offer on the page.' } : { ...base, outcome: 'SUCCESS' });
-    } else if (candidates.length === 0) results.push({ ...base, outcome: 'FAILURE', message: 'The offer was not found on this page. Open the full offers list, or scroll until it shows, and try again.' });
+    } else if (candidates.length === 0 && opensStore(name)) results.push({ ...base, outcome: 'FAILURE', opensStore: true, message: 'Nothing to add: open the store from this offer when you shop.' });
+    else if (candidates.length === 0) results.push({ ...base, outcome: 'FAILURE', message: 'The offer was not found on this page. Open the full offers list, or scroll until it shows, and try again.' });
     else if (candidates.length > 1) results.push({ ...base, outcome: 'FAILURE', message: 'More than one match; add this one yourself.' });
     else if (isAddedLabel(label(candidates[0]))) results.push({ ...base, outcome: 'ALREADY_ADDED' });
     else {

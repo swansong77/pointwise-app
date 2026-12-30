@@ -472,6 +472,28 @@ describe('extension intake', () => {
     await approve([list.body.offers[0].id]).expect(400);
   });
 
+  it('Chase: approved from the panel only when the member turned on automatic adding; the bank list counts what waits', async () => {
+    const issuer = await prisma.issuer.upsert({ where: { name: 'Chase' }, update: {}, create: { name: 'Chase' } });
+    const acct = (await post('/accounts', { issuerId: issuer.id, holderLabel: 'Chase panel', connectorKind: 'EXTENSION' }).expect(201)).body;
+    const tok = (await post('/tokens').expect(201)).body.token as string;
+    await ingest({ accountId: acct.id, text: 'Chase Offers\nPotbelly\nUse in-store only\n7% cash back\nMoen\n10% cash back' }, tok).expect(201);
+    const open = await api(app).get(`${V}/extension/offers?accountId=${acct.id}`).set(bearer(tok)).expect(200);
+    expect(open.body.pressable).toBe(false);
+    expect(open.body.offers.map((o: { merchant: string }) => o.merchant).sort()).toEqual(['Moen', 'Potbelly']);
+    expect(open.body.offers[0]).toMatchObject({ externalId: expect.any(String), cardKey: expect.any(String) });
+    const itemIds = open.body.offers.map((o: { id: string }) => o.id);
+    await api(app).post(`${V}/extension/approve`).set(bearer(tok)).send({ accountId: acct.id, itemIds }).expect(400);
+    const yes = await api(app).post(`${V}/extension/approve`).set(bearer(tok)).send({ accountId: acct.id, itemIds, memberAllowsPressing: true }).expect(201);
+    expect(yes.body.toAdd).toHaveLength(2);
+    const chase = async () => (await api(app).get(`${V}/extension/waiting`).set(bearer(tok)).expect(200)).body.banks.find((b: { code: string }) => b.code === 'CHASE');
+    const before = await chase();
+    await api(app).post(`${V}/extension/enroll-results`).set(bearer(tok)).send({ accountId: acct.id, results: [{ externalId: yes.body.toAdd[0].externalId, cardKey: yes.body.toAdd[0].cardKey, outcome: 'SUCCESS' }] }).expect(201);
+    expect((await chase()).waiting).toBe(before.waiting - 1);
+    expect(before.lastReadAt).toBeTruthy();
+    await api(app).get(`${V}/extension/waiting`).expect(401);
+    await prisma.offerAccount.delete({ where: { id: acct.id } }); // later tests count Chase offers
+  });
+
   it('an added offer stays added when the page is read again before the bank refreshed it, and comes back only later', async () => {
     const acct = await makeAccount({ kind: 'EXTENSION', optIn: false });
     const tok = (await post('/tokens').expect(201)).body.token as string;
@@ -537,7 +559,7 @@ describe('extension intake', () => {
     const id = list.body.offers[0].id as string;
     await api(app).post(`${V}/extension/approve`).set(bearer(tok)).send({ accountId: acct.id, itemIds: [id] }).expect(400);
     const r = await post('/approve', { itemIds: [id] }).expect(201);
-    expect(r.body[0].message).toBe("Add them on Chase's site yourself.");
+    expect(r.body[0].message).toBe("Add them on Chase's offers page.");
     expect((await api(app).get(`${V}/extension/queue?accountId=${acct.id}`).set(bearer(tok)).expect(200)).body.toAdd).toEqual([]);
     await prisma.offerAccount.delete({ where: { id: acct.id } }); // later tests count Chase offers
   });

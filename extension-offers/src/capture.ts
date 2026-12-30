@@ -265,6 +265,7 @@ export interface AddResult {
 export function pageAddScript(requests: AddRequest[], check = false): AddResult[] {
   // the page may write "Macy’s®" where the captured name has "Macy's"
   const plain = (s: string) => s.toLowerCase().replace(/[\u2018\u2019\u0060]/g, "'").replace(/[\u00ae\u2122\u2120]/g, '').replace(/\s+/g, ' ').trim();
+  const rewards = (t: string) => (t.match(/\d\s*%|\$\s?\d|\d\s*x\s+(?:miles|points)|\d\s*(?:bonus )?(?:miles|points)\b/g) ?? []).length;
   const results: AddResult[] = [];
   const buttons: HTMLElement[] = [];
   const collectButtons = (root: Document | ShadowRoot | Element) => {
@@ -337,8 +338,11 @@ export function pageAddScript(requests: AddRequest[], check = false): AddResult[
     let candidates = buttons.filter((b) => {
       if (!isActionLabel(label(b), name)) return false;
       let block: HTMLElement | null = b;
+      let own = 0; // rewards in the button's own offer: a block with more of them holds a neighbour too
       for (let depth = 0; depth < 8 && block !== null; depth++) {
         const t = plain(block.innerText || block.textContent || '');
+        if (own && rewards(t) > Math.max(own, rewards(plain(`${r.merchantText} ${r.terms ?? ''}`)))) return false;
+        own ||= rewards(t);
         if (t.includes(name)) {
           if (t.length >= 1500) return false;
           if (!names(block, name)) return false;

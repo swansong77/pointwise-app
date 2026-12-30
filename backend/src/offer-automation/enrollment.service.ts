@@ -107,10 +107,10 @@ export class EnrollmentService {
       if (!handle) {
         // extension, email and manual accounts: queue for the member's own browser
         const byHand = issuerForName(account.issuer?.name)?.scripted === false;
-        await this.prisma.offerSnapshotItem.updateMany({ where: { id: { in: live.map((i) => i.id) } }, data: { decision: 'APPROVED', decisionReason: byHand ? `Approved. Add it on ${account.issuer.name}'s site yourself, then read the offers again or choose I Added It.` : 'Approved. Open the bank\'s offers page and add it with PointWise Companion, or add it there yourself and choose I Added It.' } });
+        await this.prisma.offerSnapshotItem.updateMany({ where: { id: { in: live.map((i) => i.id) } }, data: { decision: 'APPROVED', decisionReason: byHand ? `Approved. Add it with PointWise Companion on ${account.issuer.name}'s offers page, or there yourself, and choose I Added It.` : 'Approved. Open the bank\'s offers page and add it with PointWise Companion, or add it there yourself and choose I Added It.' } });
         for (const i of live) {
           await this.sync.event(userId, 'DECISION', opts.actor === 'AGENT' ? 'AGENT' : opts.actor, { itemId: i.id, action: 'approved', queued: true, mode: opts.mode });
-          out.push({ itemId: i.id, result: 'QUEUED', message: byHand ? `Add them on ${account.issuer.name}'s site yourself.` : 'Waiting for your browser.' });
+          out.push({ itemId: i.id, result: 'QUEUED', message: byHand ? `Add them on ${account.issuer.name}'s offers page.` : 'Waiting for your browser.' });
         }
         continue;
       }

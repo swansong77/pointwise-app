@@ -62,17 +62,22 @@ Some pages show a balance without a label, such as "12,345 miles" alone. A progr
 ## Adding offers
 
 1. `POST /offer-automation/extension/snapshot` stores the offers. The text is the whole loaded page in every frame, off-screen parts and folded sections included, up to 60,000 characters. What the bank loads only on scrolling isn't there yet. The page's own card digits decide which card they are for. When it shows none, the card chosen in the panel counts (`chosenLastFour`).
-2. `GET /offer-automation/extension/offers` lists what isn't on the card yet, and says whether the bank's buttons may be pressed (`pressable`). They may not when the issuer catalog says `scripted: false`: Chase, whose terms forbid scripts, and Capital One.
+2. `GET /offer-automation/extension/offers` lists what isn't on the card yet, and says whether the bank's buttons may be pressed (`pressable`). They may not when the issuer catalog says `scripted: false`: Chase, whose terms forbid scripts, and Capital One. There the member can turn on automatic adding for the bank in this browser (`pressAt` in the extension's storage), and the panel sends `memberAllowsPressing` when it asks for approval ([ADR-040](../decisions.md)).
 3. `POST /offer-automation/extension/approve` takes the ticked offers. Ticking and pressing **Add** is the member's approval (ADR-038).
 4. The panel works in rounds of 50: approve, press, check, record. Stopping or leaving the page loses at most the record of the round it is in, and the next reading restores that.
-5. `addOffers` presses one at a time (`pageAddScript`). A button belongs to an offer when a line of its block **is** the store's name, so "Uber" never presses "Uber Eats". Two offers of one store are told apart by their terms.
+5. `addOffers` presses one at a time (`pageAddScript`). A button belongs to an offer when a line of its block **is** the store's name, so "Uber" never presses "Uber Eats". Two offers of one store are told apart by their terms. The search outwards from a button stops where a second offer begins, so an offer without a button never gets its neighbour's.
 6. It looks again after about one and four seconds. An offer whose Add button is still there counts as not added. The results go to `POST /offer-automation/extension/enroll-results`.
+7. At Chase and Capital One (`careful`), each offer is checked before the next. If the press opened the offer's own page, the extension presses Add there when that page has it, and goes back to the list. It stops after five misses in a row, or when it can't get back. Nothing is hidden from the bank, and a check the bank asks for isn't answered.
+
+**Showing offers one by one** (`src/guide.ts`, `guideTicked` in the panel) works at every bank. `pageGuideScript` scrolls to the offer and draws a frame around it. The panel looks about every 0.7 seconds. It records the offer when its block says it was added, or when the member presses **I Added It**. A click without a visible sign is never taken as added. The file contains no click.
+
+**The list of banks** comes from `GET /offer-automation/extension/waiting`: per bank, how many offers wait and when its page was last read. A token limited to one member gets that member's only.
 
 A later reading can correct this. If the page tells added offers apart and still lists one as not added, it becomes available again, but only six hours after it was added. Until the bank's page is loaded again, it goes on listing what was just added. An added offer that is missing from a page read in the browser stays added, because the page may show one tab only.
 
-Capital One's offers are on a site of their own, `capitaloneoffers.com`. There a store may be a logo only, so the picture's description is read as its name, on that site alone. Rates such as "Up to 8X miles" are kept as text, because they aren't a number of miles. This was built from public descriptions, not from a capture.
+Capital One's offers are on a site of their own, `capitaloneoffers.com`. There a store may be a logo only, so the picture's description is read as its name, on that site alone. Rates such as "Up to 8X miles" are kept as text, because they aren't a number of miles. Capital One Offers is mostly a shopping portal: the store is opened from the offer for each purchase, so there is nothing to add. Such an offer is reported as `opensStore`, never pressed and not recorded as a failure. Only offers with an Activate or Add button are pressed.
 
-**Checked on real pages:** reading, for American Express, Chase and Citi. Pressing, for American Express. At the other banks it has only been tested on copies made for the tests.
+**Checked on real pages:** reading, for American Express, Chase, Citi and Capital One. Pressing, for American Express. At the other banks it has only been tested on copies made for the tests.
 
 ## Browsers
 

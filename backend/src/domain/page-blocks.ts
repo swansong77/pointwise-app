@@ -56,7 +56,7 @@ export function headerOf(line: string, hints: PageHints): string | null {
 export function isNoise(line: string, hints: PageHints): boolean {
   const l = norm(line).replace(/[›»>✓✔+]+$/g, '').replace(/^[✓✔+]\s*/, '').trim();
   if (!l || l.length < 2) return true;
-  if (hints.noise.includes(l)) return true;
+  if (hints.noise.includes(l) || hints.noise.includes(l.replace(/\.$/, ''))) return true;
   // the card selector, e.g. "Platinum Card ••••31009", and points balances
   if (/[•·*]{2,}\s?\d{4,5}\b/.test(line) || /(?:x{2,}|X{2,})[\s-]?\d{4,5}\b/.test(line)) return true;
   if (/^(membership rewards|ultimate rewards|thankyou|points balance|available credit|current balance|statement balance|payment due|minimum payment)\b/i.test(l)) return true;

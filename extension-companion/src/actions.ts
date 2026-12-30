@@ -29,6 +29,7 @@ import {
   type RawPageExtraction,
   type ReviewFields,
 } from './loyalty-capture.js';
+import { joinViews, pageGuideScript, type GuideMode, type GuideView } from './guide.js';
 import type { CompanionAdvice } from './checkout-advisor.js';
 import type { CardsContext, LoyaltyHouseholdContext } from './household.js';
 import { originsFor, type RefreshStatus } from './refresh.js';
@@ -104,6 +105,8 @@ export interface Saved {
   caught: Caught | null;
   cardFor: Record<string, string>;
   offerAccountFor: Record<string, string>;
+  /** banks whose terms speak against scripts, where the member turned on automatic adding in this browser */
+  pressAt: Record<string, boolean>;
 }
 
 export async function loadSaved(): Promise<Saved & Record<string, unknown>> {
@@ -125,6 +128,7 @@ export async function loadSaved(): Promise<Saved & Record<string, unknown>> {
     'notice',
     'cardFor',
     'offerAccountFor',
+    'pressAt',
     'autoCapture',
   ]);
   return {
@@ -136,6 +140,7 @@ export async function loadSaved(): Promise<Saved & Record<string, unknown>> {
     memberId: typeof s.memberId === 'string' ? s.memberId : null,
     acked: Array.isArray(s.acked) ? (s.acked as string[]) : [],
     autoImport: s.autoImport && typeof s.autoImport === 'object' ? (s.autoImport as Record<string, boolean>) : {},
+    pressAt: s.pressAt && typeof s.pressAt === 'object' ? (s.pressAt as Record<string, boolean>) : {},
     checkoutOverlay: typeof s.checkoutOverlay === 'boolean' ? s.checkoutOverlay : true,
     activity: Array.isArray(s.activity) ? (s.activity as ActivityEntry[]) : [],
     links: Array.isArray(s.links) ? (s.links as SiteLink[]) : [],
@@ -317,11 +322,16 @@ export async function pressAdd(tabId: number, requests: AddRequest[]): Promise<A
   });
 }
 
+/** `careful` banks: after this many offers in a row that did not work, the page may be asking for something. */
+export const GIVE_UP = 5;
+
 /**
  * Presses the Add buttons one after the other, then looks again: an offer counts as added only when its Add button is gone
  * or says so. A slow page gets a second look. After Stop, only the offers already tried are returned. Stops, and says so for the rest, when the tab left the bank's page.
+ * `careful` (Chase, Capital One, only when the member turned it on): checks each offer before the next one, comes back to the list
+ * when the bank opened the offer's own page, and gives up after GIVE_UP misses in a row.
  */
-export async function addOffers(tabId: number, requests: AddRequest[], onBank: (url: string | undefined) => boolean, progress: (done: number) => void, stopped: () => boolean = () => false, waitMs = 1200): Promise<AddResult[]> {
+export async function addOffers(tabId: number, requests: AddRequest[], onBank: (url: string | undefined) => boolean, progress: (done: number) => void, stopped: () => boolean = () => false, waitMs = 1200, careful = false): Promise<AddResult[]> {
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const here = async () => {
     try {
@@ -334,17 +344,72 @@ export async function addOffers(tabId: number, requests: AddRequest[], onBank: (
   const LEFT = 'The bank page was closed or left before this one.';
   const out: AddResult[] = [];
   let left = false;
+  let returned = false;
+  let missed = 0;
+  const urlNow = async () => {
+    try {
+      return (await chromeApi().tabs.get(tabId)).url;
+    } catch {
+      return undefined;
+    }
+  };
+  const list = await urlNow();
+  /** what the page says about pressed offers now; presses nothing */
+  const look = async (rs: AddRequest[]): Promise<AddResult[] | null> => {
+    const frames = await chromeApi().scripting.executeScript({ target: { tabId, allFrames: true }, func: pageAddScript as never, args: [rs, true] }).catch(() => null);
+    return frames && frames.flatMap((f) => (f.result as AddResult[] | undefined) ?? []);
+  };
+  /** Chase may open the offer's own page after a press. False: it could not come back to the list. */
+  const backToList = async (r: AddRequest): Promise<boolean> => {
+    const now = await urlNow();
+    if (now === list) return true;
+    if (!onBank(now)) return false;
+    await pressAdd(tabId, [r]).catch(() => null); // that page may have the Add button; an added offer isn't pressed again
+    await wait(waitMs);
+    await chromeApi().scripting.executeScript({ target: { tabId }, func: (() => history.back()) as never }).catch(() => null);
+    for (let i = 0; i < 12 && (await urlNow()) !== list; i++) await wait(waitMs / 3);
+    await wait(waitMs);
+    returned = true;
+    return (await urlNow()) === list;
+  };
+  const UNCHECKED = 'PointWise could not check this one. Read the offers again.';
   for (const r of requests) {
-    if (stopped()) break;
+    if (stopped() || (careful && missed >= GIVE_UP)) break;
     left ||= !(await here());
     if (left) {
       out.push(fail(r, LEFT));
       continue;
     }
-    const res = await pressAdd(tabId, [r]).then((x) => x[0], () => undefined);
-    out.push(res ?? fail(r, 'The page could not be read. Reload it and try again.'));
+    const press = () => pressAdd(tabId, [r]).then((x) => x[0], () => undefined);
+    let res = await press();
+    // the list may still be drawing itself after coming back
+    for (let i = 0; i < 3 && returned && res?.outcome === 'FAILURE' && !res.opensStore && /not found/.test(res.message ?? ''); i++) {
+      await wait(waitMs);
+      res = await press();
+    }
+    if (res?.outcome === 'SUCCESS') {
+      await wait(waitMs);
+      if (careful) {
+        if (!(await backToList(r))) res = fail(r, UNCHECKED);
+        else {
+          for (const ms of [0, waitMs * 2]) {
+            await wait(ms);
+            const looked: AddResult[] = (await look([{ ...r, byTerms: res.byTerms }])) ?? [fail(r, UNCHECKED)];
+            const no = looked.find((x) => x.outcome === 'FAILURE');
+            if (!no) {
+              if (ms) res = { ...res, outcome: 'SUCCESS', message: undefined };
+              break;
+            }
+            if (ms) res = no;
+          }
+        }
+      }
+    }
+    res ??= fail(r, 'The page could not be read. Reload it and try again.');
+    out.push(res);
+    missed = res.outcome === 'FAILURE' && !res.opensStore ? missed + 1 : 0;
     progress(out.length);
-    if (res?.outcome === 'SUCCESS') await wait(waitMs);
+    if (careful && res.message === UNCHECKED) break;
   }
   let open = requests.slice(0, out.length).map((r, i) => ({ ...r, byTerms: out[i].byTerms })).filter((_, i) => out[i].outcome === 'SUCCESS');
   const key = (x: { externalId: string; cardKey: string }) => `${x.cardKey}|${x.externalId}`;
@@ -356,15 +421,21 @@ export async function addOffers(tabId: number, requests: AddRequest[], onBank: (
       refused = new Map(open.map((r) => [key(r), fail(r, 'The bank page was left before PointWise could check this one. Read the offers again.')]));
       break;
     }
-    const frames = await chromeApi().scripting.executeScript({ target: { tabId, allFrames: true }, func: pageAddScript as never, args: [open, true] }).catch(() => null);
-    if (!frames) {
+    const looked = await look(open);
+    if (!looked) {
       refused = new Map(open.map((r) => [key(r), fail(r, 'PointWise could not check this one. Read the offers again.')]));
       break;
     }
-    refused = new Map(frames.flatMap((f) => (f.result as AddResult[] | undefined) ?? []).filter((x) => x.outcome === 'FAILURE').map((x) => [key(x), x]));
+    refused = new Map(looked.filter((x) => x.outcome === 'FAILURE').map((x) => [key(x), x]));
     open = open.filter((r) => refused.has(key(r)));
   }
-  return out.map((x) => refused.get(key(x)) ?? x).map(({ byTerms: _, ...x }) => x); // the server takes no other fields
+  return out.map((x) => refused.get(key(x)) ?? x).map(({ byTerms: _, ...x }) => x);
+}
+
+/** Shows, looks at or unmarks one offer on the bank's page. Presses nothing. */
+export async function guideOffer(tabId: number, r: AddRequest | null, mode: GuideMode): Promise<GuideView | null> {
+  const frames = await chromeApi().scripting.executeScript({ target: { tabId, allFrames: true }, func: pageGuideScript as never, args: [r, mode] }).catch(() => null);
+  return frames && joinViews(frames.map((f) => f.result as GuideView | null));
 }
 
 export type ApiResult<T> = { ok: true; body: T } | { ok: false; status: number; message: string };

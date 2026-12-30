@@ -16,7 +16,7 @@ PointWise tells you which card to use, warns you before a credit or a pile of po
 | **Credits you already paid for** | Tracks monthly to multi-year card credits, matches them to your statements, and reminds you before they reset. One chart shows the whole year: used, missed and still open. |
 | **The whole household** | One view across everyone's cards, with 5/24 counted per person. Members can have a private sign-in of their own. |
 | **Points and miles** | Balances, elite status, free nights and expiry dates, each with where the number came from and how far to trust it. |
-| **Card offers** | Reads a bank's offers page with the browser extension, then adds the ones you tick with the bank's own button. A preview: not at Chase or Capital One, where you press it yourself. |
+| **Card offers** | Reads a bank's offers page with the browser extension, then adds the ones you tick with the bank's own button. A preview. At Chase and Capital One it shows each offer and you press the button, unless you turn on automatic adding. |
 | **Plan a purchase** | Combines card, offer and cash-back site for one purchase, and shows the math. |
 | **Your next card** | Compares first-year and long-term value, and what an application does to 5/24. |
 

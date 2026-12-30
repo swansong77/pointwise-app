@@ -551,21 +551,53 @@ export class OfferAutomationService {
     const pressable = mayPress((await this.sync.loadAccount(userId, accountId)).issuer?.name);
     const rows = await this.prisma.offerSnapshotItem.findMany({
       where: { userId, accountId, status: 'AVAILABLE', OR: [{ endsAt: null }, { endsAt: { gte: new Date(now.getTime() - 86_400_000) } }] },
-      select: { id: true, merchantText: true, title: true, valueCents: true, endsAt: true, decision: true, decisionReason: true, score: true, walletCardId: true },
+      select: { id: true, externalId: true, cardKey: true, terms: true, merchantText: true, title: true, valueCents: true, endsAt: true, decision: true, decisionReason: true, score: true, walletCardId: true },
       orderBy: [{ score: { sort: 'desc', nulls: 'last' } }, { endsAt: { sort: 'asc', nulls: 'last' } }],
       take: 1000,
     });
     const ids = [...new Set(rows.map((r) => r.walletCardId).filter((x): x is string => !!x))];
     const cards = new Map((ids.length ? await this.prisma.walletCard.findMany({ where: { id: { in: ids } }, select: { id: true, lastFour: true } }) : []).map((w) => [w.id, w.lastFour?.slice(-5) ?? null]));
-    const offers = rows.map((r) => ({ id: r.id, merchant: r.merchantText, title: r.title, valueCents: r.valueCents, endsAt: r.endsAt, decision: r.decision, reason: r.decisionReason, score: r.score, cardLastFour: r.walletCardId ? (cards.get(r.walletCardId) ?? null) : null }));
+    const offers = rows.map((r) => ({ id: r.id, externalId: r.externalId, cardKey: r.cardKey, terms: r.terms, merchant: r.merchantText, title: r.title, valueCents: r.valueCents, endsAt: r.endsAt, decision: r.decision, reason: r.decisionReason, score: r.score, cardLastFour: r.walletCardId ? (cards.get(r.walletCardId) ?? null) : null }));
     return { accountId, pressable, offers: [...offers.filter((o) => o.decision === 'APPROVED'), ...offers.filter((o) => o.decision !== 'APPROVED')] };
   }
 
   /** Approves exactly the ticked offers of one browser-fed account and returns only those for pressing. */
-  async approveFromExtension(userId: string, dto: { accountId: string; itemIds: string[] }) {
+  /** Per bank: how many offers read in the browser still wait to be added, and when its page was last read. */
+  async waitingForExtension(userId: string, opts: { householdMemberId?: string; onlyOwn?: true }, now = new Date()) {
+    const unassigned = !opts.onlyOwn || (await withinReach(this.prisma, { userId, profileId: opts.householdMemberId ?? null }, null));
+    const accounts = await this.prisma.offerAccount.findMany({
+      where: {
+        userId,
+        connectorKind: { in: BROWSER_KINDS },
+        ...(opts.householdMemberId ? { OR: [{ profileId: opts.householdMemberId }, ...(unassigned ? [{ profileId: null }] : [])] } : {}),
+      },
+      select: { id: true, lastSyncAt: true, issuer: { select: { name: true } } },
+    });
+    const counts = accounts.length
+      ? await this.prisma.offerSnapshotItem.groupBy({
+          by: ['accountId'],
+          where: { userId, accountId: { in: accounts.map((a) => a.id) }, status: 'AVAILABLE', OR: [{ endsAt: null }, { endsAt: { gte: new Date(now.getTime() - 86_400_000) } }] },
+          _count: { _all: true },
+        })
+      : [];
+    const waiting = new Map(counts.map((c) => [c.accountId, c._count._all]));
+    const banks = new Map<string, { code: string; waiting: number; lastReadAt: Date | null }>();
+    for (const a of accounts) {
+      const code = issuerForName(a.issuer?.name)?.code;
+      if (!code) continue;
+      const b = banks.get(code) ?? { code, waiting: 0, lastReadAt: null };
+      b.waiting += waiting.get(a.id) ?? 0;
+      if (a.lastSyncAt && (!b.lastReadAt || a.lastSyncAt > b.lastReadAt)) b.lastReadAt = a.lastSyncAt;
+      banks.set(code, b);
+    }
+    return { banks: [...banks.values()] };
+  }
+
+  async approveFromExtension(userId: string, dto: { accountId: string; itemIds: string[]; memberAllowsPressing?: boolean }) {
     const account = await this.sync.loadAccount(userId, dto.accountId);
     if (!(BROWSER_KINDS as string[]).includes(account.connectorKind)) throw new BadRequestException('These offers are added by another service, not in your browser.');
-    if (!mayPress(account.issuer?.name)) throw new BadRequestException(`PointWise doesn't press buttons on ${account.issuer.name}'s site. Add the offer there yourself, then read the offers again.`);
+    // Chase, Capital One: only when the member turned it on for this bank in their extension (ADR-040)
+    if (!dto.memberAllowsPressing && !mayPress(account.issuer?.name)) throw new BadRequestException(`PointWise doesn't press buttons on ${account.issuer.name}'s site. Add the offer there yourself, then read the offers again.`);
     const ids = [...new Set(dto.itemIds)];
     if ((await this.prisma.offerSnapshotItem.count({ where: { id: { in: ids }, userId, accountId: dto.accountId } })) !== ids.length) throw new NotFoundException('One or more offers were not found. Read the offers again.');
     await this.enrollment.approve(userId, ids);

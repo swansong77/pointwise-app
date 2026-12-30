@@ -208,7 +208,11 @@ Open **Loyalty**. You will see your balances, what expires in the next 30 days, 
 
 ## Step 5: Offers
 
-**PointWise Companion**, the same extension as in Step 4, works in your own signed-in bank tab, on your click. It imports the latest statement (the one you download, a statement link you choose, or a file you drop), reads the bank's benefit credits page, and reads card-linked offers. To add offers, open the bank's offers page, press **Read Offers on This Page**, tick the ones you want, or **Select All**, and press **Add … Offers to Card**. The extension presses the bank's own button for exactly those and checks that the bank took them. At Chase and Capital One it only reads the list, and you press the buttons.
+**PointWise Companion**, the same extension as in Step 4, works in your own signed-in bank tab, on your click. It imports the latest statement (the one you download, a statement link you choose, or a file you drop), reads the bank's benefit credits page, and reads card-linked offers. To add offers, open the bank's offers page, press **Read Offers on This Page**, tick the ones you want, or **Select All**, and press **Add … Offers to Card**. The extension presses the bank's own button for exactly those and checks that the bank took them. Offers it couldn't add stay ticked: press **Show Me Each One**, and it goes to each on the bank's page and frames it, so you can press the button yourself.
+
+**Chase and Capital One** work that way from the start: PointWise frames the offer, you press the bank's button, and it moves on. If you want it to press there as well, open **Automatic adding** below the list and turn it on. It is off because Chase's terms count scripts as unauthorized use, and Chase could restrict or close your accounts for it. Most Capital One offers have nothing to add. You open the store from the offer each time you shop, and only offers with an **Activate** button can be added.
+
+On any other site, the panel lists your banks with the number of offers waiting at each. **Open** takes you to the bank's offers page.
 
 The extension reads the **whole page**, not only what is on your screen. It can't read what the bank hasn't loaded yet: if the list grows as you scroll, or has a **View all** or **Load more** button, do that first. Without it, upload statements under **Spending** and add offers by hand in **Offers**.
 

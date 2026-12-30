@@ -53,3 +53,8 @@ a.button-link { display: inline-flex; align-items: center; justify-content: cent
 .update a { color: var(--brand); font-weight: 600; }
 
 .layout { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; margin: 4px 0 0; max-height: 240px; overflow-y: auto; }
+
+/* one offer at a time, added by the member */
+.guide .name { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.guide p { margin: 0; }
+#banks .list { margin-top: 2px; }

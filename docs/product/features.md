@@ -29,7 +29,7 @@
 | Matching credits to statements | Available | shows what matched, what didn't, and why |
 | Offer tracking and alerts | Available | |
 | Reading offers with the browser extension | Preview | the whole page, not only what is on the screen. Issuer pages change without notice |
-| Adding an offer to your card for you | Preview | only the offers you tick, or all of them, with the bank's own button. Not at Chase or Capital One, where you press it yourself |
+| Adding an offer to your card for you | Preview | only the offers you tick, or all of them, with the bank's own button. At Chase and Capital One it shows each offer and you press the button, unless you turn on automatic adding, which Chase's terms speak against |
 | Plan a purchase | Available | compares card, offer and cash-back site |
 | Cash-back site rates | Preview | 19 sites known. Rates can be stale, and say how old they are |
 
